@@ -23,12 +23,12 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
-<script src="supabase.js?v=1797345884"></script>
-<link rel="stylesheet" href="mt-runtime.css?v=1797345884">
-<script src="mt-runtime.js?v=1797345884"></script>
+<script src="supabase.js?v=1797346397"></script>
+<link rel="stylesheet" href="mt-runtime.css?v=1797346397">
+<script src="mt-runtime.js?v=1797346397"></script>
 <link rel="stylesheet" href="leaflet/leaflet.css">
 <script src="leaflet/leaflet.js"></script>
-<script src="mt-kart.js?v=1797345884"></script>
+<script src="mt-kart.js?v=1797346397"></script>
 
 <style>
 header{padding:28px 0 8px}
@@ -432,7 +432,7 @@ td .knapper{gap:6px}
     <div><h2>Hours per employee</h2><div id="perAnsatt"></div></div>
   </div>
   <div class="tab" id="mndBoks">
-    <div class="tabhode"><h2>Monthly summary</h2><div class="knapper"><div class="periode"><button type="button" id="mndForr" aria-label="Previous month">◀</button><b id="mndNavn"></b><button type="button" id="mndNeste" aria-label="Next month">▶</button></div><button id="mndKopier">Copy table</button></div></div>
+    <div class="tabhode"><h2>Monthly summary</h2><div class="knapper"><div class="periode"><button type="button" id="mndForr" aria-label="Previous month">◀</button><b id="mndNavn"></b><button type="button" id="mndNeste" aria-label="Next month">▶</button></div><button id="mndLonn" type="button" class="primar">Lønnsrapport</button><button id="mndKopier">Copy table</button></div></div>
     <div class="scroll"><table id="mndTab"></table></div>
     <h3 style="margin:18px 0 6px">Hours per week</h3>
     <div class="scroll"><table id="mndUker"></table></div>
@@ -1060,6 +1060,57 @@ function visMnd(){
   $('mndUker').innerHTML=ids.length?`<thead><tr><th>Employee</th>${uker.map(w=>`<th>Week ${ukenr(parse(w))}</th>`).join('')}<th>Month</th></tr></thead><tbody>${ids.map(u=>`<tr><td>${esc(navnPa(u))}</td>${uker.map(w=>`<td class="n">${per[u].uke[w]?ft(per[u].uke[w]):''}</td>`).join('')}<td class="n"><b>${ft(per[u].arb+per[u].kj)}</b></td></tr>`).join('')}</tbody>`:'';
   mndTekst=[kol,...ids.map(u=>[navnPa(u),...verdier(per[u])]),['Total',...verdier(sum)]].map(r=>r.join('\t')).join('\n');
 }
+// ================= Lønnsrapport =================
+function lonnsrapport(){
+  const M=mndStart(),fra=iso(M),til=iso(new Date(M.getFullYear(),M.getMonth()+1,0));
+  const a=$('fAnsatt')?.value||'';
+  const ids=uids().filter(u=>!a||u===a).filter(u=>rader(u).some(r=>r.dato>=fra&&r.dato<=til&&!erCont(r))).sort((x,y)=>navnPa(x).localeCompare(navnPa(y),'nb'));
+  if(!ids.length){status('Ingen timer i '+M.toLocaleDateString('nb-NO',{month:'long',year:'numeric'})+'.');return}
+  const t=m=>ft(Math.round(m||0));
+  const per=ids.map(u=>{
+    const alle=rader(u),rs=alle.filter(r=>r.dato>=fra&&r.dato<=til&&!erCont(r));
+    const x={u,arb:0,kj:0,km:0,ot:0,tb:0,fri:0,ikke:0,dager:new Set(),rs:rs.slice().sort((p,q)=>(p.dato+p.start).localeCompare(q.dato+q.start))};
+    for(const r of rs){const m=minutter(r);
+      if(erFri(r)){x.fri+=m;continue}
+      if(r.type==='kjoring')x.kj+=m;else x.arb+=m;x.km+=kmTall(r);x.dager.add(r.dato);
+      if(r.ot){if(!otOk(r))x.ikke+=+r.ot.min||0;else if(r.ot.valg==='timebank')x.tb+=+r.ot.min||0;else x.ot+=+r.ot.min||0}}
+    // timebank-saldo ved periodens slutt
+    x.saldo=alle.filter(r=>r.dato<=til).reduce((s,r)=>s+(r.ot?.valg==='timebank'&&otOk(r)?(+r.ot.min||0):0)-(erFri(r)&&gyldig(r)?minutter(r):0),0);
+    // overtid etter arbeidstidsordningen som ikke er registrert/behandlet (uker som starter i måneden)
+    let ubeh=0;const an=analyser(alle,u);
+    for(const[w,m]of Object.entries(an.ot)){if(w<fra||w>til)continue;const reg=alle.filter(r=>mIso(r.dato)===w&&r.ot).reduce((s,r)=>s+(+r.ot.min||0),0);ubeh+=Math.max(0,m-reg)}
+    x.ubeh=ubeh;x.ordning=(()=>{try{return erRot(u,fra)?'Rotasjon':'Normal'}catch{return ''}})();
+    return x});
+  const firma=MT.firma||{};const mnd=M.toLocaleDateString('nb-NO',{month:'long',year:'numeric'});
+  const sum=k=>per.reduce((s,x)=>s+x[k],0);
+  const html=`<!DOCTYPE html><html lang="no"><head><meta charset="utf-8"><title>Lønnsgrunnlag ${esc(mnd)}</title><style>
+body{font-family:Arial,sans-serif;color:#111;margin:0;padding:14mm;font-size:10pt}h1{font-size:18pt;margin:0}h2{font-size:12pt;margin:18px 0 6px;border-bottom:2px solid #111;padding-bottom:2px}
+.top{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:3px solid #111;padding-bottom:6px;margin-bottom:10px}.k{color:#555}
+table{width:100%;border-collapse:collapse}th,td{border-bottom:1px solid #ccc;padding:4px 5px;text-align:left;vertical-align:top}th{background:#f1f1f1;font-size:9pt}td.n,th.n{text-align:right}
+tr.sum td{font-weight:bold;border-top:2px solid #111}.ot{background:#fff4d6}.varsel{background:#fde2e2;padding:6px 8px;border-radius:4px;margin:8px 0}.side{page-break-before:always}
+@media print{body{padding:8mm}}</style></head><body>
+<div class="top"><div><h1>Lønnsgrunnlag – ${esc(mnd)}</h1><div class="k">Periode ${esc(kort(fra))} – ${esc(kort(til))} · laget ${esc(new Date().toLocaleDateString('nb-NO'))}</div></div><div style="text-align:right">${firma.logo_url?`<img src="${esc(firma.logo_url)}" style="max-height:44px"><br>`:''}<b>${esc(firma.name||'')}</b>${firma.orgnr?`<br><span class="k">Org.nr. ${esc(firma.orgnr)}</span>`:''}</div></div>
+<h2>Oppsummering</h2>
+<table><thead><tr><th>Ansatt</th><th>Ordning</th><th class="n">Dager</th><th class="n">Arbeid</th><th class="n">Kjøring</th><th class="n">Totalt</th><th class="n ot">Overtid til utbetaling</th><th class="n">Til timebank</th><th class="n">Tatt ut av timebank</th><th class="n">Timebank saldo ${esc(kort(til))}</th><th class="n">Km</th></tr></thead><tbody>
+${per.map(x=>`<tr><td>${esc(navnPa(x.u))}</td><td>${esc(x.ordning)}</td><td class="n">${x.dager.size}</td><td class="n">${t(x.arb)}</td><td class="n">${t(x.kj)}</td><td class="n"><b>${t(x.arb+x.kj)}</b></td><td class="n ot"><b>${t(x.ot)}</b></td><td class="n">${t(x.tb)}</td><td class="n">${t(x.fri)}</td><td class="n">${t(x.saldo)}</td><td class="n">${esc(fKm(x.km))}</td></tr>`).join('')}
+<tr class="sum"><td>Sum</td><td></td><td class="n">${per.reduce((s,x)=>s+x.dager.size,0)}</td><td class="n">${t(sum('arb'))}</td><td class="n">${t(sum('kj'))}</td><td class="n">${t(sum('arb')+sum('kj'))}</td><td class="n ot">${t(sum('ot'))}</td><td class="n">${t(sum('tb'))}</td><td class="n">${t(sum('fri'))}</td><td></td><td class="n">${esc(fKm(sum('km')))}</td></tr></tbody></table>
+<p class="k">Timer i t:mm. «Overtid til utbetaling» og «Til timebank» er overtid som er godkjent i appen. Timebank-saldo er saldo ved utgangen av perioden.</p>
+${per.some(x=>x.ikke>0||x.ubeh>0)?`<div class="varsel"><b>Må avklares før lønn:</b><br>${per.filter(x=>x.ikke>0||x.ubeh>0).map(x=>`${esc(navnPa(x.u))}: ${x.ikke>0?`${t(x.ikke)} overtid registrert, men ikke godkjent. `:''}${x.ubeh>0?`${t(x.ubeh)} over arbeidstidsordningen uten registrert overtid (betalt/timebank ikke valgt).`:''}`).join('<br>')}</div>`:''}
+${per.map(x=>`<div class="side"><h2>${esc(navnPa(x.u))} – ${esc(mnd)}</h2>
+<table><thead><tr><th>Dato</th><th>Type</th><th>Prosjekt</th><th>Fra–til</th><th class="n">Pause</th><th class="n">Timer</th><th class="n">Overtid</th><th>Kommentar</th></tr></thead><tbody>
+${x.rs.map(r=>`<tr><td>${esc(kort(r.dato))}</td><td>${esc(typeNavn(r.type).replace(/<[^>]+>/g,''))}</td><td>${esc(r.prosjekt||'')}</td><td>${esc(r.start||'')}–${esc(r.slutt||'')}</td><td class="n">${r.pause?esc(r.pause)+' min':''}</td><td class="n">${erFri(r)?'−':''}${t(minutter(r))}</td><td class="n">${r.ot?`${t(r.ot.min)} ${r.ot.valg==='timebank'?'timebank':'betalt'}${otOk(r)?'':' (ikke godkjent)'}`:''}</td><td>${esc(r.kommentar||'')}</td></tr>`).join('')}
+<tr class="sum"><td colspan="5">Sum</td><td class="n">${t(x.arb+x.kj)}</td><td class="n">${t(x.ot+x.tb)}</td><td></td></tr></tbody></table></div>`).join('')}
+</body></html>`;
+  const tekstfil=[['Ansatt','Ordning','Dager','Arbeid','Kjøring','Totalt','Overtid utbetaling','Til timebank','Tatt ut timebank','Timebank saldo','Km','Overtid ikke godkjent','Over ordning uten registrering'],...per.map(x=>[navnPa(x.u),x.ordning,x.dager.size,t(x.arb),t(x.kj),t(x.arb+x.kj),t(x.ot),t(x.tb),t(x.fri),t(x.saldo),fKm(x.km),t(x.ikke),t(x.ubeh)])].map(r=>r.join(';')).join('\n');
+  let v=document.getElementById('dlgLonn');if(!v){v=document.createElement('div');v.id='dlgLonn';v.className='dlg';v.style.zIndex=30;document.body.appendChild(v)}
+  v.innerHTML=`<div style="width:min(1000px,100%);height:min(92vh,1200px);background:#fff;border-radius:12px;display:grid;grid-template-rows:auto 1fr;overflow:hidden"><div class="knapper" style="padding:10px;background:var(--panel);margin:0"><button type="button" class="primar" id="lonnPrint">Skriv ut / lagre som PDF</button><button type="button" id="lonnCsv">Last ned som Excel (CSV)</button><button type="button" id="lonnLukk">Lukk</button></div><iframe id="lonnF" style="width:100%;height:100%;border:0;background:#fff"></iframe></div>`;
+  v.hidden=false;const f=v.querySelector('#lonnF');f.srcdoc=html;
+  v.querySelector('#lonnLukk').onclick=()=>{v.hidden=true};
+  v.querySelector('#lonnPrint').onclick=()=>{try{f.contentWindow.focus();f.contentWindow.print()}catch{}};
+  v.querySelector('#lonnCsv').onclick=()=>{const b=new Blob(['﻿'+tekstfil],{type:'text/csv'});const l=document.createElement('a');l.href=URL.createObjectURL(b);l.download=`Lonnsgrunnlag_${fra.slice(0,7)}.csv`;document.body.appendChild(l);l.click();l.remove()};
+}
+
+$('mndLonn').addEventListener('click',lonnsrapport);
 $('mndForr').addEventListener('click',()=>{const M=mndStart();mndValgt=new Date(M.getFullYear(),M.getMonth()-1,1);visMnd()});
 $('mndNeste').addEventListener('click',()=>{const M=mndStart();mndValgt=new Date(M.getFullYear(),M.getMonth()+1,1);visMnd()});
 $('mndKopier').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(mndTekst);status('Monthly summary copied. Paste it into Excel.')}catch{status('Copying was not allowed in this browser.')}});
