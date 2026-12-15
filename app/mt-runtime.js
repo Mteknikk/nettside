@@ -108,9 +108,20 @@
     klarRes();
   }
 
+  function varselBanner(tekst, knapp) {
+    let b = document.getElementById('mtBanner');
+    if (!b) { b = document.createElement('div'); b.id = 'mtBanner'; b.className = 'mt-banner'; document.body.prepend(b); }
+    b.innerHTML = `<span>${esc(tekst)}</span><button type="button">${esc(knapp)}</button>`;
+    b.querySelector('button').onclick = () => location.reload();
+  }
+
   let startet = false;
   sb.auth.onAuthStateChange((ev, session) => {
-    if (ev === 'SIGNED_OUT') { if (startet) location.reload(); return; }
+    if (ev === 'SIGNED_OUT') { if (startet) varselBanner('You were logged out (maybe in another tab).', 'Log in again'); return; }
+    if (startet && session && MT.session && session.user?.id !== MT.session.user?.id && (ev === 'SIGNED_IN' || ev === 'TOKEN_REFRESHED')) {
+      varselBanner('Another user (' + (session.user?.email || '') + ') logged in in another tab. This tab still shows ' + (MT.epost || '') + '.', 'Switch to that user');
+      return;
+    }
     if (ev === 'PASSWORD_RECOVERY') { setTimeout(() => passordDialog(true), 0); }
     if (!startet && (ev === 'INITIAL_SESSION' || ev === 'SIGNED_IN')) {
       if (session || ev === 'INITIAL_SESSION') { startet = !!session; setTimeout(() => start(session), 0); }
