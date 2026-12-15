@@ -72,6 +72,7 @@
     if (!session) { loginSkjema(); return; }
     vis('<p class="mtl-tekst">Loading …</p>');
     await sb.rpc('claim_membership');
+    sb.functions.invoke('varsle-godkjenning').catch(() => { });
     const { data: sys } = await sb.rpc('is_system_admin');
     MT.systemeier = !!sys;
     let { data: alleM } = await sb.from('members').select('company_id, role, name, legacy_uid, user_id, status, companies(*)').eq('user_id', session.user.id);
@@ -89,7 +90,8 @@
       return;
     }
     if (!medlem.length) {
-      vis(`<h1>No access yet</h1><p class="mtl-tekst">You are logged in as <b>${esc(session.user.email)}</b>, but this email is not registered with any company. Ask your employer to add you as an employee with this email, then try again.</p><button class="mtl-primar" id="mtlUt">Log out</button>`);
+      vis(`<h1>Waiting for approval</h1><p class="mtl-tekst">You are logged in as <b>${esc(session.user.email)}</b>. Your request for access has been sent to the administrator. You can use the app as soon as it is approved.</p><button class="mtl-primar" id="mtlIgjen">Check again</button><button class="mtl-lenke" id="mtlUt">Log out</button>`);
+      $('#mtlIgjen').onclick = () => location.reload();
       $('#mtlUt').onclick = () => sb.auth.signOut();
       return;
     }
@@ -143,8 +145,9 @@
   }
 
   async function oppdaterGodkj() {
-    const { data } = await sb.rpc('pending_members');
-    const n = (data || []).length, b = $('#mtGodkj'); if (!b) return;
+    const [{ data }, { data: uten }] = await Promise.all([sb.rpc('pending_members'), sb.rpc('unassigned_users')]);
+    MT.utenFirma = uten || [];
+    const n = (data || []).length + MT.utenFirma.length, b = $('#mtGodkj'); if (!b) return;
     b.textContent = n ? `Approvals (${n})` : 'Approvals';
     b.classList.toggle('mt-varsel', n > 0);
     return data || [];
@@ -152,11 +155,15 @@
 
   async function godkjennDialog() {
     const liste = await oppdaterGodkj();
+    const { data: alleFirma } = await sb.from('companies').select('id,name').order('name');
+    const firmaValg = (alleFirma || []).map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('');
     const d = dialog(`<div class="mt-skjema">
       <h2>New users waiting for approval</h2>
       <p class="mt-hint">Nobody gets access to a company until you approve them here.</p>
+      ${MT.utenFirma.length ? `<h3>Not linked to a company</h3><div class="mt-folk">${MT.utenFirma.map(u => `<div><span>${esc(u.email)}<small>First login ${new Date(u.created_at).toLocaleString('nb-NO', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</small></span>
+        <span class="mt-knapper"><select data-firma="${u.user_id}">${firmaValg}</select><select data-urolle="${u.user_id}"><option value="employee">Employee</option><option value="admin">Admin</option><option value="owner">Owner</option></select><button type="button" class="mt-primar" data-tildel="${u.user_id}">Approve</button><button type="button" data-avvis="${u.user_id}">Ignore</button></span></div>`).join('')}</div><h3>Waiting for a company</h3>` : ''}
       <div class="mt-folk">${liste.length ? liste.map(m => `<div><span>${esc(m.name || m.email)}<small>${esc(m.email)} · ${esc(m.company_name)} · ${esc({ owner: 'Owner', admin: 'Admin', employee: 'Employee' }[m.role] || m.role)} · ${new Date(m.created_at).toLocaleString('nb-NO', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</small></span>
-        <span class="mt-knapper"><button type="button" class="mt-primar" data-ja="${m.company_id}|${m.user_id}">Approve</button><button type="button" data-nei="${m.company_id}|${m.user_id}">Reject</button></span></div>`).join('') : '<p class="mt-hint">Nobody is waiting.</p>'}</div>
+        <span class="mt-knapper"><button type="button" class="mt-primar" data-ja="${m.company_id}|${m.user_id}">Approve</button><button type="button" data-nei="${m.company_id}|${m.user_id}">Reject</button></span></div>`).join('') : (MT.utenFirma.length ? '<p class="mt-hint">None.</p>' : '<p class="mt-hint">Nobody is waiting.</p>')}</div>
       <p class="mt-meld" id="mtGodkjMeld" role="status"></p>
       <div class="mt-knapper"><button type="button" id="mtGodkjLukk">Close</button></div></div>`);
     d.querySelector('#mtGodkjLukk').onclick = () => d.close();
@@ -168,6 +175,17 @@
     };
     d.querySelectorAll('[data-ja]').forEach(b => b.onclick = () => beslutt(b.dataset.ja, true));
     d.querySelectorAll('[data-nei]').forEach(b => b.onclick = () => beslutt(b.dataset.nei, false));
+    d.querySelectorAll('[data-tildel]').forEach(b => b.onclick = async () => {
+      const u = b.dataset.tildel;
+      const { error } = await sb.rpc('assign_user', { p_user: u, p_company: d.querySelector(`[data-firma="${u}"]`).value, p_role: d.querySelector(`[data-urolle="${u}"]`).value });
+      if (error) { d.querySelector('#mtGodkjMeld').textContent = 'Error: ' + error.message; return; }
+      d.close(); godkjennDialog();
+    });
+    d.querySelectorAll('[data-avvis]').forEach(b => b.onclick = async () => {
+      const { error } = await sb.rpc('dismiss_user', { p_user: b.dataset.avvis });
+      if (error) { d.querySelector('#mtGodkjMeld').textContent = 'Error: ' + error.message; return; }
+      d.close(); godkjennDialog();
+    });
   }
 
   function dialog(html) {
