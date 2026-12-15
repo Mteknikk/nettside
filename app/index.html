@@ -23,12 +23,12 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
-<script src="supabase.js?v=1797345247"></script>
-<link rel="stylesheet" href="mt-runtime.css?v=1797345247">
-<script src="mt-runtime.js?v=1797345247"></script>
+<script src="supabase.js?v=1797345817"></script>
+<link rel="stylesheet" href="mt-runtime.css?v=1797345817">
+<script src="mt-runtime.js?v=1797345817"></script>
 <link rel="stylesheet" href="leaflet/leaflet.css">
 <script src="leaflet/leaflet.js"></script>
-<script src="mt-kart.js?v=1797345247"></script>
+<script src="mt-kart.js?v=1797345817"></script>
 
 <style>
 header{padding:28px 0 8px}
@@ -2169,7 +2169,9 @@ Reply with ONLY a JSON object mapping item key to calculation line id, e.g. {"12
 // Kalkyle-dialog
 function kollektorType(linjer){
   const k=linjer.filter(l=>{const n=l.navn||'';return /kollektor|collector/i.test(n)&&!/lodd|guidance|styre|manifold|fordeler|chamber|kum|lid|hatt|væske|vaeske|fluid|glykol|glycol|etanol|ethanol/i.test(n)&&!(/weight/i.test(n)&&!/included weight|inkl/i.test(n))});
-  if(!k.length)return null;
+  const dim=x=>/(?:ø|Ø|2\s*x\s*)(40|45|50|55|63)(?!\d)|\b(40|45|50|55|63)\s*mm/i.test(x.navn||'');
+  const k2=k.filter(x=>dim(x)&&!/freight|frakt|cost|kostnad|truck|fuel|driving|transport|bil\b|leie|rent/i.test(x.navn||''));
+  if(!k2.length)return null;k.length=0;k.push(...k2);
   const l=k.slice().sort((a,b)=>(+b.antall||0)-(+a.antall||0))[0],t=l.navn||'';
   const d=(t.match(/(?:ø|Ø|2\s*x\s*|dia\.?\s*)(40|45|50|55|63)(?!\d)/)||t.match(/\b(40|45|50|55|63)\s*mm/i)||[])[1];
   const type=/rifl|riffl|rill/i.test(t)?'Riflet':/turbo/i.test(t)?'Turbo':'Standard';
