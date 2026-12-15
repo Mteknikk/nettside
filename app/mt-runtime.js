@@ -1,0 +1,383 @@
+/* M Teknikk – kobling mellom timeføringsappen og Supabase.
+   Gir appen samme claude.use('db' | 'user' | 'assets' | 'downloads' | 'sample')
+   som den hadde før, men med egne brukere og flere firma. */
+(function () {
+  const SUPABASE_URL = 'https://cbovoolnvlvqhwmmjyvw.supabase.co';
+  const SUPABASE_KEY = 'sb_publishable_vs_-eXTVAK1AoCU4KMQTTg_Ghiw_jDl';
+  const APP_URL = location.origin + location.pathname;
+  const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
+    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+  });
+  window.MT = { sb, firma: null, nivaa: 0, systemeier: false, minUid: null };
+
+  const $ = s => document.querySelector(s);
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  /* ---------------- Innlogging ---------------- */
+  let klarRes; const klar = new Promise(r => (klarRes = r));
+
+  function vis(html) {
+    let el = $('#mtLogin');
+    if (!el) { el = document.createElement('div'); el.id = 'mtLogin'; document.body.appendChild(el); }
+    el.innerHTML = `<div class="mtl-boks"><img src="logo-skjold.png" alt="" class="mtl-logo"><div class="mtl-tittel">M Teknikk</div>${html}</div>`;
+    el.hidden = false;
+    return el;
+  }
+  function skjulLogin() { const el = $('#mtLogin'); if (el) el.hidden = true; }
+
+  function loginSkjema(melding) {
+    const el = vis(`
+      <h1>Log in</h1>
+      <p class="mtl-tekst">Hours, materials and projects.</p>
+      <form id="mtlForm" novalidate>
+        <label>Email<input id="mtlEpost" type="email" autocomplete="username" required></label>
+        <label>Password<input id="mtlPass" type="password" autocomplete="current-password"></label>
+        <button class="mtl-primar" type="submit">Log in</button>
+        <button class="mtl-lenke" type="button" id="mtlLink">First time or forgot password? Get a login link by email</button>
+      </form>
+      <p class="mtl-melding" role="status" id="mtlMeld">${esc(melding || '')}</p>
+      <a class="mtl-tilbake" href="/">← Back to mteknikk.com</a>`);
+    const meld = t => { el.querySelector('#mtlMeld').textContent = t; };
+    el.querySelector('#mtlForm').addEventListener('submit', async e => {
+      e.preventDefault();
+      const email = el.querySelector('#mtlEpost').value.trim(), password = el.querySelector('#mtlPass').value;
+      if (!email) return meld('Enter your email.');
+      if (!password) return meld('Enter your password, or use the link below to get a login link.');
+      meld('Logging in …');
+      const { error } = await sb.auth.signInWithPassword({ email, password });
+      if (error) meld(error.message === 'Invalid login credentials' ? 'Wrong email or password.' : 'Could not log in: ' + error.message);
+    });
+    el.querySelector('#mtlLink').addEventListener('click', async () => {
+      const email = el.querySelector('#mtlEpost').value.trim();
+      if (!email) return meld('Enter your email first.');
+      meld('Sending link …');
+      const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: APP_URL, shouldCreateUser: true } });
+      meld(error ? 'Could not send link: ' + error.message : 'Check your email and tap the link. You can close this page.');
+    });
+  }
+
+  async function velgFirma(medlem) {
+    const lagret = (() => { try { return localStorage.getItem('mtFirma'); } catch { return null; } })();
+    const fraUrl = new URLSearchParams(location.search).get('firma');
+    const valgt = medlem.find(m => m.company_id === fraUrl) || medlem.find(m => m.company_id === lagret);
+    if (valgt || medlem.length === 1) return valgt || medlem[0];
+    return new Promise(res => {
+      const el = vis(`<h1>Choose company</h1><div class="mtl-liste">${medlem.map((m, i) =>
+        `<button type="button" data-i="${i}">${esc(m.companies?.name || 'Firma')}</button>`).join('')}</div>`);
+      el.querySelectorAll('[data-i]').forEach(b => b.addEventListener('click', () => res(medlem[+b.dataset.i])));
+    });
+  }
+
+  async function start(session) {
+    if (!session) { loginSkjema(); return; }
+    vis('<p class="mtl-tekst">Loading …</p>');
+    await sb.rpc('claim_membership');
+    const { data: sys } = await sb.rpc('is_system_admin');
+    MT.systemeier = !!sys;
+    let { data: medlem } = await sb.from('members').select('company_id, role, name, legacy_uid, user_id, companies(*)').eq('user_id', session.user.id);
+    medlem = medlem || [];
+    if (MT.systemeier) {
+      const { data: alle } = await sb.from('companies').select('*').order('name');
+      for (const c of alle || []) if (!medlem.find(m => m.company_id === c.id))
+        medlem.push({ company_id: c.id, role: 'owner', companies: c, system: true });
+    }
+    if (!medlem.length) {
+      vis(`<h1>No access yet</h1><p class="mtl-tekst">You are logged in as <b>${esc(session.user.email)}</b>, but this email is not registered with any company. Ask your employer to add you as an employee with this email, then try again.</p><button class="mtl-primar" id="mtlUt">Log out</button>`);
+      $('#mtlUt').onclick = () => sb.auth.signOut();
+      return;
+    }
+    const m = await velgFirma(medlem);
+    try { localStorage.setItem('mtFirma', m.company_id); } catch { }
+    MT.firma = m.companies; MT.firmaId = m.company_id; MT.medlemmer = medlem;
+    MT.nivaa = m.role === 'owner' || m.system ? 4 : m.role === 'admin' ? 3 : 1;
+    MT.minUid = m.legacy_uid || session.user.id;
+    MT.epost = session.user.email;
+    MT.session = session;
+    skjulLogin();
+    tegnTopp();
+    klarRes();
+  }
+
+  let startet = false;
+  sb.auth.onAuthStateChange((ev, session) => {
+    if (ev === 'SIGNED_OUT') { location.reload(); return; }
+    if (ev === 'PASSWORD_RECOVERY') { setTimeout(() => passordDialog(true), 0); }
+    if (!startet && (ev === 'INITIAL_SESSION' || ev === 'SIGNED_IN')) {
+      if (session || ev === 'INITIAL_SESSION') { startet = !!session; setTimeout(() => start(session), 0); }
+    }
+  });
+
+  /* ---------------- Toppfelt: firma, bytt firma, passord, logg ut ---------------- */
+  function tegnTopp() {
+    const h1 = document.querySelector('header h1');
+    if (h1) {
+      h1.textContent = MT.firma?.name || 'Firma';
+      if (MT.firma?.logo_url) { const img = document.createElement('img'); img.src = MT.firma.logo_url; img.alt = ''; img.className = 'mt-firmalogo'; h1.prepend(img); }
+    }
+    const bar = document.createElement('div'); bar.className = 'mt-bar';
+    bar.innerHTML = `<span>${esc(MT.epost)}</span>
+      ${MT.medlemmer.length > 1 ? '<button type="button" id="mtBytt">Switch company</button>' : ''}
+      ${MT.nivaa >= 4 ? '<button type="button" id="mtFirmaBtn">' + (MT.systemeier ? 'Companies' : 'Company') + '</button>' : ''}
+      <button type="button" id="mtPass">Password</button>
+      <button type="button" id="mtUt">Log out</button>`;
+    document.body.prepend(bar);
+    $('#mtUt').onclick = () => sb.auth.signOut();
+    $('#mtPass').onclick = () => passordDialog(false);
+    if ($('#mtBytt')) $('#mtBytt').onclick = () => { try { localStorage.removeItem('mtFirma'); } catch { } location.href = APP_URL; };
+    if ($('#mtFirmaBtn')) $('#mtFirmaBtn').onclick = firmaDialog;
+    if (MT.session?.user?.user_metadata?.har_passord !== true && MT.session?.user?.app_metadata?.provider === 'email' && !MT.session.user.user_metadata?.passord_spurt) {
+      // Første innlogging via lenke: be om å lage passord
+      sb.auth.updateUser({ data: { passord_spurt: true } });
+      setTimeout(() => passordDialog(true), 400);
+    }
+  }
+
+  function dialog(html) {
+    const d = document.createElement('dialog'); d.className = 'mt-dialog'; d.innerHTML = html;
+    document.body.appendChild(d); d.showModal();
+    d.addEventListener('close', () => d.remove());
+    return d;
+  }
+
+  function passordDialog(forste) {
+    const d = dialog(`<form method="dialog" class="mt-skjema">
+      <h2>${forste ? 'Create a password' : 'Change password'}</h2>
+      ${forste ? '<p>Create a password so you can log in with email and password next time.</p>' : ''}
+      <label>New password (at least 8 characters)<input type="password" id="mtNyPass" autocomplete="new-password" minlength="8"></label>
+      <p class="mt-meld" id="mtPassMeld"></p>
+      <div class="mt-knapper"><button type="button" class="mt-primar" id="mtLagrePass">Save</button><button value="lukk">${forste ? 'Later' : 'Cancel'}</button></div></form>`);
+    d.querySelector('#mtLagrePass').onclick = async () => {
+      const p = d.querySelector('#mtNyPass').value;
+      if (p.length < 8) { d.querySelector('#mtPassMeld').textContent = 'The password must be at least 8 characters.'; return; }
+      const { error } = await sb.auth.updateUser({ password: p, data: { har_passord: true } });
+      d.querySelector('#mtPassMeld').textContent = error ? 'Error: ' + error.message : 'Password saved.';
+      if (!error) setTimeout(() => d.close(), 900);
+    };
+  }
+
+  async function lastOppLogo(firmaId, fil) {
+    const sti = `${firmaId}/logo-${Date.now()}-${fil.name.replace(/[^A-Za-z0-9._-]+/g, '-')}`;
+    const { error } = await sb.storage.from('filer').upload(sti, fil, { upsert: true, contentType: fil.type });
+    if (error) throw error;
+    const { data } = await sb.storage.from('filer').createSignedUrl(sti, 60 * 60 * 24 * 365 * 10);
+    return data.signedUrl;
+  }
+
+  async function firmaDialog() {
+    const { data: firmaer } = MT.systemeier ? await sb.from('companies').select('*').order('name') : { data: [MT.firma] };
+    const kort = c => `<div class="mt-firma"><b>${esc(c.name)}</b><span>${esc([c.orgnr && 'Org.nr. ' + c.orgnr, c.address].filter(Boolean).join(' · '))}</span>
+      <button type="button" data-rediger="${c.id}">Edit</button>${MT.systemeier && c.id !== MT.firmaId ? `<a href="?firma=${c.id}" class="mt-aapne">Open</a>` : ''}</div>`;
+    const { data: folk } = await sb.from('members').select('user_id,email,name,role').eq('company_id', MT.firmaId).order('name');
+    const { data: inv } = await sb.from('invites').select('email,name,role').eq('company_id', MT.firmaId);
+    const rolle = r => ({ owner: 'Owner', admin: 'Admin', employee: 'Employee' }[r] || r);
+    const valg = (e, r) => `<select data-rolle="${esc(e)}">${['employee', 'admin', 'owner'].map(x => `<option value="${x}"${x === r ? ' selected' : ''}>${rolle(x)}</option>`).join('')}</select>`;
+    const venter = (inv || []).filter(i => !(folk || []).some(f => (f.email || '').toLowerCase() === i.email.toLowerCase()));
+    const d = dialog(`<div class="mt-skjema">
+      <h2>${MT.systemeier ? 'Companies in the system' : 'Company'}</h2>
+      <div class="mt-firmaliste">${(firmaer || []).map(kort).join('')}</div>
+      <h3>People in ${esc(MT.firma?.name || '')}</h3>
+      <p class="mt-hint">Employees added in the Employees tab get access the first time they log in. Admins see all hours, projects and prices.</p>
+      <div class="mt-folk">${(folk || []).map(f => `<div><span>${esc(f.name || f.email)}<small>${esc(f.email)}</small></span>${valg(f.email, f.role)}</div>`).join('')}
+      ${venter.map(i => `<div><span>${esc(i.name || i.email)}<small>${esc(i.email)} · not logged in yet</small></span>${valg(i.email, i.role)}</div>`).join('')}</div>
+      <form id="mtNyPerson" class="mt-grid">
+        <label>Email<input name="e" type="email" required></label>
+        <label>Role<select name="r"><option value="admin">Admin</option><option value="owner">Owner</option><option value="employee">Employee</option></select></label>
+        <div class="hel mt-knapper"><button type="submit">Add admin / owner</button></div>
+      </form>
+      ${MT.systemeier ? `<h3>New company</h3>
+      <form id="mtNyttFirma" class="mt-grid">
+        <label>Company name<input name="navn" required></label>
+        <label>Org. no.<input name="orgnr"></label>
+        <label class="hel">Address<input name="adr"></label>
+        <label>First administrator – name<input name="anavn" required></label>
+        <label>First administrator – email<input name="aepost" type="email" required></label>
+        <p class="hel mt-hint">The administrator goes to mteknikk.com/app, taps "Get a login link by email" and then adds their own employees.</p>
+        <div class="hel mt-knapper"><button class="mt-primar" type="submit">Create company</button></div>
+      </form>` : ''}
+      <p class="mt-meld" id="mtFirmaMeld" role="status"></p>
+      <div class="mt-knapper"><button type="button" id="mtLukk">Close</button></div></div>`);
+    const meld = t => { d.querySelector('#mtFirmaMeld').textContent = t; };
+    d.querySelector('#mtLukk').onclick = () => d.close();
+    d.querySelectorAll('[data-rolle]').forEach(sel => sel.addEventListener('change', async () => {
+      const { error } = await sb.rpc('set_member_role', { p_company: MT.firmaId, p_email: sel.dataset.rolle, p_role: sel.value });
+      meld(error ? 'Could not change role: ' + error.message : 'Role saved.');
+    }));
+    d.querySelector('#mtNyPerson').addEventListener('submit', async e => {
+      e.preventDefault(); const f = new FormData(e.target);
+      const { error } = await sb.rpc('set_member_role', { p_company: MT.firmaId, p_email: f.get('e'), p_role: f.get('r') });
+      if (error) return meld('Could not add: ' + error.message);
+      d.close(); firmaDialog();
+    });
+    const ny = d.querySelector('#mtNyttFirma');
+    if (ny) ny.addEventListener('submit', async e => {
+      e.preventDefault(); const f = new FormData(ny);
+      meld('Creating …');
+      const { error } = await sb.rpc('create_company', { p_name: f.get('navn'), p_orgnr: f.get('orgnr') || null, p_address: f.get('adr') || null, p_admin_email: f.get('aepost'), p_admin_name: f.get('anavn') });
+      if (error) return meld('Could not create: ' + error.message);
+      d.close(); firmaDialog();
+    });
+    d.querySelectorAll('[data-rediger]').forEach(b => b.addEventListener('click', () => {
+      const c = (firmaer || []).find(x => x.id === b.dataset.rediger); d.close(); redigerFirma(c);
+    }));
+  }
+
+  function redigerFirma(c) {
+    const d = dialog(`<form class="mt-skjema mt-grid" id="mtRed">
+      <h2 class="hel">${esc(c.name)}</h2>
+      <label>Company name<input name="name" value="${esc(c.name)}" required></label>
+      <label>Org. no.<input name="orgnr" value="${esc(c.orgnr || '')}"></label>
+      <label class="hel">Address<input name="address" value="${esc(c.address || '')}"></label>
+      <label>Phone<input name="phone" value="${esc(c.phone || '')}"></label>
+      <label>Email<input name="email" type="email" value="${esc(c.email || '')}"></label>
+      <label class="hel">Logo (shown in the app and on reports)<input type="file" name="logo" accept="image/*"></label>
+      ${c.logo_url ? `<img src="${esc(c.logo_url)}" alt="" class="mt-logoforh hel">` : ''}
+      <p class="mt-meld hel" id="mtRedMeld" role="status"></p>
+      <div class="mt-knapper hel"><button class="mt-primar" type="submit">Save</button><button type="button" id="mtRedLukk">Cancel</button></div></form>`);
+    d.querySelector('#mtRedLukk').onclick = () => d.close();
+    d.querySelector('#mtRed').addEventListener('submit', async e => {
+      e.preventDefault(); const f = new FormData(e.target); const meld = t => { d.querySelector('#mtRedMeld').textContent = t; };
+      const upd = { name: f.get('name'), orgnr: f.get('orgnr') || null, address: f.get('address') || null, phone: f.get('phone') || null, email: f.get('email') || null };
+      try {
+        const fil = f.get('logo'); if (fil && fil.size) { meld('Uploading logo …'); upd.logo_url = await lastOppLogo(c.id, fil); }
+        const { error } = await sb.from('companies').update(upd).eq('id', c.id);
+        if (error) throw error;
+        meld('Saved.'); setTimeout(() => location.reload(), 700);
+      } catch (err) { meld('Could not save: ' + (err.message || err)); }
+    });
+  }
+
+  /* ---------------- Database (samme form som før) ---------------- */
+  const lyttere = new Set();
+  let kanal = null, ventende = null;
+  function forelder(path) { const i = path.lastIndexOf('/'); return i < 0 ? '' : path.slice(0, i); }
+  function siste(path) { return path.slice(path.lastIndexOf('/') + 1); }
+  const lagSnap = rader => ({
+    docs: rader.map(r => ({ id: r.id, data: () => r.data, exists: true })),
+    size: rader.length, empty: !rader.length, metadata: { fromCache: false }
+  });
+  const lagDocSnap = (id, r) => ({ id, exists: !!r, data: () => (r ? r.data : undefined), metadata: { fromCache: false } });
+
+  async function hentSamling(coll) {
+    const ut = []; let fra = 0;
+    for (;;) {
+      const { data, error } = await sb.from('docs').select('id,data').eq('company_id', MT.firmaId).eq('coll', coll).range(fra, fra + 999);
+      if (error) throw error;
+      ut.push(...data); if (data.length < 1000) break; fra += 1000;
+    }
+    return ut;
+  }
+  async function hentDok(path) {
+    const { data, error } = await sb.from('docs').select('id,data').eq('company_id', MT.firmaId).eq('path', path).maybeSingle();
+    if (error) throw error; return data;
+  }
+  async function kjor(l) {
+    try {
+      if (l.type === 'coll') l.cb(lagSnap(await hentSamling(l.path)));
+      else l.cb(lagDocSnap(siste(l.path), await hentDok(l.path)));
+    } catch (e) { l.err && l.err(e); }
+  }
+  function startKanal() {
+    if (kanal) return;
+    kanal = sb.channel('docs-' + MT.firmaId)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'docs', filter: 'company_id=eq.' + MT.firmaId }, p => {
+        const path = (p.new && p.new.path) || (p.old && p.old.path); if (!path) { alleNy(); return; }
+        varsle(path);
+      })
+      .subscribe();
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) alleNy(); });
+  }
+  const berort = new Set();
+  function varsle(path) { berort.add(path); clearTimeout(ventende); ventende = setTimeout(tom, 150); }
+  function tom() {
+    const p = [...berort]; berort.clear();
+    for (const l of lyttere) {
+      if (l.type === 'doc' ? p.includes(l.path) : p.some(x => forelder(x) === l.path)) kjor(l);
+    }
+  }
+  function alleNy() { for (const l of lyttere) kjor(l); }
+  function lokalEndring(path) { varsle(path); }
+
+  async function skriv(path, data) {
+    const rad = { company_id: MT.firmaId, path, coll: forelder(path), id: siste(path), data: JSON.parse(JSON.stringify(data ?? {})) };
+    const { error } = await sb.from('docs').upsert(rad, { onConflict: 'company_id,path' });
+    if (error) { const e = new Error(error.message); e.code = 'permission_denied'; throw e; }
+    lokalEndring(path);
+  }
+  async function slett(path) {
+    const { error } = await sb.from('docs').delete().eq('company_id', MT.firmaId).eq('path', path);
+    if (error) { const e = new Error(error.message); e.code = 'permission_denied'; throw e; }
+    lokalEndring(path);
+  }
+
+  function docRef(path) {
+    return {
+      id: siste(path), path,
+      async get() { return lagDocSnap(siste(path), await hentDok(path)); },
+      set: data => skriv(path, data),
+      update: async data => { const r = await hentDok(path); return skriv(path, { ...(r ? r.data : {}), ...data }); },
+      delete: () => slett(path),
+      collection: n => collRef(path + '/' + n),
+      onSnapshot(cb, err) { startKanal(); const l = { type: 'doc', path, cb, err }; lyttere.add(l); kjor(l); return () => lyttere.delete(l); }
+    };
+  }
+  function collRef(path) {
+    return {
+      id: siste(path), path,
+      doc: id => docRef(path + '/' + (id || (Date.now().toString(36) + Math.random().toString(36).slice(2, 7)))),
+      async get() { return lagSnap(await hentSamling(path)); },
+      onSnapshot(cb, err) { startKanal(); const l = { type: 'coll', path, cb, err }; lyttere.add(l); kjor(l); return () => lyttere.delete(l); }
+    };
+  }
+  const db = { doc: docRef, collection: collRef };
+
+  /* ---------------- Bruker ---------------- */
+  const user = {
+    id: async () => MT.minUid,
+    me: async () => ({ id: MT.minUid, email: MT.epost, name: navnAv(MT.minUid) }),
+    canEdit: async () => MT.nivaa >= 3,
+    isOwner: async () => MT.nivaa >= 4,
+    async profiles(ids) {
+      const { data } = await sb.from('members').select('user_id, legacy_uid, name, email').eq('company_id', MT.firmaId);
+      const ut = {};
+      for (const m of data || []) {
+        const n = { name: m.name || (m.email || '').split('@')[0] };
+        ut[m.user_id] = n; if (m.legacy_uid) ut[m.legacy_uid] = n;
+      }
+      const r = {}; for (const i of ids || []) if (ut[i]) r[i] = ut[i]; return r;
+    }
+  };
+  function navnAv() { return MT.medlemmer?.find(m => m.company_id === MT.firmaId)?.name || ''; }
+
+  /* ---------------- Filer ---------------- */
+  const assets = {
+    async upload(fil) {
+      const navn = (fil.name || 'fil').replace(/[^A-Za-z0-9._-]+/g, '-');
+      const sti = `${MT.firmaId}/${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}-${navn}`;
+      const { error } = await sb.storage.from('filer').upload(sti, fil, { contentType: fil.type || undefined });
+      if (error) throw error;
+      const { data } = await sb.storage.from('filer').createSignedUrl(sti, 60 * 60 * 24 * 365 * 10);
+      return { id: sti, url: data.signedUrl };
+    }
+  };
+
+  /* ---------------- Nedlasting ---------------- */
+  const downloads = {
+    async save({ filename, data, mimeType }) {
+      const blob = data instanceof Blob ? data : new Blob([data], { type: mimeType || (filename.endsWith('.csv') ? 'text/csv;charset=utf-8' : filename.endsWith('.html') ? 'text/html;charset=utf-8' : 'application/octet-stream') });
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename;
+      document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    }
+  };
+
+  /* ---------------- claude.use ---------------- */
+  window.claude = {
+    async use(navn) {
+      await klar;
+      if (navn === 'db') return db;
+      if (navn === 'user') return user;
+      if (navn === 'assets') return assets;
+      if (navn === 'downloads') return downloads;
+      return null; // 'sample' (automatisk lesing med KI) er ikke slått på
+    }
+  };
+})();

@@ -1,0 +1,52 @@
+/* Innlogging */
+#mtLogin{position:fixed;inset:0;z-index:1000;background:#141619;display:flex;align-items:center;justify-content:center;padding:24px;overflow:auto;font:16px/1.5 Inter,system-ui,sans-serif;color:#fff}
+#mtLogin[hidden]{display:none!important}
+.mtl-boks{width:100%;max-width:400px;display:flex;flex-direction:column;gap:14px}
+.mtl-logo{width:56px;height:auto}
+.mtl-tittel{font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#F37A0A;font-size:14px}
+.mtl-boks h1{margin:0;font-size:34px;font-weight:600;line-height:1.1}
+.mtl-tekst{margin:0;color:#c3c0b9}
+#mtlForm{display:flex;flex-direction:column;gap:14px;margin-top:6px}
+#mtlForm label{display:flex;flex-direction:column;gap:6px;font-size:14px;color:#c3c0b9;font-weight:500}
+#mtlForm input{min-height:48px;border-radius:10px;border:1px solid #3a3e44;background:#1b1e22;color:#fff;padding:10px 12px;font:inherit}
+#mtlForm input:focus-visible,.mtl-boks button:focus-visible{outline:2px solid #F37A0A;outline-offset:2px}
+.mtl-primar{min-height:48px;border:0;border-radius:10px;background:#F37A0A;color:#141619;font:inherit;font-weight:600;cursor:pointer}
+.mtl-lenke{background:none;border:0;color:#F37A0A;font:inherit;font-size:15px;text-align:left;padding:8px 0;cursor:pointer;text-decoration:underline}
+.mtl-melding{min-height:1.5em;margin:0;color:#ffb070}
+.mtl-tilbake{color:#a29f97;font-size:14px}
+.mtl-liste{display:flex;flex-direction:column;gap:10px}
+.mtl-liste button{min-height:52px;border-radius:10px;border:1px solid #3a3e44;background:#1b1e22;color:#fff;font:inherit;font-weight:600;text-align:left;padding:0 16px;cursor:pointer}
+.mtl-liste button:hover{border-color:#F37A0A}
+
+/* Linje øverst med bruker og knapper */
+.mt-bar{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;justify-content:flex-end;padding:8px 20px;border-bottom:1px solid var(--line,#2f3338);font-size:14px;color:var(--soft,#c3c0b9)}
+.mt-bar span{margin-right:auto;overflow-wrap:anywhere}
+.mt-bar button{min-height:36px;font-size:14px;padding:0 12px}
+header h1 .mt-firmalogo{height:.9em;width:auto;vertical-align:-0.1em;margin-right:.3em;border-radius:4px}
+
+/* Dialoger */
+.mt-dialog{border:1px solid var(--line,#2f3338);border-radius:16px;background:var(--panel,#1b1e22);color:var(--ink,#fff);padding:0;width:min(640px,calc(100vw - 24px));max-height:calc(100vh - 24px)}
+.mt-dialog::backdrop{background:rgba(0,0,0,.6)}
+.mt-skjema{padding:22px;display:flex;flex-direction:column;gap:12px}
+.mt-skjema h2{margin:0;font-size:24px;font-weight:600}
+.mt-skjema h3{margin:10px 0 0;font-size:18px}
+.mt-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.mt-grid .hel,.mt-grid h2{grid-column:1/-1}
+@media(max-width:560px){.mt-grid{grid-template-columns:minmax(0,1fr)}}
+.mt-skjema label{display:flex;flex-direction:column;gap:6px;font-size:14px;color:var(--soft,#c3c0b9)}
+.mt-knapper{display:flex;gap:10px;flex-wrap:wrap}
+.mt-primar{background:var(--rose,#F37A0A)!important;color:#141619!important;border-color:var(--rose,#F37A0A)!important;font-weight:600}
+.mt-meld{min-height:1.4em;margin:0;color:#ffb070}
+.mt-hint{margin:0;color:var(--soft,#c3c0b9);font-size:14px}
+.mt-firmaliste{display:flex;flex-direction:column;gap:8px}
+.mt-firma{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;border:1px solid var(--line,#2f3338);border-radius:10px;padding:10px 12px}
+.mt-firma b{flex:1 1 160px}
+.mt-firma span{flex:2 1 200px;color:var(--soft,#c3c0b9);font-size:14px}
+.mt-firma button,.mt-firma .mt-aapne{min-height:36px;font-size:14px}
+.mt-aapne{display:inline-flex;align-items:center;padding:0 12px;border:1px solid var(--line,#2f3338);border-radius:10px;color:var(--ink,#fff);text-decoration:none}
+.mt-folk{display:flex;flex-direction:column;gap:6px}
+.mt-folk>div{display:flex;align-items:center;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line,#2f3338);padding:6px 0}
+.mt-folk span{display:flex;flex-direction:column;min-width:0;overflow-wrap:anywhere}
+.mt-folk small{color:var(--soft,#c3c0b9);font-size:13px}
+.mt-folk select{width:auto;min-height:40px}
+.mt-logoforh{max-height:64px;width:auto;justify-self:start}
