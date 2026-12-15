@@ -23,12 +23,12 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
-<script src="supabase.js?v=1797339881"></script>
-<link rel="stylesheet" href="mt-runtime.css?v=1797339881">
-<script src="mt-runtime.js?v=1797339881"></script>
+<script src="supabase.js?v=1797341001"></script>
+<link rel="stylesheet" href="mt-runtime.css?v=1797341001">
+<script src="mt-runtime.js?v=1797341001"></script>
 <link rel="stylesheet" href="leaflet/leaflet.css">
 <script src="leaflet/leaflet.js"></script>
-<script src="mt-kart.js?v=1797339881"></script>
+<script src="mt-kart.js?v=1797341001"></script>
 
 <style>
 header{padding:28px 0 8px}
@@ -273,7 +273,7 @@ nav button .tel{display:inline-grid;place-items:center;min-width:20px;height:20p
 #proVelger button:hover,#proVelger button.akt{background:var(--bg)}
 #proVelger button span{font-size:13px;color:var(--soft);overflow-wrap:anywhere}
 #proVelger .vh{font-size:12px;color:var(--soft);padding:6px 10px 2px}
-.lampe{border:1px solid #ffb547;background:color-mix(in srgb,#ffb547 12%,transparent);border-radius:12px;padding:12px 16px;display:grid;gap:8px;margin-top:10px}
+tr.lg-gronn td{background:color-mix(in srgb,#3ecf8e 16%,transparent)}tr.lg-gronn td.lgt{color:#3ecf8e;font-weight:600}tr.lg-gul td.lgt{color:#ffb547;font-weight:600}tr.lg-rod td.lgt,tr.lg-ikke td.lgt{color:var(--rose)}.lgsum{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px;font-size:14px;color:var(--soft)}.lgp{padding:3px 10px;border-radius:999px;font-weight:600}.lgp.gronn{background:#3ecf8e;color:#0b2a1c}.lgp.gul{background:#ffb547;color:#1a0f1f}.lgp.rod{background:var(--rose);color:#1a0f1f}.lampe{border:1px solid #ffb547;background:color-mix(in srgb,#ffb547 12%,transparent);border-radius:12px;padding:12px 16px;display:grid;gap:8px;margin-top:10px}
 .lampe .lh{display:flex;gap:10px;align-items:center}.lampe b{color:#ffb547}
 .lampe p{margin:0;font-size:14px;color:var(--soft)}
 .lampe .rk{display:flex;gap:10px;flex-wrap:wrap;align-items:end}.lampe .rk label{flex:1 1 200px}
@@ -1940,20 +1940,36 @@ function avvik(x){
   if(timer&&timer.ekstra>0.01&&timer.ekstra>(+kv.__timer||0)+0.01)lampe.push({key:'__timer',tekst:'Hours',ekstra:timer.ekstra,kvittert:+kv.__timer||0,enhet:'h'});
   return {kal,KL,linjer,ekstra,timer,lampe};
 }
+function lagerSjekk(av){
+  if(!artLastet||!artBase)return null;
+  const LB=beholdning(),A=LB.A,nr={},nv={};
+  for(const a of Object.values(A)){nr[nk(a.nr)]=a.nr;if(a.navn)nv[nk(a.navn)]=a.nr}
+  const ut={};let gronn=0,gul=0,rod=0;
+  for(const l of av.linjer){
+    const id=(l.varenr&&nr[nk(l.varenr)])||nv[nk(l.navn)];const rest=Math.max(0,l.kalk-l.faktisk);
+    if(rest<=1e-9){ut[l.id]={k:'',t:''};continue}
+    if(!id){ut[l.id]={k:'ikke',t:'Not a stock item – order '+visTall(Math.round(rest*1000)/1000)};rod++;continue}
+    const paa=Math.max(0,LB.st[id]?.paa||0),enh=A[id]?.enhet||l.enhet||'';
+    if(paa>=rest-1e-9){ut[l.id]={k:'gronn',t:'In stock ('+visTall(paa)+' '+enh+') – do not order'};gronn++}
+    else if(paa>0){ut[l.id]={k:'gul',t:visTall(paa)+' in stock – order '+visTall(Math.round((rest-paa)*1000)/1000)};gul++}
+    else{ut[l.id]={k:'rod',t:'Not in stock – order '+visTall(Math.round(rest*1000)/1000)};rod++}
+  }
+  return {ut,gronn,gul,rod};
+}
 function kalkHtml(x){
   const av=avvik(x);
   if(!av)return `<div><div class="tabhode"><h3 style="margin:0">Calculation vs actual</h3>${eier?'<button type="button" id="pKalk">Add calculation</button>':''}</div><p class="tom">No calculation added. Add one to see deviations and get a warning for material or hours that are not included.</p></div>`;
   const ST={mer:['bad','More than calculated'],mindre:['ok','Less than calculated'],lik:['ok','As calculated']};
   const t=av.timer;
   const timerRad=t?`<tr><td><b>Hours</b></td><td></td><td class="n">${visTall(t.kalk)} h</td><td class="n">${visTall(Math.round(t.faktisk*100)/100)} h</td><td class="n ${t.diff>0.01?'bad':''}">${t.diff>0?'+':''}${visTall(Math.round(t.diff*100)/100)}</td><td class="${t.diff>0.01?'bad':'ok'}">${t.diff>0.01?'More than calculated':t.diff<-0.01?'Less than calculated':'As calculated'}</td></tr>`:'';
-  const rader=av.linjer.map(l=>`<tr><td>${esc(l.navn||'')}${l.kilder.length?`<div class="rl">${l.kilder.map(k=>esc(`${k.varenr?k.varenr+' ':''}${k.navn||''}`)).join(' · ')}</div>`:''}</td><td class="k">${esc(l.gruppe||'')}</td><td class="n">${visTall(l.kalk)} ${esc(l.enhet||'')}</td><td class="n">${visTall(Math.round(l.faktisk*1000)/1000)}</td><td class="n ${l.diff>1e-9?'bad':''}">${(l.diff>0?'+':'')+visTall(Math.round(l.diff*1000)/1000)}</td><td class="${ST[l.st][0]}">${l.faktisk===0?'<span class="ok">Not used yet</span>':ST[l.st][1]}</td></tr>`).join('');
+  const LS=lagerSjekk(av);const rader=av.linjer.map(l=>`<tr class="${LS?.ut[l.id]?.k?'lg-'+LS.ut[l.id].k:''}"><td>${esc(l.navn||'')}${l.kilder.length?`<div class="rl">${l.kilder.map(k=>esc(`${k.varenr?k.varenr+' ':''}${k.navn||''}`)).join(' · ')}</div>`:''}</td><td class="k">${esc(l.gruppe||'')}</td><td class="n">${visTall(l.kalk)} ${esc(l.enhet||'')}</td><td class="n">${visTall(Math.round(l.faktisk*1000)/1000)}</td><td class="n ${l.diff>1e-9?'bad':''}">${(l.diff>0?'+':'')+visTall(Math.round(l.diff*1000)/1000)}</td><td class="${ST[l.st][0]}">${l.faktisk===0?'<span class="ok">Not used yet</span>':ST[l.st][1]}</td><td class="lgt">${esc(LS?.ut[l.id]?.t||'')}</td></tr>`).join('');
   const valg=e=>eier?`<select data-kob="${esc(e.key)}" aria-label="Belongs to"><option value="">Choose …</option><option value="x"${e.mal==='x'?' selected':''}>Extra – invoice the customer</option><option value="i"${e.mal==='i'?' selected':''}>Ignore (covered elsewhere)</option><optgroup label="Part of calculation line">${av.KL.map(l=>`<option value="${esc(l.id)}">${esc((l.navn||'').slice(0,60))}</option>`).join('')}</optgroup></select>`:'';
   const ekstraRader=av.ekstra.map(e=>`<tr><td>${esc(`${e.varenr?e.varenr+' · ':''}${e.navn||''}`)}</td><td class="n">${visTall(Math.round(e.faktisk*1000)/1000)} ${esc(e.enhet||'')}</td><td class="${e.ignorert?'ok':'bad'}">${e.ignorert?'Ignored':e.mal==='x'?'Extra':'Not in calculation'}</td><td>${valg(e)}</td></tr>`).join('');
   const umatchet=av.ekstra.filter(e=>e.ikkeKoblet).length;
   const lamp=av.lampe.length?`<div class="lampe"><div class="lh"><span class="lys" aria-hidden="true"></span><b>Extra to invoice the customer</b></div><p>Not in the calculation, or above it. Tick them off when the extra has been invoiced.</p>${av.lampe.map(l=>`<label class="chk"><input type="checkbox" data-till="${esc(l.key)}" data-ant="${l.ekstra}" checked> ${esc(l.tekst)}: ${visTall(Math.round((l.ekstra-l.kvittert)*1000)/1000)} ${esc(l.enhet||'')} ${l.ikke?'(not in calculation)':'over calculation'}</label>`).join('')}${eier?`<div class="rk"><label>Customer invoice no. (optional)<input id="tilFak" autocomplete="off"></label><button type="button" class="primar" id="tilOk">Mark as invoiced</button></div>`:''}</div>`:'';
   const hist=(tillegg[docKey(x.key)]?.logg||[]).slice(-5).reverse().map(h=>`<span>${esc(nar(h.tid))} · extra invoiced${h.fakturanr?' on invoice '+esc(h.fakturanr):''}: ${esc(h.tekst||'')}</span>`).join('');
   return `<div><div class="tabhode"><h3 style="margin:0">Calculation vs actual</h3>${eier?'<button type="button" id="pKalk">Edit calculation</button>':''}</div>${lamp}
-  <div class="scroll" style="margin-top:10px"><table class="stack"><thead><tr><th>Calculation line</th><th>Group</th><th>Calculated</th><th>Actual</th><th>Deviation</th><th>Status</th></tr></thead><tbody>${timerRad}${rader}</tbody></table></div>
+  <div class="scroll" style="margin-top:10px"><table class="stack"><thead><tr><th>Calculation line</th><th>Group</th><th>Calculated</th><th>Actual</th><th>Deviation</th><th>Status</th><th>Warehouse</th></tr></thead><tbody>${timerRad}${rader}</tbody></table></div>${LS&&(LS.gronn+LS.gul+LS.rod)?`<p class="lgsum"><span class="lgp gronn">${LS.gronn} in stock</span><span class="lgp gul">${LS.gul} partly in stock</span><span class="lgp rod">${LS.rod} to order</span> Green lines are covered by the warehouse – take them from there instead of ordering.</p>`:''}
   ${av.ekstra.length?`<div class="tabhode" style="margin-top:16px"><h3 style="margin:0;font-size:17px">Used on the project, not matched to the calculation</h3>${eier&&umatchet?`<button type="button" id="kobAi">Suggest matches with AI</button>`:''}</div><div class="scroll"><table class="stack"><thead><tr><th>Item</th><th>Actual</th><th>Status</th><th>Belongs to</th></tr></thead><tbody>${ekstraRader}</tbody></table></div>`:''}
   ${hist?`<div class="hist" style="margin-top:8px">${hist}</div>`:''}<p class="rl" style="margin-top:6px">Actual = taken from our warehouse (net of returns) + invoiced (net of returns), or ordered where no invoice has come yet. Items are matched to calculation lines by item number or identical name; choose the line yourself for the rest.</p></div>`;
 }
