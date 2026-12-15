@@ -23,12 +23,12 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
-<script src="supabase.js?v=1797343932"></script>
-<link rel="stylesheet" href="mt-runtime.css?v=1797343932">
-<script src="mt-runtime.js?v=1797343932"></script>
+<script src="supabase.js?v=1797344277"></script>
+<link rel="stylesheet" href="mt-runtime.css?v=1797344277">
+<script src="mt-runtime.js?v=1797344277"></script>
 <link rel="stylesheet" href="leaflet/leaflet.css">
 <script src="leaflet/leaflet.js"></script>
-<script src="mt-kart.js?v=1797343932"></script>
+<script src="mt-kart.js?v=1797344277"></script>
 
 <style>
 header{padding:28px 0 8px}
@@ -2051,16 +2051,27 @@ function bestillDialog(x){
     rad.forEach((r,i)=>{const valgt=r.fs?.per.find(p=>p.v.lev===r.lev);grupper[valgt?r.lev:''].push({...r,i,valgt})});
     const tab=(lev,list)=>{if(!list.length)return '';const sum=list.reduce((s,r)=>s+(r.valgt?r.valgt.q*prisFor(r.valgt.v):0),0);
       return `<h3 style="margin:14px 0 6px">${lev?esc(LEVNAVN[lev]):'Uten pris – velg leverandør selv'}${lev==='D'?` <small style="font-weight:400">(${esc(debeKilde)}${debeKilde==='Solbergelva'?', +10 %':', uten påslag'})</small>`:''}</h3>
-      <div class="scroll"><table class="stack"><thead><tr><th>Kalkylelinje</th><th>Mangler</th><th>Leverandørvare</th><th>Antall</th><th>Pris</th><th>Sum</th><th>Leverandør</th></tr></thead><tbody>${list.map(r=>{const p=r.valgt;const alt=(r.fs?.per||[]).map(z=>`<option value="${z.v.lev}"${z.v.lev===r.lev?' selected':''}>${LEVNAVN[z.v.lev]} ${krs(z.sum)}</option>`).join('');
-        return `<tr><td>${esc(r.l.navn||'')}</td><td class="n">${visTall(Math.round(r.mangler*100)/100)} ${esc(r.l.enhet||'')}</td><td>${p?esc((p.v.nr?p.v.nr+' · ':'')+p.v.navn):'<span class="k">Ingen treff i prislistene</span>'}</td><td class="n"><input type="number" min="0" step="any" data-bq="${r.i}" value="${p?p.q:Math.ceil(r.mangler)}" style="width:80px"></td><td class="n">${p?krs(prisFor(p.v)):''}</td><td class="n">${p?krs(p.q*prisFor(p.v)):''}</td><td>${alt?`<select data-blev="${r.i}">${alt}<option value=""${r.lev?'':' selected'}>Ikke bestill</option></select>`:''}</td></tr>`}).join('')}</tbody>${lev?`<tfoot><tr><td colspan="5"><b>Sum ${esc(LEVNAVN[lev])} eks. mva</b></td><td class="n"><b>${krs(sum)}</b></td><td></td></tr></tfoot>`:''}</table></div>`};
+      <div class="scroll"><table class="stack"><thead><tr><th>Kalkylelinje</th><th>Mangler</th><th>Leverandørvare</th><th>Antall</th><th>Pris</th><th>Sum</th><th>Differanse</th><th>Leverandør</th></tr></thead><tbody>${list.map(r=>{const p=r.valgt;const alt=(r.fs?.per||[]).map(z=>`<option value="${z.v.lev}"${z.v.lev===r.lev?' selected':''}>${LEVNAVN[z.v.lev]} ${krs(z.sum)}</option>`).join('');
+        return `<tr><td>${esc(r.l.navn||'')}</td><td class="n">${visTall(Math.round(r.mangler*100)/100)} ${esc(r.l.enhet||'')}</td><td>${p?esc((p.v.nr?p.v.nr+' · ':'')+p.v.navn):'<span class="k">Ingen treff i prislistene</span>'}</td><td class="n"><input type="number" min="0" step="any" data-bq="${r.i}" value="${p?p.q:Math.ceil(r.mangler)}" style="width:80px"></td><td class="n">${p?krs(prisFor(p.v)):''}</td><td class="n">${p?krs(p.q*prisFor(p.v)):''}</td><td class="n">${(()=>{if(!p)return '';const o=(r.fs?.per||[]).find(z=>z.v.lev!==p.v.lev);if(!o)return '<span class="k">kun '+esc(LEVNAVN[p.v.lev])+'</span>';const df=o.q*prisFor(o.v)-p.q*prisFor(p.v);return df>=0?`<span style="color:#3ecf8e">${krs(df)} billigere enn ${esc(LEVNAVN[o.v.lev])}</span>`:`<span style="color:var(--rose)">${krs(-df)} dyrere enn ${esc(LEVNAVN[o.v.lev])}</span>`})()}</td><td>${alt?`<select data-blev="${r.i}">${alt}<option value=""${r.lev?'':' selected'}>Ikke bestill</option></select>`:''}</td></tr>`}).join('')}</tbody>${lev?`<tfoot><tr><td colspan="5"><b>Sum ${esc(LEVNAVN[lev])} eks. mva</b></td><td class="n"><b>${krs(sum)}</b></td><td></td><td></td></tr></tfoot>`:''}</table></div>`};
     d.innerHTML=`<div style="width:min(1100px,100%);background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px"><h2 style="margin-top:0">Bestilling · prosjekt ${esc(x.navn)}</h2>
       <p class="k">Forslag ut fra det som mangler på lager. Billigste leverandør er valgt per linje – du kan bytte leverandør eller endre antall. Dette er en mal: ingenting sendes før du selv sender den.</p>
       <label>Debe leverer fra <select id="bKilde"><option${debeKilde==='Sverige'?' selected':''}>Sverige</option><option${debeKilde==='Solbergelva'?' selected':''}>Solbergelva</option></select></label>
+      ${(()=>{const tot=v=>rad.reduce((s,r)=>{const p=(r.fs?.per||[]).find(z=>z.v.lev===v);return s+(p?p.q*prisFor(p.v):0)},0);
+        const best=rad.reduce((s,r)=>{const ps=r.fs?.per||[];return s+(ps.length?Math.min(...ps.map(p=>p.q*prisFor(p.v))):0)},0);
+        const valgt=rad.reduce((s,r)=>{const p=(r.fs?.per||[]).find(z=>z.v.lev===r.lev);return s+(p?p.q*prisFor(p.v):0)},0);
+        const bare=v=>rad.filter(r=>(r.fs?.per||[]).length&&!(r.fs.per.some(z=>z.v.lev===v))).length;
+        return `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin:12px 0">
+        <div style="border:1px solid var(--line);border-radius:10px;padding:10px"><small class="k">Ditt valg nå</small><div style="font-size:22px;font-weight:700">${krs(valgt)}</div></div>
+        <div style="border:1px solid #3ecf8e;border-radius:10px;padding:10px"><small class="k">Billigste per linje (Geotech + Debe)</small><div style="font-size:22px;font-weight:700">${krs(best)}</div>${valgt-best>1?`<small style="color:var(--rose)">Du betaler ${krs(valgt-best)} mer enn billigste</small>`:'<small style="color:#3ecf8e">Billigste kombinasjon er valgt</small>'}</div>
+        <div style="border:1px solid var(--line);border-radius:10px;padding:10px"><small class="k">Alt fra Debe</small><div style="font-size:20px;font-weight:700">${krs(tot('D'))}</div><small class="k">${bare('D')?bare('D')+' linjer finnes bare hos Geotech · ':''}${tot('D')-best>1?krs(tot('D')-best)+' dyrere enn billigste':''}</small></div>
+        <div style="border:1px solid var(--line);border-radius:10px;padding:10px"><small class="k">Alt fra Geotech</small><div style="font-size:20px;font-weight:700">${krs(tot('G'))}</div><small class="k">${bare('G')?bare('G')+' linjer finnes bare hos Debe · ':''}${tot('G')-best>1?krs(tot('G')-best)+' dyrere enn billigste':''}</small></div></div>
+        <div class="knapper" style="margin-bottom:6px"><button type="button" data-balle="best">Velg billigste per linje</button><button type="button" data-balle="G">Mest mulig fra Geotech</button><button type="button" data-balle="D">Mest mulig fra Debe</button></div>`})()}
       ${tab('G',grupper.G)}${tab('D',grupper.D)}${tab('',grupper[''])}
       <div class="knapper" style="margin-top:14px"><button type="button" class="primar" data-bskriv="G"${grupper.G.length?'':' disabled'}>Bestillingsmal Geotech</button><button type="button" class="primar" data-bskriv="D"${grupper.D.length?'':' disabled'}>Bestillingsmal Debe</button><button type="button" id="bLukk">Lukk</button></div></div>`;
     d.hidden=false;
     d.querySelector('#bLukk').onclick=()=>{d.hidden=true};
     d.querySelector('#bKilde').onchange=e=>{debeKilde=e.target.value;try{localStorage.setItem('mtDebeKilde',debeKilde)}catch{}rad.forEach(r=>{if(r.fs){r.fs.per.forEach(p=>p.sum=Math.round(p.q*prisFor(p.v)*100)/100)}});tegn()};
+    d.querySelectorAll('[data-balle]').forEach(b=>b.onclick=()=>{const m=b.dataset.balle;rad.forEach(r=>{const ps=r.fs?.per||[];if(!ps.length)return;if(m==='best'){r.lev=ps.slice().sort((a,b)=>a.q*prisFor(a.v)-b.q*prisFor(b.v))[0].v.lev}else{r.lev=ps.some(p=>p.v.lev===m)?m:ps[0].v.lev}});tegn()});
     d.querySelectorAll('[data-blev]').forEach(s=>s.onchange=()=>{rad[+s.dataset.blev].lev=s.value;tegn()});
     d.querySelectorAll('[data-bq]').forEach(i=>i.onchange=()=>{const r=rad[+i.dataset.bq];const p=r.fs?.per.find(z=>z.v.lev===r.lev);if(p){p.q=Math.max(0,+i.value||0);p.sum=p.q*prisFor(p.v)}tegn()});
     d.querySelectorAll('[data-bskriv]').forEach(b=>b.onclick=()=>skrivBestilling(x,b.dataset.bskriv,grupper[b.dataset.bskriv]));
