@@ -6,7 +6,7 @@
   const SUPABASE_KEY = 'sb_publishable_vs_-eXTVAK1AoCU4KMQTTg_Ghiw_jDl';
   const APP_URL = location.origin + location.pathname;
   const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
-    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storage: window.sessionStorage, storageKey: 'mt-auth' }
   });
   window.MT = { sb, firma: null, nivaa: 0, systemeier: false, minUid: null };
 
@@ -86,13 +86,13 @@
     if (!medlem.length && alleM.some(m => m.status === 'pending')) {
       vis(`<h1>Waiting for approval</h1><p class="mtl-tekst">You are logged in as <b>${esc(session.user.email)}</b>. Your access to <b>${esc(alleM.filter(m => m.status === 'pending').map(m => m.companies?.name).filter(Boolean).join(', ') || 'the company')}</b> must be approved before you can use the app. Try again later.</p><button class="mtl-primar" id="mtlIgjen">Check again</button><button class="mtl-lenke" id="mtlUt">Log out</button>`);
       $('#mtlIgjen').onclick = () => location.reload();
-      $('#mtlUt').onclick = () => sb.auth.signOut();
+      $('#mtlUt').onclick = () => sb.auth.signOut({ scope: 'local' });
       return;
     }
     if (!medlem.length) {
       vis(`<h1>Waiting for approval</h1><p class="mtl-tekst">You are logged in as <b>${esc(session.user.email)}</b>. Your request for access has been sent to the administrator. You can use the app as soon as it is approved.</p><button class="mtl-primar" id="mtlIgjen">Check again</button><button class="mtl-lenke" id="mtlUt">Log out</button>`);
       $('#mtlIgjen').onclick = () => location.reload();
-      $('#mtlUt').onclick = () => sb.auth.signOut();
+      $('#mtlUt').onclick = () => sb.auth.signOut({ scope: 'local' });
       return;
     }
     const m = await velgFirma(medlem);
@@ -143,7 +143,7 @@
       <button type="button" id="mtPass">Password</button>
       <button type="button" id="mtUt">Log out</button>`;
     document.body.prepend(bar);
-    $('#mtUt').onclick = () => sb.auth.signOut();
+    $('#mtUt').onclick = () => sb.auth.signOut({ scope: 'local' });
     $('#mtPass').onclick = () => passordDialog(false);
     if ($('#mtBytt')) $('#mtBytt').onclick = () => { try { sessionStorage.removeItem('mtFirma'); localStorage.removeItem('mtFirma'); } catch { } location.href = APP_URL; };
     if ($('#mtFirmaBtn')) $('#mtFirmaBtn').onclick = firmaDialog;
