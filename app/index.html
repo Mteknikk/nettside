@@ -23,12 +23,12 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
-<script src="supabase.js?v=1797339839"></script>
-<link rel="stylesheet" href="mt-runtime.css?v=1797339839">
-<script src="mt-runtime.js?v=1797339839"></script>
+<script src="supabase.js?v=1797339881"></script>
+<link rel="stylesheet" href="mt-runtime.css?v=1797339881">
+<script src="mt-runtime.js?v=1797339881"></script>
 <link rel="stylesheet" href="leaflet/leaflet.css">
 <script src="leaflet/leaflet.js"></script>
-<script src="mt-kart.js?v=1797339839"></script>
+<script src="mt-kart.js?v=1797339881"></script>
 
 <style>
 header{padding:28px 0 8px}
@@ -40,7 +40,7 @@ nav button[aria-pressed=true]{background:var(--rose);color:#141619;border-color:
 #status{margin:12px 0 0;color:var(--rose);min-height:1.5em}
 </style>
 <header><div class="wrap">
-  <div><h1></h1><p id="hei">Hours, warehouse and projects in one place.</p></div>
+  <div><h1></h1><p id="hei"></p></div>
   <nav id="faner" hidden><button id="tFor" aria-pressed="true">Log hours</button><button id="tCont" aria-pressed="false">Containers</button><button id="tBronn" aria-pressed="false">Wells &amp; reports</button><button id="tLager" aria-pressed="false">Warehouse</button><button id="tPro" aria-pressed="false" hidden>Projects</button><button id="tOver" aria-pressed="false" hidden>Overview (admin)</button><button id="tAns" aria-pressed="false" hidden>Employees</button></nav>
 </div><div class="wrap"><p id="status" role="status">Connecting …</p><button type="button" id="cVarsel" class="cvarsel" hidden></button><button type="button" id="rVarsel" class="cvarsel rv" hidden></button><button type="button" id="oVarsel" class="cvarsel rv" hidden></button><input type="file" id="rFil" accept="application/pdf,image/*" hidden><input type="file" id="bFotoFil" accept="image/*" capture="environment" hidden><input type="file" id="pDokFil" accept="application/pdf,image/*" hidden></div></header>
 
@@ -2805,7 +2805,7 @@ async function hentNavn(){
   [db,user]=await Promise.all([claude.use('db'),claude.use('user')]);
   if(!db||!user){clearTimeout(tid);status('Log in to log and view hours.');return}
   meg=await user.id();
-  try{const p=await user.profiles([meg]);if(p?.[meg]?.name){navn[meg]=p[meg].name;$('hei').textContent='Hi '+p[meg].name.split(' ')[0]+' — hours, warehouse and projects in one place.'}}catch{}
+  try{const p=await user.profiles([meg]);if(p?.[meg]?.name){navn[meg]=p[meg].name;$('hei').textContent='Hi '+p[meg].name.split(' ')[0]}}catch{}
   db.doc('innst/grenser').onSnapshot(s=>{
     if(s.exists){const g=s.data(),base=g.modus==='normal'?GR_LOV:GR_ROT;GR={...base,ordn:{}};
       TALL.forEach(k=>{if(typeof g[k]==='number')GR[k]=g[k]});
