@@ -23,12 +23,12 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
-<script src="supabase.js?v=1797339269"></script>
-<link rel="stylesheet" href="mt-runtime.css?v=1797339269">
-<script src="mt-runtime.js?v=1797339269"></script>
+<script src="supabase.js?v=1797339839"></script>
+<link rel="stylesheet" href="mt-runtime.css?v=1797339839">
+<script src="mt-runtime.js?v=1797339839"></script>
 <link rel="stylesheet" href="leaflet/leaflet.css">
 <script src="leaflet/leaflet.js"></script>
-<script src="mt-kart.js?v=1797339269"></script>
+<script src="mt-kart.js?v=1797339839"></script>
 
 <style>
 header{padding:28px 0 8px}
@@ -227,7 +227,7 @@ nav button .tel{display:inline-grid;place-items:center;min-width:20px;height:20p
   </div>
   <div class="obrad"><button type="button" id="obKnapp">Register order confirmation</button><button type="button" id="lPlan">Project plan</button><span class="rl">Take a photo of an order confirmation or delivery note. The goods are registered on the project.</span><input type="file" id="obFil" accept="image/*,application/pdf" hidden></div>
   <div class="lseksjon" id="obMineS" hidden><h2>My order confirmations</h2><div class="mine-ut" id="obMine"></div></div>
-  <div class="ladmin" id="lAdmin" hidden><button id="lNy">New article</button><button id="lVelg">Select articles to delete</button><button id="lEtik">QR labels for the list</button><button id="lRapKnapp">In use by project</button></div>
+  <div class="ladmin" id="lAdmin" hidden><button id="lNy">New article</button><button id="lVelg">Select articles to delete</button><button id="lEtik">QR labels for the list</button><button id="lRapKnapp">In use by project</button><button id="lImport">Import article list</button><input type="file" id="lImportFil" accept=".json,application/json" hidden></div>
   <div class="lseksjon" id="lMineS" hidden><h2>Taken by me</h2><div class="mine-ut" id="lMine"></div></div>
   <div class="lseksjon rap" id="lRap" hidden></div>
   <div class="lseksjon"><h2 id="lTreff">Articles</h2><div id="lListe"><p class="tom">Loading articles …</p></div><button class="mer" id="lMer" hidden>Show more</button></div>
@@ -1259,6 +1259,18 @@ async function hentArtikler(){
   }catch{artBase={}}
   artLastet=true;tegnLager();apneVentende();
 }
+document.addEventListener('click',e=>{if(e.target.id==='lImport')document.getElementById('lImportFil').click()});
+document.addEventListener('change',async e=>{
+  if(e.target.id!=='lImportFil')return;const fil=e.target.files?.[0];e.target.value='';if(!fil)return;
+  try{
+    let d=JSON.parse(await fil.text());if(d&&Array.isArray(d.liste))d=d.liste;
+    if(!Array.isArray(d)||!d.length||!Array.isArray(d[0]))throw new Error('format');
+    if(artBase&&Object.keys(artBase).length&&!confirm(`Replace the article list (${Object.keys(artBase).length} articles) with ${d.length} articles from ${fil.name}?`))return;
+    status('Importing …');
+    await (await claude.use('db')).doc('artbase/alle').set({liste:d,importert:Date.now()});
+    status(`${d.length} articles imported.`);artLastet=false;hentArtikler();
+  }catch(err){status('Could not import. Use the article list file (artikler.json).')}
+});
 function artikler(){
   const m={};
   for(const[k,v]of Object.entries(artBase||{}))m[k]={...v};
