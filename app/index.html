@@ -23,12 +23,12 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
-<script src="supabase.js?v=1797344984"></script>
-<link rel="stylesheet" href="mt-runtime.css?v=1797344984">
-<script src="mt-runtime.js?v=1797344984"></script>
+<script src="supabase.js?v=1797345101"></script>
+<link rel="stylesheet" href="mt-runtime.css?v=1797345101">
+<script src="mt-runtime.js?v=1797345101"></script>
 <link rel="stylesheet" href="leaflet/leaflet.css">
 <script src="leaflet/leaflet.js"></script>
-<script src="mt-kart.js?v=1797344984"></script>
+<script src="mt-kart.js?v=1797345101"></script>
 
 <style>
 header{padding:28px 0 8px}
@@ -2023,6 +2023,8 @@ function prisFor(v){return v.lev==='D'?Math.round(v.pris*debePaslag()*100)/100:v
 function forslag(l,rest,ctx){
   if(!PRISV.length)return null;const f=vareTrekk(l.navn,ctx);if(!f)return null;
   let kand=PRISV.filter(v=>v.kat===f.kat&&v.d===f.d);
+  const erM0=/^m(eter)?$/i.test(String(l.enhet||'').trim());let perBronn=null;
+  if(f.kat==='kol'&&erM0&&ctx.bronner>0&&+l.antall>0){perBronn=Math.ceil((+l.antall/ctx.bronner)/10-1e-9)*10;f.len=perBronn}
   if(f.kat==='kol'){
     kand=kand.filter(v=>(f.var==='riff'?/riff/.test(v.var):f.var==='oval'?/oval/.test(v.var):/std/.test(v.var))&&(f.uten?/-u$/.test(v.var):!/-u$/.test(v.var)));
     if(f.len){const over=kand.filter(v=>v.len>=f.len);const minL=Math.min(...over.map(v=>v.len));kand=over.filter(v=>v.len===minL)}
@@ -2036,8 +2038,8 @@ function forslag(l,rest,ctx){
   const erM=/^m(eter)?$/i.test(String(l.enhet||'').trim());
   const best={};
   for(const v of kand){const p=prisFor(v);if(!best[v.lev]||p<prisFor(best[v.lev]))best[v.lev]=v}
-  const per=Object.values(best).map(v=>{let q=rest;if(v.kat==='kol'&&erM&&v.len)q=Math.ceil(rest/v.len-1e-9);else if(v.enhet==='stk')q=Math.ceil(rest-1e-9);return {v,q,sum:Math.round(q*prisFor(v)*100)/100}}).sort((a,b)=>a.sum-b.sum);
-  return {f,per,best:per[0]};
+  const per=Object.values(best).map(v=>{let q=rest;if(v.kat==='kol'&&erM&&perBronn)q=Math.ceil(rest/perBronn-1e-9);else if(v.kat==='kol'&&erM&&v.len)q=Math.ceil(rest/v.len-1e-9);else if(v.enhet==='stk')q=Math.ceil(rest-1e-9);return {v,q,sum:Math.round(q*prisFor(v)*100)/100}}).sort((a,b)=>a.sum-b.sum);
+  return {f,per,best:per[0],perBronn};
 }
 const krs=n=>(Math.round(n)).toLocaleString('nb-NO')+' kr';
 function bestillDialog(x){
@@ -2052,7 +2054,7 @@ function bestillDialog(x){
     const tab=(lev,list)=>{if(!list.length)return '';const sum=list.reduce((s,r)=>s+(r.valgt?r.valgt.q*prisFor(r.valgt.v):0),0);
       return `<h3 style="margin:14px 0 6px">${lev?esc(LEVNAVN[lev]):'Uten pris – velg leverandør selv'}${lev==='D'?` <small style="font-weight:400">(${esc(debeKilde)}${debeKilde==='Solbergelva'?', +10 %':', uten påslag'})</small>`:''}</h3>
       <div class="scroll"><table class="stack"><thead><tr><th>Kalkylelinje</th><th>Mangler</th><th>Leverandørvare</th><th>Antall</th><th>Pris</th><th>Sum</th><th>Differanse</th><th>Leverandør</th></tr></thead><tbody>${list.map(r=>{const p=r.valgt;const alt=(r.fs?.per||[]).map(z=>`<option value="${z.v.lev}"${z.v.lev===r.lev?' selected':''}>${LEVNAVN[z.v.lev]} ${krs(z.sum)}</option>`).join('');
-        return `<tr><td>${esc(r.l.navn||'')}</td><td class="n">${visTall(Math.round(r.mangler*100)/100)} ${esc(r.l.enhet||'')}</td><td>${p?esc((p.v.nr?p.v.nr+' · ':'')+p.v.navn):'<span class="k">Ingen treff i prislistene</span>'}</td><td class="n"><input type="number" min="0" step="any" data-bq="${r.i}" value="${p?p.q:Math.ceil(r.mangler)}" style="width:80px"></td><td class="n">${p?krs(prisFor(p.v)):''}</td><td class="n">${p?krs(p.q*prisFor(p.v)):''}</td><td class="n">${(()=>{if(!p)return '';const o=(r.fs?.per||[]).find(z=>z.v.lev!==p.v.lev);if(!o)return '<span class="k">kun '+esc(LEVNAVN[p.v.lev])+'</span>';const df=o.q*prisFor(o.v)-p.q*prisFor(p.v);return df>=0?`<span style="color:#3ecf8e">${krs(df)} billigere enn ${esc(LEVNAVN[o.v.lev])}</span>`:`<span style="color:var(--rose)">${krs(-df)} dyrere enn ${esc(LEVNAVN[o.v.lev])}</span>`})()}</td><td>${alt?`<select data-blev="${r.i}">${alt}<option value=""${r.lev?'':' selected'}>Ikke bestill</option></select>`:''}</td></tr>`}).join('')}</tbody>${lev?`<tfoot><tr><td colspan="5"><b>Sum ${esc(LEVNAVN[lev])} eks. mva</b></td><td class="n"><b>${krs(sum)}</b></td><td></td><td></td></tr></tfoot>`:''}</table></div>`};
+        return `<tr><td>${esc(r.l.navn||'')}</td><td class="n">${visTall(Math.round(r.mangler*100)/100)} ${esc(r.l.enhet||'')}${r.fs?.perBronn?`<br><small class="k">${ctx.bronner} brønner × ${r.fs.perBronn} m</small>`:''}</td><td>${p?esc((p.v.nr?p.v.nr+' · ':'')+p.v.navn):'<span class="k">Ingen treff i prislistene</span>'}</td><td class="n"><input type="number" min="0" step="any" data-bq="${r.i}" value="${p?p.q:Math.ceil(r.mangler)}" style="width:80px"></td><td class="n">${p?krs(prisFor(p.v)):''}</td><td class="n">${p?krs(p.q*prisFor(p.v)):''}</td><td class="n">${(()=>{if(!p)return '';const o=(r.fs?.per||[]).find(z=>z.v.lev!==p.v.lev);if(!o)return '<span class="k">kun '+esc(LEVNAVN[p.v.lev])+'</span>';const df=o.q*prisFor(o.v)-p.q*prisFor(p.v);return df>=0?`<span style="color:#3ecf8e">${krs(df)} billigere enn ${esc(LEVNAVN[o.v.lev])}</span>`:`<span style="color:var(--rose)">${krs(-df)} dyrere enn ${esc(LEVNAVN[o.v.lev])}</span>`})()}</td><td>${alt?`<select data-blev="${r.i}">${alt}<option value=""${r.lev?'':' selected'}>Ikke bestill</option></select>`:''}</td></tr>`}).join('')}</tbody>${lev?`<tfoot><tr><td colspan="5"><b>Sum ${esc(LEVNAVN[lev])} eks. mva</b></td><td class="n"><b>${krs(sum)}</b></td><td></td><td></td></tr></tfoot>`:''}</table></div>`};
     d.innerHTML=`<div style="width:min(1100px,100%);background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px"><h2 style="margin-top:0">Bestilling · prosjekt ${esc(x.navn)}</h2>
       <p class="k">Forslag ut fra det som mangler på lager. Billigste leverandør er valgt per linje – du kan bytte leverandør eller endre antall. Dette er en mal: ingenting sendes før du selv sender den.</p>
       <label>Debe leverer fra <select id="bKilde"><option${debeKilde==='Sverige'?' selected':''}>Sverige</option><option${debeKilde==='Solbergelva'?' selected':''}>Solbergelva</option></select></label>
@@ -2102,7 +2104,8 @@ body{font-family:Arial,sans-serif;color:#111;max-width:800px;margin:20px auto;pa
   v.querySelector('#malKopi').onclick=async e=>{try{await navigator.clipboard.writeText(tekst);e.target.textContent='Kopiert'}catch{e.target.textContent='Kunne ikke kopiere'}};
 }
 function kalkCtx(av){const kt=typeof kollektorType==='function'?kollektorType(av.KL||av.linjer):null;const d=kt&&kt.slange?+(kt.slange.match(/PEM (\d+)/)||[])[1]:null;
-  const ring=(av.KL||av.linjer).find(l=>/ring bit|ringbit|foringsrør|casing|steel pipe/i.test(l.navn||''));const fo=ring&&/168/.test(ring.navn)?168:140;return {kd:d||40,foring:fo}}
+  const ring=(av.KL||av.linjer).find(l=>/ring bit|ringbit|foringsrør|casing|steel pipe/i.test(l.navn||''));const fo=ring&&/168/.test(ring.navn)?168:140;
+  const br=(av.KL||av.linjer).filter(l=>/energihatt|energi-hatt|brønnhatt|casing lid|well cap|energy ?cap/i.test(l.navn||'')).reduce((s,l)=>s+(+l.antall||0),0);return {kd:d||40,foring:fo,bronner:Math.round(br)||0}}
 function forslagHtml(l,mangler,ctx){const fs=forslag(l,mangler,ctx);if(!fs||!fs.best)return '';const b=fs.best,o=fs.per[1];
   return `<br><small class="lgfor">→ ${esc(LEVNAVN[b.v.lev])} ${krs(b.sum)}${o?` <span class="k">(${esc(LEVNAVN[o.v.lev])} ${krs(o.sum)})</span>`:''}</small>`}
 document.addEventListener('click',e=>{if(e.target.id==='pBestill'){const x=prosjektData()[aktivPro];if(x)bestillDialog(x)}});
