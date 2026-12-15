@@ -74,12 +74,19 @@
     await sb.rpc('claim_membership');
     const { data: sys } = await sb.rpc('is_system_admin');
     MT.systemeier = !!sys;
-    let { data: medlem } = await sb.from('members').select('company_id, role, name, legacy_uid, user_id, companies(*)').eq('user_id', session.user.id);
-    medlem = medlem || [];
+    let { data: alleM } = await sb.from('members').select('company_id, role, name, legacy_uid, user_id, status, companies(*)').eq('user_id', session.user.id);
+    alleM = alleM || [];
+    let medlem = alleM.filter(m => m.status === 'approved');
     if (MT.systemeier) {
       const { data: alle } = await sb.from('companies').select('*').order('name');
       for (const c of alle || []) if (!medlem.find(m => m.company_id === c.id))
         medlem.push({ company_id: c.id, role: 'owner', companies: c, system: true });
+    }
+    if (!medlem.length && alleM.some(m => m.status === 'pending')) {
+      vis(`<h1>Waiting for approval</h1><p class="mtl-tekst">You are logged in as <b>${esc(session.user.email)}</b>. Your access to <b>${esc(alleM.filter(m => m.status === 'pending').map(m => m.companies?.name).filter(Boolean).join(', ') || 'the company')}</b> must be approved before you can use the app. Try again later.</p><button class="mtl-primar" id="mtlIgjen">Check again</button><button class="mtl-lenke" id="mtlUt">Log out</button>`);
+      $('#mtlIgjen').onclick = () => location.reload();
+      $('#mtlUt').onclick = () => sb.auth.signOut();
+      return;
     }
     if (!medlem.length) {
       vis(`<h1>No access yet</h1><p class="mtl-tekst">You are logged in as <b>${esc(session.user.email)}</b>, but this email is not registered with any company. Ask your employer to add you as an employee with this email, then try again.</p><button class="mtl-primar" id="mtlUt">Log out</button>`);
@@ -117,6 +124,7 @@
     const bar = document.createElement('div'); bar.className = 'mt-bar';
     bar.innerHTML = `<span>${esc(MT.epost)}</span>
       ${MT.medlemmer.length > 1 ? '<button type="button" id="mtBytt">Switch company</button>' : ''}
+      ${MT.systemeier ? '<button type="button" id="mtGodkj">Approvals</button>' : ''}
       ${MT.nivaa >= 4 ? '<button type="button" id="mtFirmaBtn">' + (MT.systemeier ? 'Companies' : 'Company') + '</button>' : ''}
       <button type="button" id="mtPass">Password</button>
       <button type="button" id="mtUt">Log out</button>`;
@@ -125,11 +133,40 @@
     $('#mtPass').onclick = () => passordDialog(false);
     if ($('#mtBytt')) $('#mtBytt').onclick = () => { try { localStorage.removeItem('mtFirma'); } catch { } location.href = APP_URL; };
     if ($('#mtFirmaBtn')) $('#mtFirmaBtn').onclick = firmaDialog;
+    if ($('#mtGodkj')) { $('#mtGodkj').onclick = godkjennDialog; oppdaterGodkj(); setInterval(oppdaterGodkj, 60000); }
     if (MT.session?.user?.user_metadata?.har_passord !== true && MT.session?.user?.app_metadata?.provider === 'email' && !MT.session.user.user_metadata?.passord_spurt) {
       // Første innlogging via lenke: be om å lage passord
       sb.auth.updateUser({ data: { passord_spurt: true } });
       setTimeout(() => passordDialog(true), 400);
     }
+  }
+
+  async function oppdaterGodkj() {
+    const { data } = await sb.rpc('pending_members');
+    const n = (data || []).length, b = $('#mtGodkj'); if (!b) return;
+    b.textContent = n ? `Approvals (${n})` : 'Approvals';
+    b.classList.toggle('mt-varsel', n > 0);
+    return data || [];
+  }
+
+  async function godkjennDialog() {
+    const liste = await oppdaterGodkj();
+    const d = dialog(`<div class="mt-skjema">
+      <h2>New users waiting for approval</h2>
+      <p class="mt-hint">Nobody gets access to a company until you approve them here.</p>
+      <div class="mt-folk">${liste.length ? liste.map(m => `<div><span>${esc(m.name || m.email)}<small>${esc(m.email)} · ${esc(m.company_name)} · ${esc({ owner: 'Owner', admin: 'Admin', employee: 'Employee' }[m.role] || m.role)} · ${new Date(m.created_at).toLocaleString('nb-NO', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</small></span>
+        <span class="mt-knapper"><button type="button" class="mt-primar" data-ja="${m.company_id}|${m.user_id}">Approve</button><button type="button" data-nei="${m.company_id}|${m.user_id}">Reject</button></span></div>`).join('') : '<p class="mt-hint">Nobody is waiting.</p>'}</div>
+      <p class="mt-meld" id="mtGodkjMeld" role="status"></p>
+      <div class="mt-knapper"><button type="button" id="mtGodkjLukk">Close</button></div></div>`);
+    d.querySelector('#mtGodkjLukk').onclick = () => d.close();
+    const beslutt = async (v, ja) => {
+      const [c, u] = v.split('|');
+      const { error } = await sb.rpc('decide_member', { p_company: c, p_user: u, p_approve: ja });
+      if (error) { d.querySelector('#mtGodkjMeld').textContent = 'Error: ' + error.message; return; }
+      d.close(); godkjennDialog();
+    };
+    d.querySelectorAll('[data-ja]').forEach(b => b.onclick = () => beslutt(b.dataset.ja, true));
+    d.querySelectorAll('[data-nei]').forEach(b => b.onclick = () => beslutt(b.dataset.nei, false));
   }
 
   function dialog(html) {
