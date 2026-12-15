@@ -23,13 +23,13 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
-<script src="supabase.js?v=1797372635"></script>
-<link rel="stylesheet" href="mt-runtime.css?v=1797372635">
-<script src="mt-runtime.js?v=1797372635"></script>
-<script src="mt-les.js?v=1797372635"></script>
+<script src="supabase.js?v=1797373594"></script>
+<link rel="stylesheet" href="mt-runtime.css?v=1797373594">
+<script src="mt-runtime.js?v=1797373594"></script>
+<script src="mt-les.js?v=1797373594"></script>
 <link rel="stylesheet" href="leaflet/leaflet.css">
 <script src="leaflet/leaflet.js"></script>
-<script src="mt-kart.js?v=1797372635"></script>
+<script src="mt-kart.js?v=1797373594"></script>
 
 <style>
 header{padding:28px 0 8px}
@@ -1613,7 +1613,7 @@ function tegnProsjekter(){
   for(const x of Object.values(P))x.sokTekst=nk(x.navn+' '+adrTekst(x.navn)+' '+(adrFor(x.navn)?.kunde||''));
   if(vis==='slettet'){const l=Object.entries(skjult).sort((a,b)=>(b[1].tid||0)-(a[1].tid||0));$('pListe').innerHTML=l.length?l.map(([dk,v])=>`<div class="pk" style="cursor:default"><span class="pn">${esc(v.prosjekt||'')}<small style="display:block;font-weight:400;color:var(--soft);font-size:13px">deleted ${esc(nar(v.tid||0))}</small></span><span></span><span></span><span class="pt">${eier?`<button type="button" class="lite" data-gjenpro="${esc(dk)}">Restore</button>`:''}</span></div>`).join(''):'<p class="tom">No deleted projects.</p>';$('pDet').hidden=true;return}
   for(const k of Object.keys(P))if(skjult[docKey(k)])delete P[k];
-  for(const x of Object.values(P)){const av=avvik(x);x.lampe=av?av.lampe:[];x.rapp=rappStatus(x)}
+  for(const x of Object.values(P)){const av=avvik(x);x.lampe=av?av.lampe:[];try{const co=contOver(x).filter(z=>z.umeldt>0);if(co.length)x.lampe=[...x.lampe,...co.map(z=>({key:'cont:'+z.type,tekst:z.type+' (change order)',ekstra:z.umeldt,kvittert:0,enhet:'pcs'}))]}catch{}x.rapp=rappStatus(x)}
   const liste=Object.values(P).filter(x=>(!q||x.key.includes(q)||x.sokTekst.includes(q))&&(vis!=='rod'||x.mangler.length)&&(vis!=='lampe'||x.lampe.length)&&(vis!=='rapp'||x.rapp?.forfalt)).sort((a,b)=>(!!b.rapp?.forfalt)-(!!a.rapp?.forfalt)||(b.mangler.length>0)-(a.mangler.length>0)||(b.lampe.length>0)-(a.lampe.length>0)||b.sist-a.sist||a.navn.localeCompare(b.navn));
   $('pListe').innerHTML=liste.length?liste.map(x=>`<button type="button" class="pk${x.mangler.length||x.rapp?.forfalt?' rod':x.lampe.length?' lamp':''}" data-pro="${esc(x.key)}"><span class="pn">${esc(x.navn)}${adrTekst(x.navn)?`<small style="display:block;font-weight:400;color:var(--soft);font-size:13px">${esc(adrTekst(x.navn))}</small>`:''}${x.mangler.length?'<span class="stat rod">Credit note missing</span>':''}${x.lampe.length?'<span class="stat lamp">Extra to invoice</span>':''}${x.rapp?.forfalt?'<span class="stat rod">Reports missing</span>':''}</span><span class="pt"><b>${ft(x.timerTot)} h</b><small>hours</small></span><span class="pt x"><b>${Object.keys(x.lager).length}</b><small>warehouse items</small></span><span class="pt"><b>${kr(x.matKost-x.retVerdi)}</b><small>invoiced material</small></span></button>`).join(''):'<p class="tom">No projects match.</p>';
   if(aktivPro){if(P[aktivPro])tegnProsjekt(P[aktivPro]);else{aktivPro=null;$('pDet').hidden=true}}
@@ -2432,7 +2432,8 @@ $('cForm').addEventListener('submit',async e=>{
   const dobbel=d.nr&&opphold().find(o=>!o.inn&&o.nr&&o.nr.toLowerCase()===d.nr.toLowerCase()&&o.type===d.type);
   if(dobbel){status(`${cNavn(dobbel)} is already out on ${dobbel.prosjekt}. Pick it up there first.`);return}
   $('cLagre').disabled=true;
-  try{await contEvent(d);status(`${cNavn(d)} set out on ${d.prosjekt}.`);$('cNr').value='';$('cKom').value='';$('cPos').value=''}catch(err){status('Could not save. ('+(err?.message||err)+')')}
+  const ovF=(()=>{try{const px=prosjektData()[proKey(d.prosjekt)];const z=px&&contOver(px).find(z=>z.type===d.type);return z&&z.brukt>=z.kalk?z:null}catch{return null}})();
+  try{await contEvent(d);status(`${cNavn(d)} set out on ${d.prosjekt}.`+(ovF?` This is more than calculated (${ovF.kalk}) – the office will send a change order.`:''));$('cNr').value='';$('cKom').value='';$('cPos').value=''}catch(err){status('Could not save. ('+(err?.message||err)+')')}
   $('cLagre').disabled=false;
 });
 let cAktiv=null;
@@ -2457,13 +2458,101 @@ $('cInnForm').addEventListener('submit',async e=>{
     $('dlgCInn').hidden=true;status(`${cNavn(cAktiv)} picked up from ${cAktiv.prosjekt} after ${dogn(cAktiv.ut,dato)} days: ${valg==='tomt'?'emptied':'not emptied'}, ${til==='prosjekt'?'set out on '+ny:til==='samme'?'back on '+cAktiv.prosjekt:'to storage'}.`);cAktiv=null}
   catch(err){status('Could not save. ('+(err?.message||err)+')')}
 });
+// ================= Containere mot kalkyle + endringsmelding =================
+const CTYPER=['Kakscontainer','Vanncontainer','Rotocont','Rotocont +'];
+const contKalk={},endringer={};
+function startContKalk(){
+  db.collection('contkalk').onSnapshot(s=>{for(const k of Object.keys(contKalk))delete contKalk[k];s.docs.forEach(d=>{contKalk[d.id]=d.data()});tegnProsjekter()},()=>{});
+  db.collection('endring').onSnapshot(s=>{for(const k of Object.keys(endringer))delete endringer[k];s.docs.forEach(d=>{endringer[d.id]={...d.data(),id:d.id}});tegnProsjekter()},()=>{});
+}
+const emFor=x=>Object.values(endringer).filter(e=>e.dk===docKey(x.key)).sort((a,b)=>(a.tid||0)-(b.tid||0));
+// Hver utsetting (også «tømt og tilbake») teller én mot kalkylen
+function contOver(x){
+  const k=contKalk[docKey(x.key)];if(!k||!k.antall||!Object.values(k.antall).some(v=>v!==''&&v!==null&&v!==undefined))return [];
+  const O=opphold().filter(o=>proKey(o.prosjekt)===x.key);
+  const typer=[...new Set([...CTYPER,...O.map(o=>o.type)])];const em=emFor(x);
+  return typer.map(t=>{const kalk=+k.antall[t]||0,brukt=O.filter(o=>o.type===t).length;
+    const meldt=em.reduce((s,e)=>s+(e.linjer||[]).filter(l=>l.type===t).reduce((a,l)=>a+(+l.antall||0),0),0);
+    const over=Math.max(0,brukt-kalk);return {type:t,kalk,brukt,over,meldt,umeldt:Math.max(0,over-meldt),pris:+(k.pris||{})[t]||0,stays:O.filter(o=>o.type===t).sort((a,b)=>(a.ut||'').localeCompare(b.ut||''))}}).filter(z=>z.kalk||z.brukt);
+}
+function contKalkHtml(x){
+  const dk=docKey(x.key),k=contKalk[dk]||{antall:{},pris:{}};const ov=contOver(x),um=ov.filter(z=>z.umeldt>0);const em=emFor(x);
+  const skjema=admin?`<details${Object.keys(k.antall||{}).length?'':' open'} style="margin-top:8px"><summary>Kalkulerte containere (antall utsettinger / tømminger)</summary><div class="ansform" style="margin-top:8px">${CTYPER.map(t=>`<label>${esc(t)}<input type="number" min="0" step="1" data-ckalk="${esc(t)}" value="${esc((k.antall||{})[t]??'')}" placeholder="Ikke kalkulert"></label><label>Pris per ekstra ${esc(t)} (eks. mva, valgfritt)<input type="number" min="0" step="any" data-cpris="${esc(t)}" value="${esc((k.pris||{})[t]??'')}"></label>`).join('')}<div class="knapper"><button type="button" class="primar" id="ckLagre">Lagre</button></div><p class="rl full" style="margin:0">Hver gang en container settes ut – også når den er tømt og kjørt tilbake – teller som én. Typer uten tall regnes som 0 når minst én type er fylt inn.</p></div></details>`:'';
+  const tab=ov.length?`<div class="scroll" style="margin-top:8px"><table class="stack"><thead><tr><th>Container</th><th>Kalkulert</th><th>Satt ut / tømt</th><th>Over kalkyle</th><th>Meldt i endringsmelding</th></tr></thead><tbody>${ov.map(z=>`<tr><td>${esc(z.type)}</td><td class="n">${z.kalk}</td><td class="n">${z.brukt}</td><td class="n ${z.over?'bad':''}">${z.over||''}</td><td class="n">${z.meldt||''}${z.umeldt?` <span class="bad">(${z.umeldt} ikke meldt)</span>`:''}</td></tr>`).join('')}</tbody></table></div>`:'';
+  const varsel=um.length?`<div class="varsel-rod" style="margin-top:8px"><span><b>Endringsmelding må sendes:</b> ${um.map(z=>`${z.umeldt} × ${esc(z.type)}`).join(', ')} mer enn kalkulert.</span>${admin?'<button type="button" class="primar" id="emLag">Lag endringsmelding</button>':''}</div>`:'';
+  const hist=em.length?`<p class="rl" style="margin-top:6px">Endringsmeldinger: ${em.map(e=>`<b>${esc(e.nr)}</b> ${esc(kort(e.dato))} (${(e.linjer||[]).map(l=>`${l.antall} × ${esc(l.type)}`).join(', ')})${admin?` <button type="button" class="lite" data-emvis="${esc(e.id)}">Vis</button>`:''}`).join(' · ')}</p>`:'';
+  return varsel+tab+hist+skjema;
+}
+document.addEventListener('click',async e=>{
+  if(e.target.id==='ckLagre'){
+    const x=prosjektData()[aktivPro];if(!x)return;const antall={},pris={};
+    document.querySelectorAll('[data-ckalk]').forEach(i=>{if(i.value!=='')antall[i.dataset.ckalk]=Math.max(0,Math.floor(+i.value||0))});
+    document.querySelectorAll('[data-cpris]').forEach(i=>{if(i.value!=='')pris[i.dataset.cpris]=+i.value||0});
+    try{await db.doc(`contkalk/${docKey(x.key)}`).set({key:x.key,prosjekt:x.navn,antall,pris,oppdatert:Date.now()});status('Kalkulerte containere er lagret.')}catch{status('Kunne ikke lagre.')}
+    return;
+  }
+  if(e.target.id==='emLag'){const x=prosjektData()[aktivPro];if(x)emDialog(x);return}
+  const v=e.target.closest('[data-emvis]');if(v){const x=prosjektData()[aktivPro];const em=endringer[v.dataset.emvis];if(x&&em)emVis(x,em,true)}
+});
+function emDialog(x){
+  const ov=contOver(x).filter(z=>z.umeldt>0);if(!ov.length)return;
+  let d=document.getElementById('dlgEM');if(!d){d=document.createElement('div');d.id='dlgEM';d.className='dlg';document.body.appendChild(d)}
+  const bp=bronnPro[docKey(x.key)]||{},a=adrFor(x.navn)||{};
+  d.innerHTML=`<div style="width:min(760px,100%);background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px"><h2 style="margin-top:0">Endringsmelding · ${esc(x.navn)}</h2>
+  <p class="k">Containere satt ut utover kalkylen. Sjekk antall og pris – meldingen åpnes som et dokument du kan skrive ut / lagre som PDF og sende kunden.</p>
+  <div class="ansform"><label>Til (kunde)<input id="emKunde" value="${esc(bp.kunde||a.kunde||'')}" autocomplete="off"></label><label>Kundens referanse / kontrakt (valgfritt)<input id="emRef" autocomplete="off"></label></div>
+  <div class="scroll" style="margin-top:10px"><table class="stack"><thead><tr><th>Container</th><th>Kalkulert</th><th>Satt ut</th><th>Ekstra i denne meldingen</th><th>Pris per stk eks. mva</th></tr></thead><tbody>${ov.map((z,i)=>`<tr><td>${esc(z.type)}</td><td class="n">${z.kalk}</td><td class="n">${z.brukt}</td><td><input type="number" min="0" step="1" data-ema="${i}" value="${z.umeldt}" style="width:80px"></td><td><input type="number" min="0" step="any" data-emp="${i}" value="${z.pris||''}" placeholder="Iht. tilbud" style="width:120px"></td></tr>`).join('')}</tbody></table></div>
+  <label class="full" style="display:block;margin-top:10px">Begrunnelse / beskrivelse<textarea id="emTekst" rows="3" style="width:100%">Det har vært behov for flere containere for borekaks/vann enn forutsatt i tilbud og kalkyle, på grunn av forholdene på borestedet.</textarea></label>
+  <div class="knapper" style="margin-top:12px"><button type="button" class="primar" id="emOk">Lag endringsmelding</button><button type="button" id="emAvbryt">Avbryt</button></div></div>`;
+  d.hidden=false;
+  d.querySelector('#emAvbryt').onclick=()=>{d.hidden=true};
+  d.querySelector('#emOk').onclick=()=>{
+    const linjer=ov.map((z,i)=>{const n=Math.max(0,Math.floor(+d.querySelector(`[data-ema="${i}"]`).value||0));const fra=z.stays.slice(z.kalk+z.meldt,z.kalk+z.meldt+n);return {type:z.type,antall:n,pris:+d.querySelector(`[data-emp="${i}"]`).value||0,kalk:z.kalk,brukt:z.brukt,datoer:fra.map(o=>o.ut)}}).filter(l=>l.antall>0);
+    if(!linjer.length){status('Ingen ekstra containere valgt.');return}
+    const nr=`EM-${x.navn}-${String(emFor(x).length+1).padStart(2,'0')}`;
+    d.hidden=true;
+    emVis(x,{nr,dato:iso(new Date()),kunde:d.querySelector('#emKunde').value.trim(),ref:d.querySelector('#emRef').value.trim(),tekst:d.querySelector('#emTekst').value.trim(),linjer},false);
+  };
+}
+function emVis(x,em,lagret){
+  const firma=MT.firma||{},bp=bronnPro[docKey(x.key)]||{},a=adrFor(x.navn)||{};
+  const adr=[bp.adresse||a.adresse,bp.sted||a.sted].filter(Boolean).join(', ');
+  const sum=em.linjer.reduce((s,l)=>s+l.antall*(l.pris||0),0),medPris=em.linjer.some(l=>l.pris>0);
+  const kr2=v=>v.toLocaleString('nb-NO',{minimumFractionDigits:2,maximumFractionDigits:2})+' kr';
+  const html=`<!DOCTYPE html><html lang="no"><head><meta charset="utf-8"><title>Endringsmelding ${esc(em.nr)}</title><style>
+body{font-family:Arial,sans-serif;color:#111;max-width:800px;margin:20px auto;padding:0 18px;font-size:10.5pt;line-height:1.45}
+.top{display:flex;justify-content:space-between;gap:20px;border-bottom:3px solid #F37A0A;padding-bottom:8px;margin-bottom:14px}h1{font-size:20pt;margin:0}.k{color:#555}
+table{width:100%;border-collapse:collapse;margin:10px 0}th,td{border:1px solid #999;padding:6px;text-align:left;vertical-align:top}th{background:#eee}td.n,th.n{text-align:right}
+.meta td{border:0;padding:2px 14px 2px 0}.meta td:first-child{color:#555;width:150px}
+.sign{display:flex;gap:30px;margin-top:40px}.sign div{flex:1;border-top:1px solid #111;padding-top:4px;font-size:9pt;color:#555}
+@media print{body{margin:0}}</style></head><body>
+<div class="top"><div><h1>Endringsmelding</h1><div class="k">Varsel om endring / tillegg</div></div><div style="text-align:right">${firma.logo_url?`<img src="${esc(firma.logo_url)}" style="max-height:50px"><br>`:''}<b>${esc(firma.name||'')}</b>${firma.orgnr?`<br><span class="k">Org.nr. ${esc(firma.orgnr)}</span>`:''}</div></div>
+<table class="meta"><tr><td>Nr.</td><td><b>${esc(em.nr)}</b></td></tr><tr><td>Dato</td><td>${esc(kort(em.dato))}</td></tr><tr><td>Til</td><td>${esc(em.kunde||'')}</td></tr><tr><td>Prosjekt</td><td>${esc(x.navn)}${adr?' – '+esc(adr):''}</td></tr>${em.ref?`<tr><td>Deres ref. / kontrakt</td><td>${esc(em.ref)}</td></tr>`:''}</table>
+<h3>Beskrivelse av endringen</h3><p>${esc(em.tekst||'')}</p>
+<table><thead><tr><th>Ytelse</th><th class="n">Kalkulert</th><th class="n">Utført totalt</th><th class="n">Tillegg</th>${medPris?'<th class="n">Pris per stk</th><th class="n">Sum</th>':''}</tr></thead><tbody>
+${em.linjer.map(l=>`<tr><td>${esc(l.type)} – utsetting/tømming${l.datoer?.length?`<br><span class="k" style="font-size:9pt">Ekstra utsatt: ${l.datoer.map(d=>esc(kort(d))).join(', ')}</span>`:''}</td><td class="n">${l.kalk}</td><td class="n">${l.brukt}</td><td class="n">${l.antall}</td>${medPris?`<td class="n">${l.pris?kr2(l.pris):'Iht. tilbud'}</td><td class="n">${l.pris?kr2(l.antall*l.pris):''}</td>`:''}</tr>`).join('')}
+</tbody>${medPris?`<tfoot><tr><td colspan="5"><b>Tillegg eks. mva</b></td><td class="n"><b>${kr2(sum)}</b></td></tr></tfoot>`:''}</table>
+<p>${medPris?'Tillegget faktureres':'Tillegget prises og faktureres'} etter enhetspriser i tilbud/kontrakt, i tillegg til avtalt kontraktssum. Endringen påvirker ikke fremdriften, med mindre annet er oppgitt.</p>
+<p>Vi ber om skriftlig bekreftelse på at endringsmeldingen er mottatt og akseptert innen 7 dager. Ved manglende tilbakemelding legger vi til grunn at endringen er akseptert.</p>
+<div class="sign"><div>Dato og signatur, ${esc(firma.name||'')}</div><div>Akseptert av kunde – dato og signatur</div></div>
+</body></html>`;
+  let v=document.getElementById('dlgEMv');if(!v){v=document.createElement('div');v.id='dlgEMv';v.className='dlg';v.style.zIndex=30;document.body.appendChild(v)}
+  v.innerHTML=`<div style="width:min(900px,100%);height:min(92vh,1100px);background:#fff;border-radius:12px;display:grid;grid-template-rows:auto 1fr;overflow:hidden"><div class="knapper" style="padding:10px;background:var(--panel);margin:0">${lagret?'':'<button type="button" class="primar" id="emReg">Registrer som sendt</button>'}<button type="button" id="emPrint"${lagret?' class="primar"':''}>Skriv ut / lagre som PDF</button><button type="button" id="emLukk">Lukk</button></div><iframe id="emF" style="width:100%;height:100%;border:0;background:#fff"></iframe></div>`;
+  v.hidden=false;const f=v.querySelector('#emF');f.srcdoc=html;
+  v.querySelector('#emLukk').onclick=()=>{v.hidden=true};
+  v.querySelector('#emPrint').onclick=()=>{try{f.contentWindow.focus();f.contentWindow.print()}catch{}};
+  const r=v.querySelector('#emReg');if(r)r.onclick=async()=>{r.disabled=true;const tid=Date.now();
+    try{await db.doc(`endring/${docKey(x.key)}_${tid.toString(36)}`).set({...em,dk:docKey(x.key),key:x.key,prosjekt:x.navn,tid,uid:meg});r.textContent='Registrert';status(`${em.nr} er registrert som sendt. Varselet på prosjektet forsvinner.`)}
+    catch(err){r.disabled=false;status('Kunne ikke registrere: '+(err?.message||err))}};
+}
+
 function contHtml(x){
   const O=opphold().filter(o=>proKey(o.prosjekt)===x.key);
   const gammel=Object.entries(x.cont||{});
-  if(!O.length&&!gammel.length)return '';
+  if(!O.length&&!gammel.length&&!admin)return '';
   const sum={};for(const o of O){const s=sum[o.type]=sum[o.type]||{n:0,d:0,t:0};if(!o.retur)s.n++;s.d+=dogn(o.ut,o.inn?.dato)-(o.retur?1:0);if(o.inn?.valg==='tomt')s.t++}
   return `<div><h3>Containers</h3>${O.length?`<div class="scroll"><table class="stack"><thead><tr><th>Container</th><th>Out</th><th>Picked up</th><th>Days</th><th>Result</th></tr></thead><tbody>${O.sort((a,b)=>(a.ut||'').localeCompare(b.ut||'')).map(o=>`<tr><td>${esc(cNavn(o))}</td><td class="n">${esc(kort(o.ut))}</td><td class="n">${o.inn?esc(kort(o.inn.dato)):'<span class="bad">Still out</span>'}</td><td class="n">${dogn(o.ut,o.inn?.dato)}</td><td>${o.inn?esc(innTekst(o.inn)):''}</td></tr>`).join('')}</tbody></table></div>
-  <p class="rl" style="margin-top:6px">${Object.entries(sum).map(([t,s])=>`${esc(t)}: ${s.n} × , ${s.d} days in total, emptied ${s.t} time${s.t===1?'':'s'}`).join(' · ')}</p>`:''}${gammel.length?`<p class="rl">Registered under hours earlier: ${gammel.map(([k,n])=>`${esc(k)} ${n} pc${n===1?'':'s'}`).join(', ')}</p>`:''}</div>`;
+  <p class="rl" style="margin-top:6px">${Object.entries(sum).map(([t,s])=>`${esc(t)}: ${s.n} × , ${s.d} days in total, emptied ${s.t} time${s.t===1?'':'s'}`).join(' · ')}</p>`:''}${gammel.length?`<p class="rl">Registered under hours earlier: ${gammel.map(([k,n])=>`${esc(k)} ${n} pc${n===1?'':'s'}`).join(', ')}</p>`:''}${contKalkHtml(x)}</div>`;
 }
 function startCont(){
   const lytt=uid=>{if(contLyttere.has(uid))return;contLyttere.add(uid);
@@ -3469,7 +3558,7 @@ async function hentNavn(){
   try{eier=!!(await user.isOwner())}catch{}
   try{fyllForHvem()}catch{}
   $('faner').hidden=false;$('tOver').hidden=!admin;$('tPro').hidden=!admin;$('tAns').hidden=!admin;setTimeout(()=>window.mtFaner&&mtFaner());$('ansForm').hidden=!admin;$('lAdmin').hidden=!eier;$('pLastOpp').hidden=!eier;$('pNy').hidden=!eier;
-  startLager();lesHash();registrerBruker();startOrdre();startPlan();startCont();startBronner();startAdr();startSkjult();startRapporter();startProdukter();startFdv();
+  startLager();lesHash();registrerBruker();startOrdre();startPlan();startCont();startContKalk();startBronner();startAdr();startSkjult();startRapporter();startProdukter();startFdv();
   if(!admin){clearTimeout(tid);status('');return}
   startProsjekter();startAnsatte();startKalk();
   settPreset(2);
