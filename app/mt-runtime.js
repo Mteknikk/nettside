@@ -233,7 +233,7 @@
       <div class="mt-firmaliste">${(firmaer || []).map(kort).join('')}</div>
       <h3>People in ${esc(MT.firma?.name || '')}</h3>
       <p class="mt-hint">Employees added in the Employees tab get access the first time they log in. Admins see all hours, projects and prices.</p>
-      <div class="mt-folk">${(folk || []).map(f => `<div><span>${esc(f.name || f.email)}<small>${esc(f.email)}</small></span>${valg(f.email, f.role)}</div>`).join('')}
+      <div class="mt-folk">${(folk || []).map(f => `<div><span>${esc(f.name || f.email)}<small>${esc(f.email)}</small></span><span class="mt-knapper">${MT.systemeier ? `<button type="button" data-lenke="${esc(f.email)}">Login link</button>` : ''}${valg(f.email, f.role)}</span></div>`).join('')}
       ${venter.map(i => `<div><span>${esc(i.name || i.email)}<small>${esc(i.email)} · not logged in yet</small></span>${valg(i.email, i.role)}</div>`).join('')}</div>
       <form id="mtNyPerson" class="mt-grid">
         <label>Email<input name="e" type="email" required></label>
@@ -254,6 +254,7 @@
       <div class="mt-knapper"><button type="button" id="mtLukk">Close</button></div></div>`);
     const meld = t => { d.querySelector('#mtFirmaMeld').textContent = t; };
     d.querySelector('#mtLukk').onclick = () => d.close();
+    d.querySelectorAll('[data-lenke]').forEach(b => b.addEventListener('click', () => lenkeDialog(b.dataset.lenke)));
     d.querySelectorAll('[data-rolle]').forEach(sel => sel.addEventListener('change', async () => {
       const { error } = await sb.rpc('set_member_role', { p_company: MT.firmaId, p_email: sel.dataset.rolle, p_role: sel.value });
       meld(error ? 'Could not change role: ' + error.message : 'Role saved.');
@@ -275,6 +276,21 @@
     d.querySelectorAll('[data-rediger]').forEach(b => b.addEventListener('click', () => {
       const c = (firmaer || []).find(x => x.id === b.dataset.rediger); d.close(); redigerFirma(c);
     }));
+  }
+
+  async function lenkeDialog(email) {
+    const d = dialog(`<div class="mt-skjema"><h2>Login link</h2><p class="mt-hint">For <b>${esc(email)}</b>. The link logs them in once and works for a limited time. Send it only to this person, for example by SMS. After logging in they should create a password.</p>
+      <p class="mt-meld" id="mtLMeld">Creating link …</p><textarea id="mtLTekst" rows="4" readonly hidden></textarea>
+      <div class="mt-knapper"><button type="button" class="mt-primar" id="mtLKopi" hidden>Copy link</button><a id="mtLSms" class="mt-aapne" hidden>Open in SMS</a><button type="button" id="mtLLukk">Close</button></div></div>`);
+    d.querySelector('#mtLLukk').onclick = () => d.close();
+    const { data, error } = await sb.functions.invoke('innloggingslenke', { body: { email } });
+    if (error || !data?.link) { d.querySelector('#mtLMeld').textContent = 'Could not create link: ' + (data?.error || error?.message || 'unknown error'); return; }
+    const t = d.querySelector('#mtLTekst'); t.value = data.link; t.hidden = false;
+    d.querySelector('#mtLMeld').textContent = '';
+    const k = d.querySelector('#mtLKopi'); k.hidden = false;
+    k.onclick = async () => { try { await navigator.clipboard.writeText(data.link); k.textContent = 'Copied'; } catch { t.select(); } };
+    const sms = d.querySelector('#mtLSms'); sms.hidden = false;
+    sms.href = 'sms:?&body=' + encodeURIComponent('Log in to M Teknikk timesheet: ' + data.link + ' – then create a password.');
   }
 
   function redigerFirma(c) {
