@@ -23,12 +23,12 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
-<script src="supabase.js?v=1797351142"></script>
-<link rel="stylesheet" href="mt-runtime.css?v=1797351142">
-<script src="mt-runtime.js?v=1797351142"></script>
+<script src="supabase.js?v=1797363205"></script>
+<link rel="stylesheet" href="mt-runtime.css?v=1797363205">
+<script src="mt-runtime.js?v=1797363205"></script>
 <link rel="stylesheet" href="leaflet/leaflet.css">
 <script src="leaflet/leaflet.js"></script>
-<script src="mt-kart.js?v=1797351142"></script>
+<script src="mt-kart.js?v=1797363205"></script>
 
 <style>
 header{padding:28px 0 8px}
@@ -2161,6 +2161,41 @@ function forslagHtml(l,mangler,ctx){const fs=forslag(l,mangler,ctx);if(!fs||!fs.
   return `<br><small class="lgfor">→ ${b.v.kat==='kol'?`${b.q} stk à ${b.v.len} m · `:''}${esc(LEVNAVN[b.v.lev])} ${krs(b.sum)}${o?` <span class="k">(${esc(LEVNAVN[o.v.lev])} ${krs(o.sum)})</span>`:''}</small>`}
 document.addEventListener('click',e=>{if(e.target.id==='pBestill'){const x=prosjektData()[aktivPro];if(x)bestillDialog(x)}});
 
+function prisSjekkDialog(x){
+  const av=avvik(x);if(!av)return;const ctx=kalkCtx(av);
+  let d=document.getElementById('dlgPS');if(!d){d=document.createElement('div');d.id='dlgPS';d.className='dlg';document.body.appendChild(d)}
+  const tegn=()=>{
+    const rad=av.linjer.filter(l=>+l.kalk>0).map(l=>{const kp=+l.pris||0,ks=kp*l.kalk;const fs=forslag(l,l.kalk,ctx);
+      const g=fs?.per.find(p=>p.v.lev==='G'),dd=fs?.per.find(p=>p.v.lev==='D');const best=fs?.per.slice().sort((a,b)=>a.q*prisFor(a.v)-b.q*prisFor(b.v))[0];
+      return {l,kp,ks,g,dd,best,bs:best?best.q*prisFor(best.v):null}});
+    const med=rad.filter(r=>r.best&&r.ks>0),uten=rad.filter(r=>!r.best||!r.ks);
+    const sk=med.reduce((s,r)=>s+r.ks,0),sb=med.reduce((s,r)=>s+r.bs,0),tot=rad.reduce((s,r)=>s+r.ks,0);
+    const diff=sk-sb,pst=sk?diff/sk*100:0;
+    const farge=v=>v>=0?'#3ecf8e':'var(--rose)';
+    const cel=p=>p?`${krs(p.q*prisFor(p.v))}<br><small class="k">${p.q} ${esc(p.v.enhet)} · ${esc(p.v.navn)}</small>`:'<span class="k">–</span>';
+    d.innerHTML=`<div style="width:min(1150px,100%);background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px">
+      <h2 style="margin-top:0">Kalkyle mot prisliste · ${esc(x.navn)}</h2>
+      <p class="k">Hele kalkulert mengde priset hos Geotech og Debe, sammenlignet med prisen i kalkylen. Grønt = innkjøp billigere enn kalkylen.</p>
+      <label>Debe leverer fra <select id="psKilde"><option${debeKilde==='Sverige'?' selected':''}>Sverige</option><option${debeKilde==='Solbergelva'?' selected':''}>Solbergelva</option></select></label>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin:12px 0">
+        <div style="border:1px solid var(--line);border-radius:10px;padding:10px"><small class="k">Kalkylen (linjer med treff)</small><div style="font-size:22px;font-weight:700">${krs(sk)}</div><small class="k">${med.length} linjer</small></div>
+        <div style="border:1px solid var(--line);border-radius:10px;padding:10px"><small class="k">Billigste innkjøp (Geotech + Debe)</small><div style="font-size:22px;font-weight:700">${krs(sb)}</div></div>
+        <div style="border:1px solid ${farge(diff)};border-radius:10px;padding:10px"><small class="k">${diff>=0?'Under kalkyle':'Over kalkyle'}</small><div style="font-size:22px;font-weight:700;color:${farge(diff)}">${krs(Math.abs(diff))}</div><small class="k">${(pst>=0?'':'−')+Math.abs(pst).toFixed(1).replace('.',',')} % av kalkylert</small></div>
+        <div style="border:1px solid var(--line);border-radius:10px;padding:10px"><small class="k">Ikke i prislistene</small><div style="font-size:22px;font-weight:700">${krs(uten.reduce((s,r)=>s+r.ks,0))}</div><small class="k">${uten.length} linjer · kalkyle totalt ${krs(tot)}</small></div>
+      </div>
+      <div class="scroll"><table class="stack"><thead><tr><th>Kalkylelinje</th><th>Mengde</th><th>Kalkylepris</th><th>Kalkyle sum</th><th>Geotech</th><th>Debe</th><th>Differanse</th></tr></thead><tbody>
+      ${med.sort((a,b)=>(a.ks-a.bs)-(b.ks-b.bs)).map(r=>{const df=r.ks-r.bs;return `<tr><td>${esc(r.l.navn||'')}</td><td class="n">${visTall(Math.round(r.l.kalk*100)/100)} ${esc(r.l.enhet||'')}</td><td class="n">${krs(r.kp)}</td><td class="n">${krs(r.ks)}</td><td class="n"${r.best===r.g?' style="font-weight:700"':''}>${cel(r.g)}</td><td class="n"${r.best===r.dd?' style="font-weight:700"':''}>${cel(r.dd)}</td><td class="n" style="color:${farge(df)};font-weight:700">${df>=0?'':'−'}${krs(Math.abs(df))}</td></tr>`}).join('')}
+      </tbody></table></div>
+      ${uten.length?`<details style="margin-top:10px"><summary>${uten.length} linjer uten treff i prislistene</summary><p class="k">${uten.map(r=>esc(r.l.navn||'')+(r.ks?` (${krs(r.ks)})`:'')).join(' · ')}</p></details>`:''}
+      <div class="knapper" style="margin-top:14px"><button type="button" id="psLukk">Lukk</button></div></div>`;
+    d.hidden=false;
+    d.querySelector('#psLukk').onclick=()=>{d.hidden=true};
+    d.querySelector('#psKilde').onchange=e=>{debeKilde=e.target.value;try{localStorage.setItem('mtDebeKilde',debeKilde)}catch{}tegn()};
+  };
+  tegn();
+}
+document.addEventListener('click',e=>{if(e.target.id==='pPrisSjekk'){const x=prosjektData()[aktivPro];if(x)prisSjekkDialog(x)}});
+
 function kalkHtml(x){
   const av=avvik(x);
   if(!av)return `<div><div class="tabhode"><h3 style="margin:0">Calculation vs actual</h3>${eier?'<button type="button" id="pKalk">Add calculation</button>':''}</div><p class="tom">No calculation added. Add one to see deviations and get a warning for material or hours that are not included.</p></div>`;
@@ -2174,7 +2209,7 @@ function kalkHtml(x){
   const lamp=av.lampe.length?`<div class="lampe"><div class="lh"><span class="lys" aria-hidden="true"></span><b>Extra to invoice the customer</b></div><p>Not in the calculation, or above it. Tick them off when the extra has been invoiced.</p>${av.lampe.map(l=>`<label class="chk"><input type="checkbox" data-till="${esc(l.key)}" data-ant="${l.ekstra}" checked> ${esc(l.tekst)}: ${visTall(Math.round((l.ekstra-l.kvittert)*1000)/1000)} ${esc(l.enhet||'')} ${l.ikke?'(not in calculation)':'over calculation'}</label>`).join('')}${eier?`<div class="rk"><label>Customer invoice no. (optional)<input id="tilFak" autocomplete="off"></label><button type="button" class="primar" id="tilOk">Mark as invoiced</button></div>`:''}</div>`:'';
   const hist=(tillegg[docKey(x.key)]?.logg||[]).slice(-5).reverse().map(h=>`<span>${esc(nar(h.tid))} · extra invoiced${h.fakturanr?' on invoice '+esc(h.fakturanr):''}: ${esc(h.tekst||'')}</span>`).join('');
   return `<div><div class="tabhode"><h3 style="margin:0">Calculation vs actual</h3>${eier?'<button type="button" id="pKalk">Edit calculation</button>':''}</div>${lamp}
-  <div class="scroll" style="margin-top:10px"><table class="stack"><thead><tr><th>Calculation line</th><th>Group</th><th>Calculated</th><th>Actual</th><th>Deviation</th><th>Status</th><th>Warehouse</th></tr></thead><tbody>${timerRad}${rader}</tbody></table></div>${LS&&(LS.gronn+LS.gul+LS.rod)?`<p class="lgsum"><span class="lgp gronn">${LS.gronn} in stock</span><span class="lgp gul">${LS.gul} partly in stock</span><span class="lgp rod">${LS.rod} to order</span> Green lines are covered by the warehouse – take them from there instead of ordering. ${admin&&(LS.gul+LS.rod)?'<button type="button" class="primar" id="pBestill">Lag bestilling</button>':''}</p>`:''}
+  <div class="scroll" style="margin-top:10px"><table class="stack"><thead><tr><th>Calculation line</th><th>Group</th><th>Calculated</th><th>Actual</th><th>Deviation</th><th>Status</th><th>Warehouse</th></tr></thead><tbody>${timerRad}${rader}</tbody></table></div>${LS&&(LS.gronn+LS.gul+LS.rod)?`<p class="lgsum"><span class="lgp gronn">${LS.gronn} in stock</span><span class="lgp gul">${LS.gul} partly in stock</span><span class="lgp rod">${LS.rod} to order</span> Green lines are covered by the warehouse – take them from there instead of ordering. ${admin&&(LS.gul+LS.rod)?'<button type="button" class="primar" id="pBestill">Lag bestilling</button>':''}</p>`:''}${admin&&typeof PRISV!=='undefined'&&PRISV.length?'<p style="margin-top:6px"><button type="button" id="pPrisSjekk">Kalkyle mot prisliste</button></p>':''}
   ${av.ekstra.length?`<div class="tabhode" style="margin-top:16px"><h3 style="margin:0;font-size:17px">Used on the project, not matched to the calculation</h3>${eier&&umatchet?`<button type="button" id="kobAi">Suggest matches with AI</button>`:''}</div><div class="scroll"><table class="stack"><thead><tr><th>Item</th><th>Actual</th><th>Status</th><th>Belongs to</th></tr></thead><tbody>${ekstraRader}</tbody></table></div>`:''}
   ${hist?`<div class="hist" style="margin-top:8px">${hist}</div>`:''}<p class="rl" style="margin-top:6px">Actual = taken from our warehouse (net of returns) + invoiced (net of returns), or ordered where no invoice has come yet. Items are matched to calculation lines by item number or identical name; choose the line yourself for the rest.</p></div>`;
 }
