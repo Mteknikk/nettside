@@ -137,7 +137,8 @@
     if ($('#mtFirmaBtn')) $('#mtFirmaBtn').onclick = firmaDialog;
     if ($('#mtGodkj')) { $('#mtGodkj').onclick = godkjennDialog; oppdaterGodkj(); setInterval(oppdaterGodkj, 60000); }
     if ($('#mtGodkj') && new URLSearchParams(location.search).has('godkjenn')) setTimeout(godkjennDialog, 300);
-    if (MT.session?.user?.user_metadata?.har_passord !== true && MT.session?.user?.app_metadata?.provider === 'email' && !MT.session.user.user_metadata?.passord_spurt) {
+    if (MT.session?.user?.user_metadata?.must_change_password) { setTimeout(() => passordDialog(true, true), 300); }
+    else if (MT.session?.user?.user_metadata?.har_passord !== true && MT.session?.user?.app_metadata?.provider === 'email' && !MT.session.user.user_metadata?.passord_spurt) {
       // Første innlogging via lenke: be om å lage passord
       sb.auth.updateUser({ data: { passord_spurt: true } });
       setTimeout(() => passordDialog(true), 400);
@@ -195,17 +196,18 @@
     return d;
   }
 
-  function passordDialog(forste) {
+  function passordDialog(forste, tvang) {
     const d = dialog(`<form method="dialog" class="mt-skjema">
       <h2>${forste ? 'Create a password' : 'Change password'}</h2>
-      ${forste ? '<p>Create a password so you can log in with email and password next time.</p>' : ''}
+      ${tvang ? '<p>You logged in with a temporary password. Choose your own password to continue.</p>' : forste ? '<p>Create a password so you can log in with email and password next time.</p>' : ''}
       <label>New password (at least 8 characters)<input type="password" id="mtNyPass" autocomplete="new-password" minlength="8"></label>
       <p class="mt-meld" id="mtPassMeld"></p>
-      <div class="mt-knapper"><button type="button" class="mt-primar" id="mtLagrePass">Save</button><button value="lukk">${forste ? 'Later' : 'Cancel'}</button></div></form>`);
+      <div class="mt-knapper"><button type="button" class="mt-primar" id="mtLagrePass">Save</button>${tvang ? '' : `<button value="lukk">${forste ? 'Later' : 'Cancel'}</button>`}</div></form>`);
+    if (tvang) d.addEventListener('cancel', e => e.preventDefault());
     d.querySelector('#mtLagrePass').onclick = async () => {
       const p = d.querySelector('#mtNyPass').value;
       if (p.length < 8) { d.querySelector('#mtPassMeld').textContent = 'The password must be at least 8 characters.'; return; }
-      const { error } = await sb.auth.updateUser({ password: p, data: { har_passord: true } });
+      const { error } = await sb.auth.updateUser({ password: p, data: { har_passord: true, must_change_password: false } });
       d.querySelector('#mtPassMeld').textContent = error ? 'Error: ' + error.message : 'Password saved.';
       if (!error) setTimeout(() => d.close(), 900);
     };
@@ -233,8 +235,9 @@
       <div class="mt-firmaliste">${(firmaer || []).map(kort).join('')}</div>
       <h3>People in ${esc(MT.firma?.name || '')}</h3>
       <p class="mt-hint">Employees added in the Employees tab get access the first time they log in. Admins see all hours, projects and prices.</p>
-      <div class="mt-folk">${(folk || []).map(f => `<div><span>${esc(f.name || f.email)}<small>${esc(f.email)}</small></span><span class="mt-knapper">${MT.systemeier ? `<button type="button" data-lenke="${esc(f.email)}">Login link</button>` : ''}${valg(f.email, f.role)}</span></div>`).join('')}
+      <div class="mt-folk">${(folk || []).map(f => `<div><span>${esc(f.name || f.email)}<small>${esc(f.email)}</small></span><span class="mt-knapper">${MT.systemeier ? `<button type="button" data-tpass="${esc(f.email)}">Temporary password</button>` : ''}${valg(f.email, f.role)}</span></div>`).join('')}
       ${venter.map(i => `<div><span>${esc(i.name || i.email)}<small>${esc(i.email)} · not logged in yet</small></span>${valg(i.email, i.role)}</div>`).join('')}</div>
+      ${MT.systemeier ? `<form id="mtTPForm" class="mt-grid"><label class="hel">Give someone a temporary password (also people who have never logged in)<input name="e" type="email" placeholder="their email" required></label><div class="hel mt-knapper"><button type="submit">Set temporary password</button></div></form>` : ''}
       <form id="mtNyPerson" class="mt-grid">
         <label>Email<input name="e" type="email" required></label>
         <label>Role<select name="r"><option value="admin">Admin</option><option value="owner">Owner</option><option value="employee">Employee</option></select></label>
@@ -254,7 +257,8 @@
       <div class="mt-knapper"><button type="button" id="mtLukk">Close</button></div></div>`);
     const meld = t => { d.querySelector('#mtFirmaMeld').textContent = t; };
     d.querySelector('#mtLukk').onclick = () => d.close();
-    d.querySelectorAll('[data-lenke]').forEach(b => b.addEventListener('click', () => lenkeDialog(b.dataset.lenke)));
+    d.querySelectorAll('[data-tpass]').forEach(b => b.addEventListener('click', () => { d.close(); tempPassDialog(b.dataset.tpass); }));
+    const tpf = d.querySelector('#mtTPForm'); if (tpf) tpf.addEventListener('submit', e => { e.preventDefault(); const em = new FormData(tpf).get('e'); d.close(); tempPassDialog(em); });
     d.querySelectorAll('[data-rolle]').forEach(sel => sel.addEventListener('change', async () => {
       const { error } = await sb.rpc('set_member_role', { p_company: MT.firmaId, p_email: sel.dataset.rolle, p_role: sel.value });
       meld(error ? 'Could not change role: ' + error.message : 'Role saved.');
@@ -276,6 +280,37 @@
     d.querySelectorAll('[data-rediger]').forEach(b => b.addEventListener('click', () => {
       const c = (firmaer || []).find(x => x.id === b.dataset.rediger); d.close(); redigerFirma(c);
     }));
+  }
+
+  function lagPassord() {
+    const ord = ['Bor', 'Stein', 'Fjell', 'Hammer', 'Kran', 'Truck', 'Dumper', 'Graver', 'Skjold', 'Bolt'];
+    const a = new Uint32Array(3); crypto.getRandomValues(a);
+    return ord[a[0] % ord.length] + '-' + ord[a[1] % ord.length].toLowerCase() + '-' + String(1000 + a[2] % 9000);
+  }
+
+  function tempPassDialog(email) {
+    const d = dialog(`<form class="mt-skjema" id="mtTP"><h2>Temporary password</h2>
+      <p class="mt-hint">For <b>${esc(email)}</b>. They log in at mteknikk.com/app with their email and this password, and must then choose their own password. If they have never logged in, a login is created for them. They still need to be approved and linked to a company.</p>
+      <label>Temporary password (at least 8 characters)<input id="mtTPP" value="${esc(lagPassord())}" minlength="8" autocomplete="off"></label>
+      <p class="mt-meld" id="mtTPMeld" role="status"></p>
+      <textarea id="mtTPTekst" rows="4" readonly hidden></textarea>
+      <div class="mt-knapper"><button type="submit" class="mt-primar" id="mtTPLagre">Save password</button><button type="button" id="mtTPKopi" hidden>Copy message</button><a id="mtTPSms" class="mt-aapne" hidden>Open in SMS</a><button type="button" id="mtTPLukk">Close</button></div></form>`);
+    d.querySelector('#mtTPLukk').onclick = () => d.close();
+    d.querySelector('#mtTP').addEventListener('submit', async e => {
+      e.preventDefault();
+      const pw = d.querySelector('#mtTPP').value, meld = t => { d.querySelector('#mtTPMeld').textContent = t; };
+      if (pw.length < 8) return meld('At least 8 characters.');
+      meld('Saving …');
+      const { data, error } = await sb.functions.invoke('midlertidig-passord', { body: { email, password: pw } });
+      if (error || !data?.ok) return meld('Could not save: ' + (data?.error || error?.message || 'unknown error'));
+      meld(data.ny ? 'Login created with this password.' : 'Password changed.');
+      const tekst = `Hi! Log in to the M Teknikk timesheet: https://mteknikk.com/app\nEmail: ${email}\nTemporary password: ${pw}\nYou will be asked to choose your own password.`;
+      const t = d.querySelector('#mtTPTekst'); t.value = tekst; t.hidden = false;
+      d.querySelector('#mtTPLagre').hidden = true;
+      const k = d.querySelector('#mtTPKopi'); k.hidden = false;
+      k.onclick = async () => { try { await navigator.clipboard.writeText(tekst); k.textContent = 'Copied'; } catch { t.select(); } };
+      const sms = d.querySelector('#mtTPSms'); sms.hidden = false; sms.href = 'sms:?&body=' + encodeURIComponent(tekst);
+    });
   }
 
   async function lenkeDialog(email) {
