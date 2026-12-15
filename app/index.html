@@ -23,12 +23,12 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
-<script src="supabase.js?v=1797363205"></script>
-<link rel="stylesheet" href="mt-runtime.css?v=1797363205">
-<script src="mt-runtime.js?v=1797363205"></script>
+<script src="supabase.js?v=1797371557"></script>
+<link rel="stylesheet" href="mt-runtime.css?v=1797371557">
+<script src="mt-runtime.js?v=1797371557"></script>
 <link rel="stylesheet" href="leaflet/leaflet.css">
 <script src="leaflet/leaflet.js"></script>
-<script src="mt-kart.js?v=1797363205"></script>
+<script src="mt-kart.js?v=1797371557"></script>
 
 <style>
 header{padding:28px 0 8px}
@@ -1626,7 +1626,7 @@ function ordreHtml(x){
   for(const o of x.ordre)for(const l of o.linjer||[]){const k=nk(l.varenr)||'navn:'+nk(l.navn);const a=agg[k]=agg[k]||{varenr:l.varenr,navn:l.navn,enhet:l.enhet,bestilt:0,fakt:0};a.bestilt+=+l.antall||0}
   for(const f of x.fak)for(const l of f.linjer||[]){const k=nk(l.varenr)||'navn:'+nk(l.navn);if(agg[k])agg[k].fakt+=+l.antall||0}
   const rader=Object.values(agg).map(a=>{const mangler=a.bestilt-a.fakt;return `<tr><td class="n">${esc(a.varenr||'')}</td><td>${esc(a.navn||'')}</td><td class="n">${visTall(a.bestilt)} ${esc(a.enhet||'')}</td><td class="n">${visTall(a.fakt)}</td><td class="${mangler>0?'bad':'ok'}">${mangler>0?`${visTall(mangler)} not invoiced yet`:'Invoiced'}</td></tr>`}).join('');
-  const kilder=x.ordre.sort((a,b)=>(b.opprettet||0)-(a.opprettet||0)).map(o=>`<span>${esc(navnPa(o.uid))} · ${esc(o.leverandor||'Supplier')}${o.ordrenr?' · order '+esc(o.ordrenr):''} · ${esc(o.dato?kort(o.dato):'')}${o.fil?.url&&/^\/_blob\//.test(o.fil.url)?` · <a class="lenke" href="${esc(o.fil.url)}" target="_blank" rel="noopener">Open photo</a>`:''}</span>`).join('');
+  const kilder=x.ordre.sort((a,b)=>(b.opprettet||0)-(a.opprettet||0)).map(o=>`<span>${esc(navnPa(o.uid))} · ${esc(o.leverandor||'Supplier')}${o.ordrenr?' · order '+esc(o.ordrenr):''} · ${esc(o.dato?kort(o.dato):'')}${o.fil?.url&&/^(\/_blob\/|https:\/\/)/.test(o.fil.url)?` · <a class="lenke" href="${esc(o.fil.url)}" target="_blank" rel="noopener">Open photo</a>`:''}</span>`).join('');
   return `<div><h3>Goods from order confirmations</h3><div class="scroll"><table class="stack"><thead><tr><th>Item no.</th><th>Description</th><th>Ordered</th><th>Invoiced</th><th>Status</th></tr></thead><tbody>${rader}</tbody></table></div><div class="hist" style="margin-top:8px">${kilder}</div></div>`;
 }
 function tegnProsjekt(x){
@@ -1637,7 +1637,7 @@ function tegnProsjekt(x){
     const lin=(f.linjer||[]).map((l,i)=>{const ret=Object.values(returer).filter(r=>r.faktura===f.id&&r.linje===i);const rq=ret.reduce((t,r)=>t+(+r.antall||0),0);
       const rtxt=ret.map(r=>`<div class="rl${r.til==='leverandor'&&!r.kredit?' mangler':''}">${visTall(r.antall)} returned to ${r.til==='lager'?'warehouse':'supplier'}${r.til==='leverandor'?(r.kredit?` · credit note ${esc(r.kredit.nr)}`:' · credit note missing'):''}</div>`).join('');
       return `<tr><td class="n">${esc(l.varenr)}</td><td>${esc(l.navn)}${rtxt}</td><td class="n">${visTall(+l.antall||0)} ${esc(l.enhet||'')}</td><td class="n">${kr(l.pris)}</td><td class="n">${kr(l.sum)}</td><td class="ret">${eier&&(+l.antall||0)-rq>0?`<button type="button" class="lite" data-retf="${esc(f.id)}" data-retl="${i}">Return</button>`:''}</td></tr>`}).join('');
-    return `<div class="fak"><div class="fh"><b>${esc(f.leverandor||'Supplier')} · invoice ${esc(f.fakturanr||'–')}</b><span>${f.dato?esc(kort(f.dato)):''} · ${kr((f.linjer||[]).reduce((s,l)=>s+(+l.sum||0),0),f.valuta||'NOK')} excl. VAT${f.fil?.url&&/^\/_blob\//.test(f.fil.url)?` · <a href="${esc(f.fil.url)}" target="_blank" rel="noopener">Open file</a>`:''}${eier?` · <button type="button" class="lite" data-fakred="${esc(f.id)}">Edit</button>`:''}</span></div><div class="scroll"><table class="stack"><thead><tr><th>Item no.</th><th>Description</th><th>Qty</th><th>Unit price</th><th>Amount</th><th></th></tr></thead><tbody>${lin}</tbody></table></div></div>`}).join('');
+    return `<div class="fak"><div class="fh"><b>${esc(f.leverandor||'Supplier')} · invoice ${esc(f.fakturanr||'–')}</b><span>${f.dato?esc(kort(f.dato)):''} · ${kr((f.linjer||[]).reduce((s,l)=>s+(+l.sum||0),0),f.valuta||'NOK')} excl. VAT${f.fil?.url&&/^(\/_blob\/|https:\/\/)/.test(f.fil.url)?` · <a href="${esc(f.fil.url)}" target="_blank" rel="noopener">Open file</a>`:''}${eier?` · <button type="button" class="lite" data-fakred="${esc(f.id)}">Edit</button>`:''}</span></div><div class="scroll"><table class="stack"><thead><tr><th>Item no.</th><th>Description</th><th>Qty</th><th>Unit price</th><th>Amount</th><th></th></tr></thead><tbody>${lin}</tbody></table></div></div>`}).join('');
   const mangler=x.mangler;
   $('pDet').innerHTML=`${eier?`<div class="rk" id="pNavnBoks"><button type="button" class="lite" id="pNavn">Rename project</button></div>`:''}<div><h2>Project ${esc(x.navn)}${mangler.length?'<span class="stat rod">Credit note missing</span>':''}${x.lampe?.length?'<span class="stat lamp">Extra to invoice</span>':''}${x.rapp?.forfalt?'<span class="stat rod">Reports missing</span>':''}${!mangler.length&&!x.lampe?.length&&!x.rapp?.forfalt?'<span class="stat ok">OK</span>':''}</h2></div>`+
     (mangler.length?`<div class="varsel-rod"><span><b>${mangler.length} return${mangler.length===1?'':'s'} to supplier without credit note</b> (value ${kr(mangler.reduce((t,r)=>t+(+r.antall||0)*(+r.pris||0),0))} excl. VAT).</span>${eier?'<button type="button" class="primar" id="pKred">Register credit note</button>':''}</div>`:'')+
@@ -1647,6 +1647,7 @@ function tegnProsjekt(x){
     `<div><h3>From our warehouse</h3>${lagerRader?`<div class="scroll"><table class="stack"><thead><tr><th>Item no.</th><th>Name</th><th>Taken</th><th>Returned</th><th>Used</th></tr></thead><tbody>${lagerRader}</tbody></table></div>`:'<p class="tom">Nothing taken from the warehouse.</p>'}</div></div>`+
     rappAdminHtml(x)+
     bronnHtml(x)+
+    fdvHtml(x)+
     contHtml(x)+
     kalkHtml(x)+
     ordreHtml(x)+
@@ -2148,9 +2149,10 @@ body{font-family:Arial,sans-serif;color:#111;max-width:800px;margin:20px auto;pa
 <div class="ikke"><h3>E-posttekst (kopier)</h3><pre id="t">${esc(tekst)}</pre><button onclick="navigator.clipboard.writeText(document.getElementById('t').innerText);this.textContent='Kopiert'">Kopier e-posttekst</button> <button onclick="window.print()">Skriv ut / lagre som PDF</button></div>
 </body></html>`;
   let v=document.getElementById('dlgMal');if(!v){v=document.createElement('div');v.id='dlgMal';v.className='dlg';v.style.zIndex=30;document.body.appendChild(v)}
-  v.innerHTML=`<div style="width:min(900px,100%);height:min(92vh,1100px);background:#fff;border-radius:12px;display:grid;grid-template-rows:auto 1fr;overflow:hidden"><div class="knapper" style="padding:10px;background:var(--panel);margin:0"><button type="button" class="primar" id="malPrint">Skriv ut / lagre som PDF</button><button type="button" id="malKopi">Kopier e-posttekst</button><button type="button" id="malLukk">Lukk</button></div><iframe id="malF" style="width:100%;height:100%;border:0;background:#fff"></iframe></div>`;
+  v.innerHTML=`<div style="width:min(900px,100%);height:min(92vh,1100px);background:#fff;border-radius:12px;display:grid;grid-template-rows:auto 1fr;overflow:hidden"><div class="knapper" style="padding:10px;background:var(--panel);margin:0"><button type="button" class="primar" id="malPrint">Skriv ut / lagre som PDF</button><button type="button" id="malKopi">Kopier e-posttekst</button><button type="button" id="malReg">Registrer som bestilt</button><button type="button" id="malLukk">Lukk</button></div><iframe id="malF" style="width:100%;height:100%;border:0;background:#fff"></iframe></div>`;
   v.hidden=false;const f=v.querySelector('#malF');f.srcdoc=html;
   v.querySelector('#malLukk').onclick=()=>{v.hidden=true};
+  v.querySelector('#malReg').onclick=async e=>{e.target.disabled=true;try{await registrerBestilt(x,lev,linjer);e.target.textContent='Registrert som bestilt';status(`Bestillingen hos ${LEVNAVN[lev]} er registrert på ${x.navn}. Datablader for varene legges i FDV-mappen.`)}catch(err){e.target.disabled=false;status('Kunne ikke registrere: '+(err?.message||err))}};
   v.querySelector('#malPrint').onclick=()=>{try{f.contentWindow.focus();f.contentWindow.print()}catch{}};
   v.querySelector('#malKopi').onclick=async e=>{try{await navigator.clipboard.writeText(tekst);e.target.textContent='Kopiert'}catch{e.target.textContent='Kunne ikke kopiere'}};
 }
@@ -2604,7 +2606,7 @@ function tegnBronner(force){
       </div></details>
       <details class="bdel" open><summary>Grouting</summary><div class="bgrid">
         <label>Plug depth (m)<input type="number" step="0.1" min="0" data-bf="plugg" value="${v('plugg')}" inputmode="decimal" placeholder="${+b?.fores>0?'min '+visTall(+b.fores+std):''}"></label>
-        <label>Grout type<input data-bf="masse" data-bfelles data-fwd="masse"${b?.masse?' data-lagret="1"':''} value="${b?.masse?v('masse'):esc(felles)}" placeholder="E.g. Thermocem" autocomplete="off"><span class="bfoto"><button type="button" class="lite" data-bfoto="${nr}">Photo of bag</button>${(()=>{const t=b?.masse||felles;if(!t)return '';const pr=finnProdukt(t);return pr&&(pr.dok||[]).length?`<span class="fdvok">FDV: ${pDokLenker(pr)}</span>`:`<span class="fdvmangler">No FDV in library</span>`})()}${b?.masseBilde?.url&&/^\/_blob\//.test(b.masseBilde.url)?`<a class="lenke" href="${esc(b.masseBilde.url)}" target="_blank" rel="noopener">See photo</a>`:''}</span></label>
+        <label>Grout type<input data-bf="masse" data-bfelles data-fwd="masse"${b?.masse?' data-lagret="1"':''} value="${b?.masse?v('masse'):esc(felles)}" placeholder="E.g. Thermocem" autocomplete="off"><span class="bfoto"><button type="button" class="lite" data-bfoto="${nr}">Photo of bag</button>${(()=>{const t=b?.masse||felles;if(!t)return '';const pr=finnProdukt(t);return pr&&(pr.dok||[]).length?`<span class="fdvok">FDV: ${pDokLenker(pr)}</span>`:`<span class="fdvmangler">No FDV in library</span>`})()}${b?.masseBilde?.url&&/^(\/_blob\/|https:\/\/)/.test(b.masseBilde.url)?`<a class="lenke" href="${esc(b.masseBilde.url)}" target="_blank" rel="noopener">See photo</a>`:''}</span></label>
         <label>Amount (optional)<input data-bf="mengde" value="${v('mengde')}" placeholder="E.g. 400 l" autocomplete="off"></label>
       </div></details>
       <label class="full">Comment<input data-bf="kom" value="${v('kom')}" autocomplete="off"></label>
@@ -2720,8 +2722,8 @@ ${(()=>{const typer=[...new Set(B.liste.map(b=>(b?.masse||'').trim()).filter(Boo
 <script>window.onload=function(){window.print()}<\/script></body></html>`;
   try{await dl.save({filename:`FDV-energibronner-${x.navn.replace(/[^A-Za-z0-9_-]+/g,'-')}.html`,data:html});status('FDV report downloaded. Open it and choose Save as PDF to send it to the customer.')}catch{status('Download was cancelled.')}
 }
-async function nguSkjema(x){
-  const B=bronnerFor(x.key);if(!B||!B.n)return;
+async function nguHtml(x,opt={}){
+  const B=bronnerFor(x.key);if(!B||!B.n)return '';
   const s={...B.s};const pa=adrFor(x.navn);if(pa){if(!s.adresse)s.adresse=pa.adresse||'';if(!s.sted)s.sted=pa.sted||''}
   await hentNavnFor(B.liste.map(b=>b?.boretAv||b?.endretAv).filter(Boolean));
   const m=v=>v||v===0?esc(String(v).replace('.',',')):'';
@@ -2780,7 +2782,7 @@ async function nguSkjema(x){
 <div class="rad">${L('Mansjett plassering','')}${[1,2,3].map(n=>L(`Mansjettdyp ${n}`,'dyp ___ m &nbsp; Maks. ___ / Min. ___ kp/cm²','b2')).join('')}</div>
 <div class="rad">${L('Kommentar',del1+(del2?'<br>'+del2:'')+'<span class="fort2">(Fortsett på baksiden)</span>','b8 kom')}</div>
 <div class="rad">${L('Kopi av skjema sendes','- oppdragsgiver<br>- NGU – Brønndatabase, 7491 Trondheim','b2')}${L('Dato',idag,'b2')}${L('Ansvarlig person fra borefirma',`Navn <u>${borer||'&nbsp;'.repeat(20)}</u> &nbsp; Signatur <u>${borer?borer+'</u> <span class="liten">(Elektronisk signatur)</span>':'&nbsp;'.repeat(30)+'</u>'}`,'b4')}</div>
-</div><div class="rev">Rev. feb. 2004</div></section>${bakside}`}).join('');
+</div><div class="rev">Rev. feb. 2004</div></section>${opt.enBak?'':bakside}`}).join('')+(opt.enBak?bakside:'');
   const html=`<!DOCTYPE html><html lang="no"><head><meta charset="utf-8"><title>Brønnskjema – ${esc(x.navn)}</title><style>
 @page{size:A4;margin:8mm}
 *{box-sizing:border-box}body{font-family:"Times New Roman",Georgia,serif;color:#000;margin:0;font-size:8.4pt;line-height:1.18;background:#fff}
@@ -2805,7 +2807,11 @@ table.logg{width:100%;border-collapse:collapse;border-bottom:1px solid #000}
 .bak .tt{background:#ddd;font-weight:bold;padding:.6mm 1.4mm;border-bottom:1px solid #000}.komm{height:40mm;border-bottom:1px solid #000}
 .koder{display:grid;grid-template-columns:1fr 1fr;gap:2mm 6mm;padding:2mm}.koder ol{margin:.5mm 0 0;padding-left:5mm}.koder li{font-size:8pt}
 @media screen{body{background:#888}.ark{background:#fff;padding:8mm;margin:6mm auto;width:210mm;height:297mm;box-shadow:0 2px 8px #0005}}
-</style></head><body>${sider}<script>window.onload=function(){setTimeout(function(){window.print()},300)}<\/script></body></html>`;
+</style></head><body>${sider}${opt.utenPrint?'':'<script>window.onload=function(){setTimeout(function(){window.print()},300)}<\/script>'}</body></html>`;
+  return html;
+}
+async function nguSkjema(x){
+  const html=await nguHtml(x);if(!html)return;
   const navn=`Bronnskjema-${x.navn.replace(/[^A-Za-z0-9_-]+/g,'-')}.html`;
   try{const url=URL.createObjectURL(new Blob([html],{type:'text/html'}));const w=window.open(url,'_blank');
     if(w){status('Well forms opened in a new tab (two pages per well, like the NGU form). Choose Save as PDF in the print window.');return}
@@ -2999,7 +3005,7 @@ function rappStatus(x){
 }
 function rappListeHtml(key,navn){
   return `<div class="rapp"><h3 style="font-size:17px;margin:0 0 8px">Mandatory reports</h3>${rappFor(key).map(z=>{const r=z.r;
-    return `<div class="rrad ${r?.levert?'ok':''}"><span><b>${esc(z.n)}</b>${r?.levert?`<small>Delivered ${esc(kort(r.levert.dato||''))} by ${esc(navnPa(r.levert.uid))}${r.fil?.url&&/^\/_blob\//.test(r.fil.url)?` · <a class="lenke" href="${esc(r.fil.url)}" target="_blank" rel="noopener">Open</a>`:''}${r.kom?' · '+esc(r.kom):''}</small>`:'<small class="bad">Not delivered</small>'}</span><span class="knapper">${r?.levert?((r.levert.uid===meg||eier)?`<button type="button" class="lite" data-rangre="${esc(z.t)}" data-rkey="${esc(key)}">Undo</button>`:''):`<button type="button" class="lite primar" data-rlast="${esc(z.t)}" data-rkey="${esc(key)}" data-rnavn="${esc(navn)}">Upload</button>`}</span></div>`}).join('')}</div>`;
+    return `<div class="rrad ${r?.levert?'ok':''}"><span><b>${esc(z.n)}</b>${r?.levert?`<small>Delivered ${esc(kort(r.levert.dato||''))} by ${esc(navnPa(r.levert.uid))}${r.fil?.url&&/^(\/_blob\/|https:\/\/)/.test(r.fil.url)?` · <a class="lenke" href="${esc(r.fil.url)}" target="_blank" rel="noopener">Open</a>`:''}${r.kom?' · '+esc(r.kom):''}</small>`:'<small class="bad">Not delivered</small>'}</span><span class="knapper">${r?.levert?((r.levert.uid===meg||eier)?`<button type="button" class="lite" data-rangre="${esc(z.t)}" data-rkey="${esc(key)}">Undo</button>`:''):`<button type="button" class="lite primar" data-rlast="${esc(z.t)}" data-rkey="${esc(key)}" data-rnavn="${esc(navn)}">Upload</button>`}</span></div>`}).join('')}</div>`;
 }
 let rVent=null;
 document.addEventListener('click',async e=>{
@@ -3071,7 +3077,7 @@ function finnProdukt(navn){
   for(const p of Object.values(produkter)){const pk=pNok(p.navn);if(!pk)continue;if(k===pk)return p;if((k.includes(pk)||pk.includes(k))&&(!best||pk.length>pNok(best.navn).length))best=p}
   return best;
 }
-const pDokLenker=p=>(p?.dok||[]).filter(d=>/^\/_blob\//.test(d.url||'')).map(d=>`<a class="lenke" href="${esc(d.url)}" target="_blank" rel="noopener">${esc(d.type||'FDV')}</a>`).join(' · ');
+const pDokLenker=p=>(p?.dok||[]).filter(d=>/^(\/_blob\/|https:\/\/)/.test(d.url||'')).map(d=>`<a class="lenke" href="${esc(d.url)}" target="_blank" rel="noopener">${esc(d.type||'FDV')}</a>`).join(' · ');
 function produktHtml(x){
   const B=bronnerFor(x.key);if(!B)return '';
   const typer=[...new Set(B.liste.map(b=>(b?.masse||'').trim()).filter(Boolean))];
@@ -3095,6 +3101,311 @@ document.addEventListener('change',async e=>{
   }catch(err){status('Could not save the document. ('+(err?.message||err)+')')}
 });
 function startProdukter(){db.collection('produkt').onSnapshot(s=>{for(const k of Object.keys(produkter))delete produkter[k];s.docs.forEach(d=>{produkter[d.id]=d.data()});tegnBronner();tegnProsjekter()},()=>{})}
+
+// ================= FDV: databladbibliotek, bestillinger og samlet FDV-PDF =================
+const DB_KAT=[['kol','Kollektor'],['kum','Samlekum / samlestokk'],['hatt','Energihatt / brønnlokk'],['vekt','Lodd'],['pre','Preisolert rør'],['ror','Trykkrør'],['deler','Rørdeler (bend, T, muffe, reduksjon)'],['masse','Gysemasse'],['vaeske','Kollektorvæske'],['annet','Annet (velg nøkkelord)']];
+const DB_KATNAVN=Object.fromEntries(DB_KAT);
+const DB_TYPER=['Produktdatablad','FDV-dokument','Sikkerhetsdatablad','Monteringsanvisning','Sertifikat / ytelseserklæring'];
+const datablad={},bestilt={},fdvArkiv={};
+const dbKat=k=>/^(red|tee|bend45|bend90|muffe|endekappe|krage)$/.test(k||'')?'deler':k;
+const dbOrd=b=>String(b?.ord||'').toLowerCase().split(',').map(z=>z.trim()).filter(Boolean);
+const dbDim=b=>String(b?.dim||'').split(/[,;\s]+/).map(z=>+z).filter(z=>z>0);
+const levTxt=l=>l?(LEVNAVN[l]||l):'Alle leverandører';
+
+function startFdv(){
+  db.collection('datablad').onSnapshot(s=>{for(const k of Object.keys(datablad))delete datablad[k];s.docs.forEach(d=>{datablad[d.id]={...d.data(),id:d.id}});tegnProsjekter();if(!document.getElementById('dlgDB')?.hidden)tegnDB()},()=>{});
+  db.collection('bestilt').onSnapshot(s=>{for(const k of Object.keys(bestilt))delete bestilt[k];s.docs.forEach(d=>{bestilt[d.id]={...d.data(),id:d.id}});tegnProsjekter()},()=>{});
+  db.collection('fdvarkiv').onSnapshot(s=>{for(const k of Object.keys(fdvArkiv))delete fdvArkiv[k];s.docs.forEach(d=>{fdvArkiv[d.id]=d.data()});tegnProsjekter()},()=>{});
+}
+
+// Hva prosjektet trenger datablad for: bestilt materiell først, så kalkylen (billigste leverandør), så brønnregistreringene
+function fdvBehov(x){
+  const dk=docKey(x.key),ut=[];
+  const ordre=Object.values(bestilt).filter(o=>o.dk===dk).sort((a,b)=>(a.tid||0)-(b.tid||0));
+  for(const o of ordre)for(const l of o.linjer||[])ut.push({kat:dbKat(l.kat),d:l.d||null,lev:o.lev,navn:l.navn,kilde:`Bestilt hos ${levTxt(o.lev)} ${kort(o.dato)}`});
+  let av=null;try{av=avvik(x)}catch{}
+  if(av){let ctx={};try{ctx=kalkCtx(av)}catch{}
+    for(const l of av.linjer){if(!(+l.kalk>0))continue;const t=vareTrekk(l.navn,ctx);if(!t)continue;const k=dbKat(t.kat);
+      if(ut.some(u=>u.kat===k&&(!u.d||!t.d||+u.d===+t.d)))continue;
+      let lev='';try{lev=forslag(l,l.kalk,ctx)?.best?.v.lev||''}catch{}
+      ut.push({kat:k,d:t.d||null,lev,navn:l.navn,kilde:lev?`Kalkyle – ikke bestilt ennå (billigste: ${levTxt(lev)})`:'Kalkyle – ikke bestilt ennå'})}}
+  const B=bronnerFor(x.key);
+  if(B)for(const f of ['masse','vaeske'])for(const v of new Set(B.liste.map(b=>String(b?.[f]||'').trim()).filter(Boolean)))ut.push({kat:f,lev:'',navn:v,kilde:'Registrert på brønnene'});
+  return ut;
+}
+function dbPasser(b,beh){
+  const ord=dbOrd(b),navn=String(beh.navn||'').toLowerCase();
+  const ordOk=!ord.length||ord.some(o=>navn.includes(o));
+  if(b.kat==='annet')return ord.length>0&&ord.some(o=>navn.includes(o));
+  if(b.kat!==beh.kat)return false;
+  if((beh.kat==='masse'||beh.kat==='vaeske')&&!ord.length)return true;
+  const dim=dbDim(b);if(dim.length&&beh.d&&!dim.includes(+beh.d))return false;
+  if(b.lev&&beh.lev&&b.lev!==beh.lev)return false;
+  return ordOk;
+}
+// Datablader som skal med i FDV for prosjektet
+function fdvDatablad(x){
+  const behov=fdvBehov(x),filer=new Map(),mangler=[];
+  for(const beh of behov){
+    let tr=Object.values(datablad).filter(b=>dbPasser(b,beh));
+    const egen=tr.filter(b=>b.lev&&b.lev===beh.lev);
+    if(beh.lev)tr=tr.filter(b=>!b.lev||b.lev===beh.lev);
+    else if(tr.some(b=>!b.lev))tr=tr.filter(b=>!b.lev);
+    if(egen.length)tr=[...egen,...tr.filter(b=>!b.lev)];
+    if(beh.kat==='masse'){const p=finnProdukt(beh.navn);for(const d of p?.dok||[])if(d.url)tr.push({id:'p_'+d.id,navn:p.navn,type:d.type||'Produktdatablad',lev:'',fil:d})}
+    if(!tr.length){mangler.push(beh);continue}
+    for(const b of tr){const k=b.fil?.id||b.id;const f=filer.get(k)||{...b,til:[]};if(!f.til.includes(beh.navn))f.til.push(beh.navn);filer.set(k,f)}
+  }
+  return {behov,filer:[...filer.values()],mangler};
+}
+
+// ---------- Prosjektpanel ----------
+function fdvHtml(x){
+  if(!admin)return '';
+  const dk=docKey(x.key),B=bronnerFor(x.key),n=B?.n||0,L=B?B.liste:[];
+  const medK=L.filter(b=>{const k=String(b?.koord||'').split(/[,;\s]+/).filter(Boolean);return k.length>=2&&isFinite(+k[0])&&isFinite(+k[1])}).length;
+  const bor=L.filter(b=>+b?.dybde>0).length,kol=L.filter(b=>bKolOk(b)).length,stopt=L.filter(b=>b?.stopt).length,tr=L.filter(b=>b?.trykktest).length;
+  const rf=t=>rapporter[`${dk}_${t}`]?.fil;
+  const DS=fdvDatablad(x);const ordre=Object.values(bestilt).filter(o=>o.dk===dk).sort((a,b)=>(b.tid||0)-(a.tid||0));
+  const rad=(ok,navn,txt)=>`<div class="rrad ${ok===true?'ok':''}"><span><b>${navn}</b><small${ok===false?' class="bad"':''}>${txt}</small></span></div>`;
+  const ark=fdvArkiv[dk];
+  return `<div><div class="tabhode"><h3 style="margin:0">FDV-mappe</h3><span class="knapper" style="margin:0"><button type="button" class="primar" id="fdvGen"${n?'':' disabled'}>Generer FDV (PDF)</button><button type="button" id="fdvBib">Databladbibliotek</button></span></div>
+  ${ark?.fil?.url?`<p class="rl" style="margin:6px 0">Sist generert ${esc(kort(ark.dato||''))} av ${esc(navnPa(ark.uid))} · <a class="lenke" href="${esc(ark.fil.url)}" target="_blank" rel="noopener">Åpne PDF</a></p>`:''}
+  <div class="rapp">
+  ${rad(n?medK===n:false,'Brønnplan',n?`${medK} av ${n} brønner har koordinater${medK<n?' – brønner uten posisjon vises ikke på planen':''}`:'Ingen brønner satt opp')}
+  ${rad(n?bor===n&&kol===n:false,'Borerapporter med kollektor',n?`${bor} av ${n} med boredata · ${kol} av ${n} med komplett kollektor${rf('bore')?' · opplastet borerapport legges ved':''}`:'–')}
+  ${rad(n?stopt===n:false,'Støperapport',n?`${stopt} av ${n} bekreftet støpt`:'–')}
+  ${rad(n?tr===n:false,'Trykktesting',n?`${tr} av ${n} trykktestet${rf('trykk')?' · opplastet trykktestrapport legges ved':''}`:'–')}
+  ${rad(rf('kobling')?true:null,'Koblingsskjema samlekum / samlestokk',rf('kobling')?'Opplastet skjema legges ved':'Ikke laget ennå – får en side «ettersendes». Kan lastes opp under Mandatory reports.')}
+  ${rad(DS.filer.length?(DS.mangler.length?null:true):false,'Datablader',`${DS.filer.length} dokument${DS.filer.length===1?'':'er'} legges ved${DS.mangler.length?` · <span class="bad">mangler for: ${DS.mangler.map(m=>esc(m.navn)+(m.lev?' ('+esc(levTxt(m.lev))+')':'')).join(', ')}</span>`:''}`)}
+  </div>
+  ${DS.filer.length?`<details style="margin-top:8px"><summary>Datablader som legges ved (${DS.filer.length})</summary><div class="scroll"><table class="stack"><thead><tr><th>Dokument</th><th>Type</th><th>Leverandør</th><th>Gjelder</th></tr></thead><tbody>${DS.filer.map(f=>`<tr><td>${f.fil?.url?`<a class="lenke" href="${esc(f.fil.url)}" target="_blank" rel="noopener">${esc(f.navn||f.fil?.navn||'')}</a>`:esc(f.navn||'')}</td><td>${esc(f.type||'')}</td><td>${esc(levTxt(f.lev))}</td><td>${esc(f.til.join(' · '))}</td></tr>`).join('')}</tbody></table></div></details>`:''}
+  <details style="margin-top:8px"><summary>Registrerte bestillinger (${ordre.length})</summary>${ordre.length?ordre.map(o=>`<div class="rrad"><span><b>${esc(levTxt(o.lev))} · ${esc(kort(o.dato||''))}</b><small>${(o.linjer||[]).map(l=>esc(`${l.q} ${l.enhet||''} ${l.navn}`)).join(' · ')}</small></span><span class="knapper"><button type="button" class="lite" data-bslett="${esc(o.id)}">Slett</button></span></div>`).join(''):'<p class="rl">Ingen ennå. Bestillinger registreres fra bestillingsmalen («Registrer som bestilt»). Til da brukes kalkylen og billigste leverandør.</p>'}</details></div>`;
+}
+document.addEventListener('click',async e=>{
+  if(e.target.id==='fdvBib'){apneDB();return}
+  if(e.target.id==='fdvGen'){const x=prosjektData()[aktivPro];if(x)genererFdv(x,e.target);return}
+  const s=e.target.closest('[data-bslett]');if(s){bekreft(s,'Trykk igjen for å slette',async()=>{try{await db.doc(`bestilt/${s.dataset.bslett}`).delete();status('Bestillingen er slettet.')}catch{status('Kunne ikke slette.')}})}
+});
+
+// ---------- Databladbibliotek ----------
+function apneDB(){let d=document.getElementById('dlgDB');if(!d){d=document.createElement('div');d.id='dlgDB';d.className='dlg';document.body.appendChild(d)}d.hidden=false;tegnDB()}
+function tegnDB(){
+  const d=document.getElementById('dlgDB');if(!d)return;
+  const alle=Object.values(datablad).sort((a,b)=>(a.kat||'').localeCompare(b.kat||'')||(a.navn||'').localeCompare(b.navn||''));
+  const gr=DB_KAT.map(([k,n])=>({k,n,l:alle.filter(b=>b.kat===k)})).filter(g=>g.l.length);
+  d.innerHTML=`<div style="width:min(1000px,100%);background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px">
+  <div class="tabhode"><h2 style="margin:0">Databladbibliotek</h2><button type="button" id="dbLukk">Lukk</button></div>
+  <p class="k">Last opp datablad og FDV-dokumenter én gang. Systemet legger dem automatisk i FDV-mappen til prosjekter som har bestilt (eller kalkulert) varen – fra riktig leverandør.</p>
+  ${admin?`<div class="ansform" style="margin:10px 0 16px">
+    <label class="full">Filer (PDF eller bilde – du kan velge flere)<input type="file" id="dbFil" multiple accept=".pdf,application/pdf,image/*"></label>
+    <label>Varetype<select id="dbKat">${DB_KAT.map(([k,n])=>`<option value="${k}">${esc(n)}</option>`).join('')}</select></label>
+    <label>Leverandør<select id="dbLev"><option value="">Alle / produsent</option><option value="G">Geotech</option><option value="D">Debe</option></select></label>
+    <label>Dimensjoner (valgfritt)<input id="dbDim" placeholder="F.eks. 40, 45" autocomplete="off"></label>
+    <label>Nøkkelord (valgfritt)<input id="dbOrd" placeholder="F.eks. turbo, Thermocem" autocomplete="off"></label>
+    <label>Dokumenttype<select id="dbType">${DB_TYPER.map(t=>`<option>${esc(t)}</option>`).join('')}</select></label>
+    <label>Navn (valgfritt)<input id="dbNavn" placeholder="Brukes filnavnet hvis tomt" autocomplete="off"></label>
+    <div class="knapper"><button type="button" class="primar" id="dbLast">Last opp</button></div>
+    <p class="rl full" style="margin:0">Dimensjon tom = gjelder alle dimensjoner. Nøkkelord matches mot varenavnet i kalkylen/bestillingen (f.eks. «turbo» bare for turbokollektor). For gysemasse og kollektorvæske matches nøkkelordet mot det gutta skriver på brønnen.</p></div>`:''}
+  ${gr.length?gr.map(g=>`<h3 style="margin:14px 0 6px">${esc(g.n)}</h3><div class="scroll"><table class="stack"><thead><tr><th>Dokument</th><th>Type</th><th>Leverandør</th><th>Dimensjon</th><th>Nøkkelord</th><th></th></tr></thead><tbody>${g.l.map(b=>`<tr><td>${b.fil?.url?`<a class="lenke" href="${esc(b.fil.url)}" target="_blank" rel="noopener">${esc(b.navn||b.fil.navn)}</a>`:esc(b.navn||'')}</td><td>${esc(b.type||'')}</td><td>${esc(levTxt(b.lev))}</td><td>${esc(b.dim||'Alle')}</td><td>${esc(b.ord||'')}</td><td>${admin?`<button type="button" class="lite" data-dbslett="${esc(b.id)}">Slett</button>`:''}</td></tr>`).join('')}</tbody></table></div>`).join(''):'<p class="tom">Ingen datablader lastet opp ennå.</p>'}</div>`;
+  d.querySelector('#dbLukk').onclick=()=>{d.hidden=true};
+  const k=d.querySelector('#dbKat');if(k)k.onchange=()=>{const ph={masse:'F.eks. Thermocem',vaeske:'F.eks. Bioetanol',annet:'Påkrevd for «Annet»',kol:'F.eks. turbo, riflet'}[k.value];d.querySelector('#dbOrd').placeholder=ph||'Valgfritt'};
+}
+document.addEventListener('click',async e=>{
+  if(e.target.id==='dbLast'){
+    const filer=[...(document.getElementById('dbFil')?.files||[])];if(!filer.length){status('Velg minst én fil.');return}
+    const kat=$('dbKat').value,ord=$('dbOrd').value.trim();if(kat==='annet'&&!ord){status('Skriv et nøkkelord når varetypen er «Annet».');$('dbOrd').focus();return}
+    const felles={kat,lev:$('dbLev').value,dim:$('dbDim').value.trim(),ord,type:$('dbType').value};const navnV=$('dbNavn').value.trim();
+    const assets=await claude.use('assets');if(!assets){status('Opplasting er ikke tilgjengelig.');return}
+    e.target.disabled=true;let ok=0;
+    for(const fil of filer){status(`Laster opp ${fil.name} …`);
+      try{const a=await assets.upload(fil);const id='d'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+        await db.doc(`datablad/${id}`).set({...felles,navn:navnV&&filer.length===1?navnV:fil.name.replace(/\.[a-z0-9]+$/i,''),fil:{id:a.id,url:a.url,navn:fil.name,mime:fil.type||''},uid:meg,oppdatert:Date.now()});ok++}
+      catch(err){status(`Kunne ikke laste opp ${fil.name}: ${err?.message||err}`)}}
+    e.target.disabled=false;if(ok)status(`${ok} dokument${ok===1?'':'er'} lagt i databladbiblioteket.`);
+    return;
+  }
+  const s=e.target.closest('[data-dbslett]');if(s)bekreft(s,'Trykk igjen',async()=>{try{await db.doc(`datablad/${s.dataset.dbslett}`).delete();status('Databladet er fjernet fra biblioteket.')}catch{status('Kunne ikke slette.')}});
+});
+
+// ---------- Registrer bestilling (kalles fra bestillingsmalen) ----------
+async function registrerBestilt(x,lev,linjer){
+  const dk=docKey(x.key),tid=Date.now();
+  const d={dk,key:x.key,prosjekt:x.navn,lev,dato:iso(new Date()),tid,uid:meg,fra:lev==='D'?debeKilde:'',
+    linjer:linjer.map(r=>({navn:r.valgt.v.navn,nr:r.valgt.v.nr||'',kat:r.valgt.v.kat,d:r.valgt.v.d||null,d2:r.valgt.v.d2||null,var:r.valgt.v.var||'',len:r.valgt.v.len||null,q:r.valgt.q,enhet:r.valgt.v.enhet||'',kalk:r.l.navn||''}))};
+  await db.doc(`bestilt/${dk}_${lev}_${tid.toString(36)}`).set(d);
+}
+
+// ---------- Generering av samlet PDF ----------
+function lastSkript(src,glob){return window[glob]?Promise.resolve(window[glob]):new Promise((ok,feil)=>{const s=document.createElement('script');s.src=src;s.onload=()=>ok(window[glob]);s.onerror=()=>feil(new Error('Kunne ikke laste '+src));document.head.appendChild(s)})}
+const fTall=v=>v||v===0?String(v).replace('.',','):'';
+const parseKoord=k=>{const z=String(k||'').split(/[,;\s]+/).filter(Boolean).map(Number);return z.length>=2&&isFinite(z[0])&&isFinite(z[1])&&Math.abs(z[0])<=90?{lat:z[0],lon:z[1]}:null};
+
+async function bronnplanBilde(B){
+  const pts=B.liste.map((b,i)=>({nr:bNavn(i+1),k:parseKoord(b?.koord)})).filter(p=>p.k);
+  if(!pts.length)return null;
+  const W=1500,H=1050,pad=110;
+  const px=(lat,lon,z)=>{const s=256*Math.pow(2,z),r=lat*Math.PI/180;return {x:(lon+180)/360*s,y:(1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*s}};
+  let z=18;
+  for(;z>5;z--){const p=pts.map(q=>px(q.k.lat,q.k.lon,z));const xs=p.map(q=>q.x),ys=p.map(q=>q.y);if(Math.max(...xs)-Math.min(...xs)<=W-2*pad&&Math.max(...ys)-Math.min(...ys)<=H-2*pad)break}
+  if(pts.length===1)z=17;
+  const P=pts.map(q=>({...q,...px(q.k.lat,q.k.lon,z)}));
+  const cx=(Math.min(...P.map(p=>p.x))+Math.max(...P.map(p=>p.x)))/2,cy=(Math.min(...P.map(p=>p.y))+Math.max(...P.map(p=>p.y)))/2;
+  const x0=cx-W/2,y0=cy-H/2;
+  const tegn=async medKart=>{
+    const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');
+    g.fillStyle='#f4f2ee';g.fillRect(0,0,W,H);
+    if(medKart){
+      const t0x=Math.floor(x0/256),t1x=Math.floor((x0+W)/256),t0y=Math.floor(y0/256),t1y=Math.floor((y0+H)/256),jobber=[];
+      for(let tx=t0x;tx<=t1x;tx++)for(let ty=t0y;ty<=t1y;ty++)jobber.push(new Promise(ok=>{const im=new Image();im.crossOrigin='anonymous';const tm=setTimeout(()=>ok(),9000);
+        im.onload=()=>{clearTimeout(tm);try{g.drawImage(im,tx*256-x0,ty*256-y0)}catch{}ok()};im.onerror=()=>{clearTimeout(tm);ok()};
+        im.src=`https://cache.kartverket.no/v1/wmts/1.0.0/topo/default/webmercator/${z}/${ty}/${tx}.png`}));
+      await Promise.all(jobber);
+    }else{g.strokeStyle='#ddd';g.lineWidth=1;for(let i=0;i<W;i+=50){g.beginPath();g.moveTo(i,0);g.lineTo(i,H);g.stroke()}for(let i=0;i<H;i+=50){g.beginPath();g.moveTo(0,i);g.lineTo(W,i);g.stroke()}}
+    g.font='bold 26px Arial';g.textBaseline='middle';
+    for(const p of P){const x=p.x-x0,y=p.y-y0;g.beginPath();g.arc(x,y,13,0,7);g.fillStyle='#F37A0A';g.fill();g.lineWidth=4;g.strokeStyle='#111';g.stroke();
+      g.lineWidth=7;g.strokeStyle='#fff';g.strokeText(p.nr,x+19,y-15);g.fillStyle='#111';g.fillText(p.nr,x+19,y-15)}
+    // målestokk
+    const mpp=156543.03392*Math.cos(P[0].k.lat*Math.PI/180)/Math.pow(2,z);const mal=[1,2,5,10,20,25,50,100,200,250,500,1000,2000,5000].find(m=>m/mpp>=140)||5000;const bl=mal/mpp;
+    g.fillStyle='rgba(255,255,255,.9)';g.fillRect(24,H-82,bl+120,58);g.fillStyle='#111';g.fillRect(40,H-46,bl,10);g.fillStyle='#fff';g.fillRect(40+bl/2,H-44,bl/2-2,6);
+    g.fillStyle='#111';g.font='22px Arial';g.fillText('0',36,H-66);g.fillText(mal>=1000?mal/1000+' km':mal+' m',40+bl-10,H-66);
+    // nordpil
+    g.fillStyle='rgba(255,255,255,.9)';g.fillRect(W-86,24,62,92);g.fillStyle='#111';g.beginPath();g.moveTo(W-55,38);g.lineTo(W-72,92);g.lineTo(W-55,80);g.lineTo(W-38,92);g.closePath();g.fill();g.font='bold 24px Arial';g.fillText('N',W-63,104);
+    if(medKart){g.font='18px Arial';g.fillStyle='rgba(255,255,255,.85)';g.fillRect(W-210,H-34,198,26);g.fillStyle='#333';g.fillText('Kart: © Kartverket',W-200,H-21)}
+    return c.toDataURL('image/jpeg',0.88);
+  };
+  try{return {url:await tegn(true),pts,z}}catch{return {url:await tegn(false),pts,z}}
+}
+
+async function hentFil(url){const r=await fetch(url);if(!r.ok)throw new Error('HTTP '+r.status);return {bytes:new Uint8Array(await r.arrayBuffer()),type:r.headers.get('content-type')||''}}
+
+async function genererFdv(x,knapp){
+  const B=bronnerFor(x.key);if(!B||!B.n){status('Sett opp brønnene først.');return}
+  const dk=docKey(x.key);
+  if(knapp)knapp.disabled=true;
+  try{
+    status('Laster PDF-verktøy …');
+    const PDFLib=await lastSkript('lib/pdf-lib.min.js','PDFLib');
+    const s={...B.s};const pa=adrFor(x.navn);if(pa){if(!s.kunde)s.kunde=pa.kunde;if(!s.adresse)s.adresse=pa.adresse;if(!s.sted)s.sted=pa.sted}
+    await hentNavnFor(B.liste.flatMap(b=>[b?.stopt?.uid,b?.boretAv,b?.endretAv]).filter(Boolean));
+    const firma=MT.firma||{},idag=kort(iso(new Date()));
+    const CSS=`*{box-sizing:border-box}body{margin:0;background:#fff;font-family:Arial,Helvetica,sans-serif;color:#111;font-size:10pt;line-height:1.4}
+.side{width:210mm;height:297mm;padding:15mm 15mm 18mm;overflow:hidden;background:#fff;position:relative}
+.hode{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2.5px solid #F37A0A;padding-bottom:3mm;margin-bottom:6mm}
+.hode h1{font-size:17pt;margin:0}.hode small{color:#555}.hode .f{text-align:right;font-weight:bold}.hode img{max-height:13mm;display:block;margin:0 0 1mm auto}
+h2{font-size:12.5pt;margin:6mm 0 2.5mm}p{margin:0 0 2.5mm}
+table{width:100%;border-collapse:collapse;font-size:8.6pt}table.kort td{white-space:nowrap}th,td{border:1px solid #999;padding:1.6mm 2mm;text-align:left;vertical-align:top}th{background:#eee}td.n{text-align:right}
+.meta td{border:0;padding:1mm 6mm 1mm 0;font-size:10.5pt}.meta td:first-child{color:#555;width:42mm}
+.merk{background:#fff4d6;border:1px solid #e0b000;padding:3mm;margin-top:4mm}
+.sign{margin-top:16mm;display:flex;gap:20mm}.sign div{flex:1;border-top:1px solid #111;padding-top:2mm;font-size:9pt;color:#555}
+.forside h1{font-size:32pt;margin:30mm 0 4mm}.forside .under{font-size:14pt;color:#555;margin-bottom:14mm}
+.toc td{border:0;border-bottom:1px dotted #aaa;padding:2mm 0;font-size:11pt}.toc td.n{width:20mm}
+.plan img{width:100%;border:1px solid #999;display:block}
+.tom{border:2px dashed #bbb;border-radius:4mm;padding:20mm;text-align:center;color:#666;margin-top:20mm;font-size:12pt}`;
+    const hode=t=>`<div class="hode"><div><h1>${esc(t)}</h1><small>Prosjekt ${esc(x.navn)}${s.adresse?' · '+esc(s.adresse):''}</small></div><div class="f">${firma.logo_url?`<img src="${esc(firma.logo_url)}" crossorigin="anonymous">`:''}${esc(firma.name||'')}</div></div>`;
+    const side=(t,innhold,kl='')=>`<section class="side ${kl}">${hode(t)}${innhold}</section>`;
+    const deler=[]; // {tittel, sider:[{html}|{pdf:bytes}|{bilde:bytes,type}], merk}
+    const vedlegg=async(t,fil)=>{if(!fil?.url)return null;try{return await hentFil(fil.url)}catch(err){status(`Kunne ikke hente ${t}: ${err.message}`);return null}};
+    const leggFil=(arr,f,navn)=>{if(!f)return false;const t=(f.type||'').toLowerCase();const pdf=t.includes('pdf')||(f.bytes[0]===0x25&&f.bytes[1]===0x50);const img=/png|jpe?g/.test(t)||(f.bytes[0]===0xFF&&f.bytes[1]===0xD8)||(f.bytes[0]===0x89&&f.bytes[1]===0x50);
+      if(pdf)arr.push({pdf:f.bytes,navn});else if(img)arr.push({bilde:f.bytes,png:f.bytes[0]===0x89,navn});else return false;return true};
+    const chunk=(a,n)=>{const r=[];for(let i=0;i<a.length;i+=n)r.push(a.slice(i,i+n));return r.length?r:[[]]};
+    const L=B.liste;
+
+    // 1. Brønnplan
+    status('FDV: lager brønnplan …');
+    const plan=await bronnplanBilde(B);
+    {const rader=L.map((b,i)=>{const k=parseKoord(b?.koord);return `<tr><td>${bNavn(i+1)}</td><td class="n">${k?k.lat.toFixed(6):'–'}</td><td class="n">${k?k.lon.toFixed(6):'–'}</td><td class="n">${fTall(b?.dybde)}</td><td>${b?.boredato?esc(kort(b.boredato)):''}</td></tr>`});
+      const sider=[];const forste=plan?`<div class="plan"><img src="${plan.url}"></div><p style="font-size:8.5pt;color:#555;margin-top:2mm">Koordinater i WGS84 (desimalgrader). ${plan.pts.length} av ${B.n} brønner har registrert posisjon.</p>`:'<div class="tom">Ingen brønner har registrert posisjon ennå.</div>';
+      const tab=r=>`<table class="kort"><thead><tr><th>Brønn</th><th>Breddegrad (N)</th><th>Lengdegrad (Ø)</th><th>Dybde (m)</th><th>Boredato</th></tr></thead><tbody>${r.join('')}</tbody></table>`;
+      const forsteRader=rader.slice(0,plan?12:30),rest=chunk(rader.slice(forsteRader.length),38);
+      sider.push({html:side('Brønnplan',forste+(forsteRader.length?'<h2>Brønnoversikt</h2>'+tab(forsteRader):''))});
+      if(rader.length>forsteRader.length)for(const r of rest)sider.push({html:side('Brønnplan (forts.)',tab(r))});
+      deler.push({tittel:'Brønnplan',sider});}
+
+    // 2. Borerapporter med kollektor (NGU-skjema)
+    status('FDV: lager borerapporter …');
+    {const sider=[{ngu:await nguHtml(x,{enBak:true,utenPrint:true})}];
+      for(const t of ['bore','kollektor','ngu']){const r=rapporter[`${dk}_${t}`];if(r?.fil)leggFil(sider,await vedlegg('opplastet rapport',r.fil),r.fil.navn)}
+      deler.push({tittel:'Borerapporter med kollektor',sider});}
+
+    // 3. Støperapport
+    {const std=+s.standard||STD;
+      const rader=L.map((b,i)=>{const under=+b?.plugg>0&&+b?.fores>0?Math.round((+b.plugg-+b.fores)*10)/10:null;return `<tr><td>${bNavn(i+1)}</td><td class="n">${fTall(b?.dybde)}</td><td class="n">${fTall(b?.fores)}</td><td class="n">${fTall(b?.plugg)}</td><td class="n">${under!==null?fTall(under):''}</td><td>${esc(b?.masse||'')}${b?.mengde?' ('+esc(b.mengde)+')':''}</td><td>${b?.stopt?esc(kort(b.stopt.dato||'')):'Ikke bekreftet'}</td><td>${b?.stopt?esc(navnPa(b.stopt.uid)):''}</td></tr>`});
+      const ufull=L.filter(b=>!b?.stopt).length;const tab=r=>`<table class="kort"><thead><tr><th>Brønn</th><th>Dybde (m)</th><th>Foringsrør (m)</th><th>Plugg (m)</th><th>Under foringsrør (m)</th><th>Masse</th><th>Støpt dato</th><th>Utført av</th></tr></thead><tbody>${r.join('')}</tbody></table>`;
+      const intro=`<table class="meta"><tr><td>Prosjekt</td><td><b>${esc(x.navn)}</b></td></tr>${s.kunde?`<tr><td>Kunde</td><td>${esc(s.kunde)}</td></tr>`:''}${s.adresse?`<tr><td>Adresse</td><td>${esc([s.adresse,s.sted].filter(Boolean).join(', '))}</td></tr>`:''}<tr><td>Antall brønner</td><td>${B.n}</td></tr></table>
+      <h2>Utførelse</h2><p>Brønnene er tettet ved at det er satt plugg og støpt opp mot foringsrør. Krav: plugg satt minst ${fTall(std)} m under foringsrørets underkant.</p><h2>Brønnoversikt</h2>`;
+      const r1=rader.slice(0,20),rest=chunk(rader.slice(20),32),sider=[];
+      sider.push({html:side('Støperapport',intro+tab(r1)+(rader.length<=20?`${ufull?`<div class="merk">${ufull} av ${B.n} brønner er ikke bekreftet støpt per ${idag}.</div>`:''}<div class="sign"><div>Dato og signatur, ${esc(firma.name||'')}</div><div>Mottatt av kunde</div></div>`:''))});
+      if(rader.length>20)rest.forEach((r,i)=>sider.push({html:side('Støperapport (forts.)',tab(r)+(i===rest.length-1?`${ufull?`<div class="merk">${ufull} av ${B.n} brønner er ikke bekreftet støpt per ${idag}.</div>`:''}<div class="sign"><div>Dato og signatur, ${esc(firma.name||'')}</div><div>Mottatt av kunde</div></div>`:''))}));
+      deler.push({tittel:'Støperapport',sider});}
+
+    // 4. Trykktesting
+    {const rader=L.map((b,i)=>`<tr><td>${bNavn(i+1)}</td><td>${esc(b?.slange||s.slange||'')}</td><td>${esc(b?.vaeske||'')}</td><td class="n">${fTall(b?.kolDybde)}</td><td class="n">${fTall(b?.slangeLengde)}</td><td class="n">${b?.trykktest?fTall(b.trykkBar||4):''}</td><td class="n">${b?.trykktest?fTall(b.trykkMin||30):''}</td><td>${b?.trykktest?'OK':'Ikke registrert'}</td></tr>`);
+      const tab=r=>`<table class="kort"><thead><tr><th>Brønn</th><th>Kollektorslange</th><th>Væske</th><th>Kollektordybde (m)</th><th>Slangelengde (m)</th><th>Trykk (bar)</th><th>Tid (min)</th><th>Resultat</th></tr></thead><tbody>${r.join('')}</tbody></table>`;
+      const sider=chunk(rader,26).map((r,i)=>({html:side(i?'Trykktesting (forts.)':'Trykktesting',(i?'':`<p>Kollektorene er trykktestet med vann før installasjon, med visuell inspeksjon av koblinger og slange. Testtrykk og testtid per brønn:</p>`)+tab(r))}));
+      const r=rapporter[`${dk}_trykk`];if(r?.fil)leggFil(sider,await vedlegg('trykktestrapport',r.fil),r.fil.navn);
+      deler.push({tittel:'Trykktesting',sider});}
+
+    // 5. Koblingsskjema
+    {const sider=[];const r=rapporter[`${dk}_kobling`];
+      if(!(r?.fil&&leggFil(sider,await vedlegg('koblingsskjema',r.fil),r.fil.navn)))sider.push({html:side('Koblingsskjema samlekum / samlestokk','<div class="tom">Koblingsskjema over samlekummer / samlestokk<br><b>ettersendes</b></div>')});
+      deler.push({tittel:'Koblingsskjema samlekum / samlestokk',sider});}
+
+    // 6. Datablader
+    status('FDV: henter datablader …');
+    {const DS=fdvDatablad(x);const sider=[],ikke=[];let i=0;
+      for(const f of DS.filer){i++;status(`FDV: henter datablad ${i} av ${DS.filer.length} …`);const v=await vedlegg(f.navn,f.fil);if(!leggFil(sider,v,f.navn))ikke.push(f)}
+      const oversikt=DS.filer.map(f=>`<tr><td>${esc(f.navn||f.fil?.navn||'')}</td><td>${esc(f.type||'')}</td><td>${esc(levTxt(f.lev))}</td><td>${esc(f.til.join(' · '))}</td><td>${ikke.includes(f)?'Ikke vedlagt (filformat)':'Vedlagt'}</td></tr>`).join('');
+      sider.unshift({html:side('Datablader',`<p>Produktdatablad og FDV-dokumentasjon for materiell levert til prosjektet.</p>${DS.filer.length?`<table><thead><tr><th>Dokument</th><th>Type</th><th>Leverandør</th><th>Gjelder</th><th>Status</th></tr></thead><tbody>${oversikt}</tbody></table>`:''}${DS.mangler.length?`<div class="merk">Datablad ettersendes for: ${DS.mangler.map(m=>esc(m.navn)+(m.lev?' ('+esc(levTxt(m.lev))+')':'')).join(', ')}</div>`:''}`)});
+      deler.push({tittel:'Datablader',sider});}
+
+    // Render HTML-sider til bilder i en skjult ramme
+    const ramme=document.createElement('iframe');ramme.style.cssText='position:fixed;left:-12000px;top:0;width:900px;height:1300px;border:0';document.body.appendChild(ramme);
+    const render=async(html,sel)=>{
+      await new Promise(ok=>{ramme.onload=ok;ramme.srcdoc=html});
+      const w=ramme.contentWindow,doc=ramme.contentDocument;
+      if(!w.html2canvas)await new Promise((ok,feil)=>{const sc=doc.createElement('script');sc.src=new URL('lib/html2canvas.min.js',location.href).href;sc.onload=ok;sc.onerror=()=>feil(new Error('html2canvas'));doc.head.appendChild(sc)});
+      try{await doc.fonts?.ready}catch{}
+      await Promise.all([...doc.images].map(im=>im.complete?0:new Promise(ok=>{im.onload=im.onerror=ok})));
+      const ut=[];for(const el of doc.querySelectorAll(sel)){const c=await w.html2canvas(el,{scale:1.7,backgroundColor:'#ffffff',useCORS:true,logging:false});ut.push(c.toDataURL('image/jpeg',0.85))}
+      return ut;
+    };
+    const tilBytes=u=>Uint8Array.from(atob(u.split(',')[1]),c=>c.charCodeAt(0));
+    const mkDoc=body=>`<!DOCTYPE html><html lang="no"><head><meta charset="utf-8"><style>${CSS}</style></head><body>${body}</body></html>`;
+    status('FDV: setter sammen sidene …');
+    // Antall sider per del (for innholdsfortegnelse)
+    for(const d of deler){d.ferdig=[];for(const sd of d.sider){
+      if(sd.html){const b=await render(mkDoc(sd.html),'.side');d.ferdig.push(...b.map(u=>({jpg:tilBytes(u)})))}
+      else if(sd.ngu){const b=await render(sd.ngu,'.ark');d.ferdig.push(...b.map(u=>({jpg:tilBytes(u)})))}
+      else if(sd.pdf){try{const src=await PDFLib.PDFDocument.load(sd.pdf,{ignoreEncryption:true});d.ferdig.push({src,n:src.getPageCount()})}catch{status(`Kunne ikke lese PDF: ${sd.navn}`)}}
+      else if(sd.bilde)d.ferdig.push({bilde:sd.bilde,png:sd.png})}}
+    const antall=d=>d.ferdig.reduce((t,p)=>t+(p.n||1),0);
+    let pnr=2;const toc=deler.map(d=>{const r={t:d.tittel,s:pnr};pnr+=antall(d);return r});
+    const forside=`<section class="side forside">${firma.logo_url?`<img src="${esc(firma.logo_url)}" crossorigin="anonymous" style="max-height:26mm">`:`<b style="font-size:16pt">${esc(firma.name||'')}</b>`}
+      <h1>FDV-dokumentasjon</h1><div class="under">Energibrønner – forvaltning, drift og vedlikehold</div>
+      <table class="meta"><tr><td>Prosjekt</td><td><b>${esc(x.navn)}</b></td></tr>${s.kunde?`<tr><td>Kunde</td><td>${esc(s.kunde)}</td></tr>`:''}${s.eier?`<tr><td>Brønneier</td><td>${esc(s.eier)}</td></tr>`:''}${s.adresse||s.sted?`<tr><td>Adresse</td><td>${esc([s.adresse,s.sted].filter(Boolean).join(', '))}</td></tr>`:''}${s.kommune?`<tr><td>Kommune</td><td>${esc(s.kommune)}${s.gnr||s.bnr?' · gnr/bnr '+esc([s.gnr,s.bnr].filter(Boolean).join('/')):''}</td></tr>`:''}<tr><td>Antall brønner</td><td>${B.n}</td></tr>${s.kollektor?`<tr><td>Kollektor</td><td>${esc(String(s.kollektor).split(' – ')[0])}</td></tr>`:''}<tr><td>Utførende</td><td>${esc(firma.name||'')}</td></tr><tr><td>Dato</td><td>${esc(idag)}</td></tr></table>
+      <h2 style="margin-top:14mm">Innhold</h2><table class="toc">${toc.map((t,i)=>`<tr><td>${i+1}. ${esc(t.t)}</td><td class="n">side ${t.s}</td></tr>`).join('')}</table></section>`;
+    const fs=await render(mkDoc(forside),'.side');ramme.remove();
+
+    const ut=await PDFLib.PDFDocument.create();ut.setTitle(`FDV – ${x.navn}`);ut.setAuthor(firma.name||'');ut.setCreator('M Teknikk');
+    const A4=[595.28,841.89];
+    const jpgSide=async b=>{const im=await ut.embedJpg(b);const p=ut.addPage(A4);p.drawImage(im,{x:0,y:0,width:A4[0],height:A4[1]})};
+    await jpgSide(tilBytes(fs[0]));
+    for(const d of deler)for(const p of d.ferdig){
+      if(p.jpg)await jpgSide(p.jpg);
+      else if(p.src){const kop=await ut.copyPages(p.src,p.src.getPageIndices());kop.forEach(k=>ut.addPage(k))}
+      else if(p.bilde){try{const im=p.png?await ut.embedPng(p.bilde):await ut.embedJpg(p.bilde);const pg=ut.addPage(A4);const m=36,sk=Math.min((A4[0]-2*m)/im.width,(A4[1]-2*m)/im.height);pg.drawImage(im,{x:(A4[0]-im.width*sk)/2,y:(A4[1]-im.height*sk)/2,width:im.width*sk,height:im.height*sk})}catch{}}
+    }
+    const font=await ut.embedFont(PDFLib.StandardFonts.Helvetica);const N=ut.getPageCount();
+    ut.getPages().forEach((p,i)=>{if(!i)return;const {width}=p.getSize();const t=`FDV ${x.navn} – side ${i+1} av ${N}`;p.drawText(t,{x:width-font.widthOfTextAtSize(t,7)-20,y:10,size:7,font,color:PDFLib.rgb(.4,.4,.4)})});
+    const bytes=await ut.save();
+    const navn=`FDV-${x.navn.replace(/[^A-Za-z0-9_-]+/g,'-')}.pdf`;const blob=new Blob([bytes],{type:'application/pdf'});
+    const dl=await claude.use('downloads');await dl.save({filename:navn,data:blob});
+    status(`FDV-mappen er laget (${N} sider) og lastet ned.`);
+    try{const assets=await claude.use('assets');const a=await assets.upload(new File([blob],navn,{type:'application/pdf'}));await db.doc(`fdvarkiv/${dk}`).set({fil:{id:a.id,url:a.url,navn},dato:iso(new Date()),tid:Date.now(),uid:meg,sider:N})}catch{}
+  }catch(err){status('Kunne ikke lage FDV: '+(err?.message||err))}
+  finally{if(knapp)knapp.disabled=false}
+}
 
 // Tilkobling
 const fersk=s=>!(s.metadata&&s.metadata.fromCache);
@@ -3155,7 +3466,7 @@ async function hentNavn(){
   try{eier=!!(await user.isOwner())}catch{}
   try{fyllForHvem()}catch{}
   $('faner').hidden=false;$('tOver').hidden=!admin;$('tPro').hidden=!admin;$('tAns').hidden=!admin;setTimeout(()=>window.mtFaner&&mtFaner());$('ansForm').hidden=!admin;$('lAdmin').hidden=!eier;$('pLastOpp').hidden=!eier;$('pNy').hidden=!eier;
-  startLager();lesHash();registrerBruker();startOrdre();startPlan();startCont();startBronner();startAdr();startSkjult();startRapporter();startProdukter();
+  startLager();lesHash();registrerBruker();startOrdre();startPlan();startCont();startBronner();startAdr();startSkjult();startRapporter();startProdukter();startFdv();
   if(!admin){clearTimeout(tid);status('');return}
   startProsjekter();startAnsatte();startKalk();
   settPreset(2);
