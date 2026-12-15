@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="nb">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>M Teknikk – feilsøking, utleie av personell og Ajax alarm</title>
+<meta name="description" content="M Teknikk: feilsøking på maskiner innen elektro og mekanikk, utleie av verksfører og maskinførere (AS1, M2, M4, T1, T4, C1), og godkjent leverandør av Ajax alarmsystem.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--accent:#F37A0A;--accent-text:#B5530A;--bg:#FFFFFF;--bg2:#F6F3EE;--line:#E4DFD7;--text:#1A1A1A;--muted:#4F4C47;--dim:#6E6A63}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,system-ui,sans-serif}
+a{color:var(--accent-text)}
+.wrap{max-width:1200px;margin:0 auto;padding:0 32px}
+.display{font-family:'Barlow Condensed',sans-serif;font-weight:800;text-transform:uppercase;color:#1A1A1A}
+.eyebrow{margin:0 0 12px;font-size:14px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--accent-text)}
+h2.display{margin:0 0 16px;font-size:clamp(36px,4.5vw,56px);line-height:1}
+.lead{margin:0 0 40px;max-width:640px;font-size:17px;line-height:1.6;color:var(--muted)}
+section{border-top:1px solid var(--line)}
+.pad{padding:88px 0}
+header .wrap{display:flex;flex-wrap:wrap;gap:16px 32px;align-items:center;justify-content:space-between;padding-top:20px;padding-bottom:20px}
+.logo{display:flex;align-items:center;gap:12px;text-decoration:none;color:#1A1A1A}
+.logo img{display:block}
+.logo span{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:28px;letter-spacing:.04em;text-transform:uppercase}
+nav{display:flex;flex-wrap:wrap;gap:4px 28px;font-size:15px;font-weight:500}
+nav a{color:var(--text);text-decoration:none;padding:12px 0}
+nav a:hover{color:var(--accent)}
+nav{align-items:center}
+nav a.login{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--accent);color:var(--accent-text);padding:11px 16px}
+nav a.login:hover{background:var(--accent);color:#141619}
+.btn{display:inline-block;background:var(--accent);color:#141619;text-decoration:none;font-weight:600;font-size:16px;padding:16px 28px}
+.btn:hover{background:#FF9A3D}
+.btn.ghost{background:none;border:1px solid #1A1A1A;color:#1A1A1A;padding:15px 27px}
+.btn.ghost:hover{border-color:var(--accent)}
+.btn.dark{background:#1A1A1A;color:#fff}
+.hero{display:flex;flex-wrap:wrap;gap:48px;align-items:flex-end;padding:96px 32px 88px;border:0}
+.hero>div:first-child{flex:999 1 560px;min-width:0}
+.hero h1{margin:0;font-size:clamp(44px,7vw,92px);line-height:.95}
+.hero p.intro{margin:28px 0 0;max-width:620px;font-size:19px;line-height:1.55;color:var(--muted)}
+.btns{margin-top:36px;display:flex;flex-wrap:wrap;gap:14px}
+.badge{flex:1 1 280px;border-left:4px solid var(--accent);padding:8px 0 8px 24px}
+.badge p{margin:0 0 14px;font-size:16px;line-height:1.5;color:var(--muted)}
+.badge p:first-child{font-family:'Barlow Condensed',sans-serif;font-size:22px;font-weight:700;text-transform:uppercase;color:#1A1A1A}
+.alt{background:var(--bg2)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:24px}
+.card{background:var(--bg);border:1px solid var(--line);padding:36px}
+.card h3{margin:16px 0;font-size:30px;font-weight:700}
+.card p{margin:0;font-size:16px;line-height:1.6;color:var(--muted)}
+.certs{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:16px}
+.cert{border:1px solid var(--line);background:var(--bg2);padding:24px;display:flex;flex-direction:column;gap:8px}
+.cert b{font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:44px;line-height:1;color:var(--accent)}
+.cert span{font-size:15px;font-weight:600;color:#1A1A1A}
+.cert b.lang{font-size:32px;line-height:1.1}
+.cert small{font-size:14px;line-height:1.45;color:var(--dim)}
+.alarm{background:var(--accent);color:#141619;border:0}
+.alarm .wrap{display:flex;flex-wrap:wrap;gap:32px;align-items:center;justify-content:space-between;padding-top:72px;padding-bottom:72px}
+.alarm .wrap>div{flex:999 1 520px;min-width:0}
+.alarm .eyebrow{color:#141619}
+.alarm h2{color:#141619}
+.alarm p.txt{margin:0;max-width:640px;font-size:17px;line-height:1.6;color:#2B2A24}
+.contact{display:flex;flex-wrap:wrap;gap:40px 56px}
+.contact>div{flex:1 1 320px}
+.info{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:24px;font-size:17px;line-height:1.4}
+.info p{margin:0}
+.info span{display:block;color:var(--dim);font-size:14px;margin-bottom:4px}
+.info a{color:#1A1A1A;text-decoration:none}
+footer .wrap{display:flex;flex-wrap:wrap;gap:12px 32px;justify-content:space-between;padding-top:28px;padding-bottom:28px;font-size:14px;color:var(--dim)}
+</style>
+</head>
+<body>
+
+<header>
+<div class="wrap">
+<a class="logo" href="#top"><img src="../logo-skjold-sort.png" alt="" width="54" height="58"><span>M Teknikk</span></a>
+<nav aria-label="Hovedmeny">
+<a href="#feilsoking">Feilsøking</a>
+<a href="#utleie">Utleie av personell</a>
+<a href="#alarm">Ajax alarm</a>
+<a href="#kontakt">Kontakt</a>
+<a class="login" href="../app/"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Logg inn</a>
+</nav>
+</div>
+</header>
+
+<main id="top">
+<div class="wrap hero">
+<div>
+<p class="eyebrow" style="margin-bottom:20px">Elektro · Mekanisk · Personell</p>
+<h1 class="display">Vi finner feilen.<br>Og folka som får jobben gjort.</h1>
+<p class="intro">Feilsøking på maskiner innen elektro og mekanikk, utleie av sertifiserte maskinførere og verksfører – og godkjent leverandør av Ajax alarmsystem.</p>
+<div class="btns">
+<a class="btn" href="#kontakt">Ta kontakt</a>
+<a class="btn ghost" href="#utleie">Se personell til leie</a>
+</div>
+</div>
+<div class="badge">
+<p>Godkjent leverandør</p>
+<p>Ajax-systemer gjennom Elotec – alarm som beskytter mot brann, vann og innbrudd.</p>
+</div>
+</div>
+
+<section id="feilsoking" class="alt">
+<div class="wrap pad">
+<p class="eyebrow">01 — Feilsøking</p>
+<h2 class="display" style="margin-bottom:40px">Feilsøking på maskiner</h2>
+<div class="cards">
+<div class="card">
+<svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#F37A0A" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8z"/></svg>
+<h3 class="display">Elektro</h3>
+<p>Feilsøking på elektriske feil på maskiner – styringer, automasjon og ledningsnett.</p>
+</div>
+<div class="card">
+<svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#F37A0A" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4 2.6-2.6z"/></svg>
+<h3 class="display">Mekanisk</h3>
+<p>Feilsøking og reparasjon av mekaniske feil på maskiner til landbruk, skogbruk, bygg og anlegg og industri.</p>
+</div>
+</div>
+</div>
+</section>
+
+<section id="utleie">
+<div class="wrap pad">
+<p class="eyebrow">02 — Utleie</p>
+<h2 class="display">Utleie av personell</h2>
+<p class="lead">Vi leier ut verksfører og maskinførere med følgende kompetansebevis:</p>
+<div class="certs">
+<div class="cert"><b class="lang">Verksfører</b><span>AS1</span></div>
+<div class="cert"><b>M2</b><span>Maskinfører</span><small>Gravemaskin</small></div>
+<div class="cert"><b>M4</b><span>Maskinfører</span><small>Hjullaster</small></div>
+<div class="cert"><b>T1</b><span>Truckfører</span><small>Lavtløftende plukktruck / palletruck</small></div>
+<div class="cert"><b>T4</b><span>Truckfører</span><small>Motvektstruck</small></div>
+<div class="cert"><b>C1</b><span>Truckfører</span><small>Manitou truck</small></div>
+</div>
+</div>
+</section>
+
+<section id="alarm" class="alarm">
+<div class="wrap">
+<div>
+<p class="eyebrow">03 — Alarm</p>
+<h2 class="display">Godkjent leverandør av Ajax alarmsystem</h2>
+<p class="txt">M Teknikk AS er godkjent leverandør av Ajax-systemer gjennom Elotec – alarmsystem som beskytter mot brann, vann og innbrudd, og EN54 Line, trådløst brannvarslingsanlegg for næring.</p><p class="txt" style="margin-top:14px;font-size:15px">Enkelte komponenter i Ajax-systemet er installasjonspliktige og skal kun monteres av sertifisert installatør for at anlegget skal være gyldig i henhold til FG-godkjenning og forsikringskrav.</p>
+</div>
+<a class="btn dark" href="#kontakt">Be om tilbud på alarm</a>
+</div>
+</section>
+
+<section id="kontakt">
+<div class="wrap pad">
+<p class="eyebrow">04 — Kontakt</p>
+<h2 class="display" style="margin-bottom:40px">Ta kontakt</h2>
+<div class="contact">
+<div class="info">
+<p><span>Kontaktperson</span>Mats Erling Voll</p>
+<p><span>Telefon</span><a href="tel:+4790995553">+47 909 95 553</a></p>
+<p><span>E-post</span><a href="mailto:post@mteknikk.com">post@mteknikk.com</a></p>
+<p><span>Adresse</span>Majorvegen 6C<br>2030 Nannestad</p>
+<p><span>Org.nr.</span>825 233 342</p>
+<p><span>Facebook</span><a href="https://www.facebook.com/profile.php?id=61578199854320" target="_blank" rel="noopener">M Teknikk på Facebook</a></p>
+</div>
+<div class="btns" style="margin-top:0;flex:1 1 280px;align-content:flex-start">
+<a class="btn" href="tel:+4790995553">Ring oss</a>
+<a class="btn ghost" href="mailto:post@mteknikk.com?subject=Forespørsel%20fra%20mteknikk.com">Send e-post</a>
+</div>
+</div>
+</div>
+</section>
+</main>
+
+<footer>
+<div class="wrap">
+<span>© 2026 M Teknikk AS · Majorvegen 6C, 2030 Nannestad</span>
+<span>Feilsøking · Utleie av personell · Ajax alarm</span>
+</div>
+</footer>
+
+</body>
+</html>
