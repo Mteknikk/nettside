@@ -57,7 +57,7 @@
   }
 
   async function velgFirma(medlem) {
-    const lagret = (() => { try { return localStorage.getItem('mtFirma'); } catch { return null; } })();
+    const lagret = (() => { try { return sessionStorage.getItem('mtFirma') || localStorage.getItem('mtFirma'); } catch { return null; } })();
     const fraUrl = new URLSearchParams(location.search).get('firma');
     const valgt = medlem.find(m => m.company_id === fraUrl) || medlem.find(m => m.company_id === lagret);
     if (valgt || medlem.length === 1) return valgt || medlem[0];
@@ -96,7 +96,8 @@
       return;
     }
     const m = await velgFirma(medlem);
-    try { localStorage.setItem('mtFirma', m.company_id); } catch { }
+    try { sessionStorage.setItem('mtFirma', m.company_id); localStorage.setItem('mtFirma', m.company_id); } catch { }
+    try { const u = new URL(location.href); if (u.searchParams.get('firma') !== m.company_id) { u.searchParams.set('firma', m.company_id); history.replaceState(null, '', u); } } catch { }
     MT.firma = m.companies; MT.firmaId = m.company_id; MT.medlemmer = medlem;
     MT.nivaa = m.role === 'owner' || m.system ? 4 : m.role === 'admin' ? 3 : 1;
     MT.minUid = m.legacy_uid || session.user.id;
@@ -109,7 +110,7 @@
 
   let startet = false;
   sb.auth.onAuthStateChange((ev, session) => {
-    if (ev === 'SIGNED_OUT') { location.reload(); return; }
+    if (ev === 'SIGNED_OUT') { if (startet) location.reload(); return; }
     if (ev === 'PASSWORD_RECOVERY') { setTimeout(() => passordDialog(true), 0); }
     if (!startet && (ev === 'INITIAL_SESSION' || ev === 'SIGNED_IN')) {
       if (session || ev === 'INITIAL_SESSION') { startet = !!session; setTimeout(() => start(session), 0); }
@@ -133,7 +134,7 @@
     document.body.prepend(bar);
     $('#mtUt').onclick = () => sb.auth.signOut();
     $('#mtPass').onclick = () => passordDialog(false);
-    if ($('#mtBytt')) $('#mtBytt').onclick = () => { try { localStorage.removeItem('mtFirma'); } catch { } location.href = APP_URL; };
+    if ($('#mtBytt')) $('#mtBytt').onclick = () => { try { sessionStorage.removeItem('mtFirma'); localStorage.removeItem('mtFirma'); } catch { } location.href = APP_URL; };
     if ($('#mtFirmaBtn')) $('#mtFirmaBtn').onclick = firmaDialog;
     if ($('#mtGodkj')) { $('#mtGodkj').onclick = godkjennDialog; oppdaterGodkj(); setInterval(oppdaterGodkj, 60000); }
     if ($('#mtGodkj') && new URLSearchParams(location.search).has('godkjenn')) setTimeout(godkjennDialog, 300);
