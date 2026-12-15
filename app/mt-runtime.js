@@ -33,7 +33,7 @@
         <label>Email<input id="mtlEpost" type="email" autocomplete="username" required></label>
         <label>Password<input id="mtlPass" type="password" autocomplete="current-password"></label>
         <button class="mtl-primar" type="submit">Log in</button>
-        <button class="mtl-lenke" type="button" id="mtlLink">First time or forgot password? Get a login link by email</button>
+        <button class="mtl-lenke" type="button" id="mtlLink">First time or forgot password? Get a login code by email</button>
       </form>
       <p class="mtl-melding" role="status" id="mtlMeld">${esc(melding || '')}</p>
       <a class="mtl-tilbake" href="/">← Back to mteknikk.com</a>`);
@@ -52,7 +52,28 @@
       if (!email) return meld('Enter your email first.');
       meld('Sending link …');
       const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: APP_URL, shouldCreateUser: true } });
-      meld(error ? 'Could not send link: ' + error.message : 'Check your email and tap the link. You can close this page.');
+      if (error) return meld('Could not send: ' + error.message);
+      meld('');
+      let k = el.querySelector('#mtlKode');
+      if (!k) {
+        k = document.createElement('form'); k.id = 'mtlKode'; k.className = 'mtl-kode';
+        k.innerHTML = `<p class="mtl-tekst">We sent an email to <b></b>. Type the code from the email here (works even if the link in the email does not):</p>
+          <input id="mtlKodeInn" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="Code from email">
+          <button class="mtl-primar" type="submit">Log in with code</button>`;
+        el.querySelector('#mtlMeld').before(k);
+        k.addEventListener('submit', async ev => {
+          ev.preventDefault();
+          const token = k.querySelector('#mtlKodeInn').value.replace(/\D/g, '');
+          if (token.length < 6) return meld('Enter the code from the email.');
+          meld('Checking code …');
+          const em = el.querySelector('#mtlEpost').value.trim();
+          let r = await sb.auth.verifyOtp({ email: em, token, type: 'email' });
+          if (r.error) r = await sb.auth.verifyOtp({ email: em, token, type: 'magiclink' });
+          if (r.error) meld('The code is wrong or has expired. Send a new one.');
+        });
+      }
+      k.querySelector('b').textContent = email;
+      k.querySelector('#mtlKodeInn').focus();
     });
   }
 
