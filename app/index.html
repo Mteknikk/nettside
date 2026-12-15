@@ -23,12 +23,13 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
-<script src="supabase.js?v=1797371994"></script>
-<link rel="stylesheet" href="mt-runtime.css?v=1797371994">
-<script src="mt-runtime.js?v=1797371994"></script>
+<script src="supabase.js?v=1797372302"></script>
+<link rel="stylesheet" href="mt-runtime.css?v=1797372302">
+<script src="mt-runtime.js?v=1797372302"></script>
+<script src="mt-les.js?v=1797372302"></script>
 <link rel="stylesheet" href="leaflet/leaflet.css">
 <script src="leaflet/leaflet.js"></script>
-<script src="mt-kart.js?v=1797371994"></script>
+<script src="mt-kart.js?v=1797372302"></script>
 
 <style>
 header{padding:28px 0 8px}
@@ -225,7 +226,7 @@ nav button .tel{display:inline-grid;place-items:center;min-width:20px;height:20p
     <label>Location<select id="lLok"><option value="">All locations</option></select></label>
     <label>Show<select id="lVis"><option value="">All articles</option><option value="lager">In stock</option><option value="ute">In use</option><option value="lav">Low stock</option><option value="slettet" id="lVisSlettet" hidden>Deleted articles</option></select></label>
   </div>
-  <div class="obrad"><button type="button" id="obKnapp">Register order confirmation</button><button type="button" id="lPlan">Project plan</button><span class="rl">Take a photo of an order confirmation or delivery note. The goods are registered on the project.</span><input type="file" id="obFil" accept="image/*,application/pdf" hidden></div>
+  <div class="obrad"><button type="button" id="obKnapp">Register order confirmation</button><button type="button" id="lPlan">Project plan</button><span class="rl">Take a photo of an order confirmation or delivery note. The goods are registered on the project.</span><input type="file" id="obFil" accept="image/*,application/pdf,.xml,text/xml,application/xml" hidden></div>
   <div class="lseksjon" id="obMineS" hidden><h2>My order confirmations</h2><div class="mine-ut" id="obMine"></div></div>
   <div class="ladmin" id="lAdmin" hidden><button id="lNy">New article</button><button id="lVelg">Select articles to delete</button><button id="lEtik">QR labels for the list</button><button id="lRapKnapp">In use by project</button><button id="lImport">Import article list</button><input type="file" id="lImportFil" accept=".json,application/json" hidden></div>
   <div class="lseksjon" id="lMineS" hidden><h2>Taken by me</h2><div class="mine-ut" id="lMine"></div></div>
@@ -286,7 +287,7 @@ tr.lg-gronn td{background:color-mix(in srgb,#3ecf8e 16%,transparent)}tr.lg-gronn
   <div class="ptopp">
     <button class="primar" id="pNy" style="min-height:52px">New project</button>
     <button id="pLastOpp" style="min-height:52px">Upload invoice</button>
-    <input type="file" id="pFil" accept="application/pdf,image/jpeg,image/png,image/webp" hidden>
+    <input type="file" id="pFil" accept="application/pdf,image/jpeg,image/png,image/webp,.xml,text/xml,application/xml" hidden>
     <label>Find project<input type="search" id="pSok" placeholder="Project number, street or customer" autocomplete="off"></label>
     <label style="flex:0 1 200px">Show<select id="pVis"><option value="">All projects</option><option value="rod">Missing credit note</option><option value="lampe">Extra to invoice</option><option value="rapp">Reports overdue</option><option value="slettet">Deleted projects</option></select></label>
   </div>
@@ -635,7 +636,7 @@ td select{min-height:38px;padding:4px 8px}
   <h2 style="grid-column:1/-1;font-size:26px" id="kaTittel">Calculation</h2>
   <p class="aistatus" id="kaAi">Enter what the project is calculated with. Item numbers are matched against invoices, order confirmations and warehouse articles.</p>
   <label>Calculated hours (total)<input type="number" id="kaTimer" min="0" step="0.5"></label>
-  <div class="knapper" style="align-self:end"><button type="button" id="kaCsvKnapp">Import CSV</button><input type="file" id="kaCsv" accept=".csv,.txt,text/csv" hidden><button type="button" id="kaFilKnapp">Read PDF/photo with AI</button><button type="button" id="kaLimKnapp">Paste from Excel</button><input type="file" id="kaFil" accept="application/pdf,image/*" hidden></div>
+  <div class="knapper" style="align-self:end"><button type="button" id="kaCsvKnapp">Import CSV</button><input type="file" id="kaCsv" accept=".csv,.txt,text/csv" hidden><button type="button" id="kaFilKnapp">Read PDF/photo</button><button type="button" id="kaLimKnapp">Paste from Excel</button><input type="file" id="kaFil" accept="application/pdf,image/*" hidden></div>
   <label class="full" id="kaLimL" hidden>Paste rows from Excel: item no., description, quantity, unit, unit price (price optional)<textarea id="kaLim" placeholder="12345&#9;PE-pipe 40mm&#9;100&#9;m&#9;12.50"></textarea><button type="button" id="kaLimOk" style="justify-self:start">Add pasted rows</button></label>
   <div class="scroll" style="grid-column:1/-1"><table class="lin"><thead><tr><th>Item no.</th><th>Description</th><th>Qty</th><th>Unit</th><th>Unit price</th><th></th></tr></thead><tbody id="kaLin"></tbody></table></div>
   <div class="knapper"><button type="button" id="kaNyLinje">Add line</button></div>
@@ -1677,7 +1678,7 @@ async function lesPdf(fil,maxBilder){
   for(let i=1;i<=Math.min(pdf.numPages,12);i++){
     const side=await pdf.getPage(i);
     const tc=await side.getTextContent();
-    let linje='',y=null;for(const it of tc.items){const yy=Math.round(it.transform[5]);if(y!==null&&Math.abs(yy-y)>2){tekst+=linje.trim()+'\n';linje=''}linje+=it.str+(it.hasEOL?' ':' ');y=yy}tekst+=linje.trim()+'\n\n';
+    {const its=tc.items.filter(it=>it.str&&it.str.trim()).map(it=>({s:it.str,x:it.transform[4],y:it.transform[5],w:it.width,h:Math.abs(it.transform[3])||Math.abs(it.transform[0])||8}));its.sort((a,b)=>b.y-a.y||a.x-b.x);const rader=[];for(const it of its){const r=rader.find(r=>Math.abs(r.y-it.y)<=Math.max(2,it.h*0.4));if(r)r.i.push(it);else rader.push({y:it.y,i:[it]})}rader.sort((a,b)=>b.y-a.y);for(const r of rader){r.i.sort((a,b)=>a.x-b.x);let z='',slutt=null;for(const it of r.i){if(slutt!==null){const gap=it.x-slutt;z+=gap>it.h*0.9?'\t':gap>it.h*0.12?' ':''}z+=it.s;slutt=it.x+it.w}tekst+=z.replace(/ +/g,' ').trim()+'\n'}tekst+='\n'}
     if(bilder.length<maxBilder){const vp=side.getViewport({scale:1});const sk=Math.min(2.5,1600/vp.width);const v2=side.getViewport({scale:sk});
       const c=document.createElement('canvas');c.width=Math.round(v2.width);c.height=Math.round(v2.height);const cx=c.getContext('2d');cx.fillStyle='#fff';cx.fillRect(0,0,c.width,c.height);
       await side.render({canvasContext:cx,viewport:v2}).promise;bilder.push(await new Promise(r=>c.toBlob(r,'image/jpeg',0.85)))}
@@ -1691,7 +1692,7 @@ Rules: one entry per product line. "pris" is the unit price excluding VAT after 
 $('pFil').addEventListener('change',async e=>{
   const fil=e.target.files?.[0];e.target.value='';if(!fil)return;
   fakUtkast={prosjekt:lastOppFor,linjer:[],filBlob:fil};
-  apneFak(null);$('fAi').textContent='Reading the invoice with AI … this can take up to a minute.';$('fLagre').disabled=true;
+  apneFak(null);$('fAi').textContent='Reading the invoice …';$('fLagre').disabled=true;
   try{
     const sample=await claude.use('sample');
     if(!sample)throw {code:'not_granted'};
@@ -1707,7 +1708,7 @@ $('pFil').addEventListener('change',async e=>{
     $('fAi').textContent='Check the lines against the invoice before saving. You can correct any field.';
   }catch(err){
     const c=err?.code;
-    $('fAi').textContent=c==='not_granted'||c==='sampling_disabled'?'AI reading is not set up yet (API key missing). Fill in the lines by hand.':c==='rate_limited'?'Too many AI requests right now. Try again later, or fill in by hand.':c==='invalid_json'?'The AI answer could not be read. Upload again, or fill in by hand.':'Could not read the invoice automatically. Fill in the lines by hand.';
+    $('fAi').textContent=c==='not_granted'||c==='sampling_disabled'?'Could not read the file. Fill in the lines by hand.':c==='rate_limited'?'Too many AI requests right now. Try again later, or fill in by hand.':c==='invalid_json'?'The file could not be read. Fill in by hand.':'Could not read the invoice automatically. Fill in the lines by hand.';
     if(!$('fLin').children.length)leggLinje({});
   }
   $('fLagre').disabled=false;
@@ -1918,7 +1919,7 @@ $('obFil').addEventListener('change',async e=>{
     $('oAi').textContent='Check the lines against the paper and fill in the project number before saving.';
   }catch(err){
     const c=err?.code;
-    $('oAi').textContent=c==='not_granted'||c==='sampling_disabled'?'AI reading is not set up yet (API key missing). Fill in the lines by hand.':c==='rate_limited'?'Too many AI requests right now. Fill in by hand or try later.':'Could not read the document automatically. Fill in the lines by hand.';
+    $('oAi').textContent=c==='not_granted'||c==='sampling_disabled'?'Could not read the file. Fill in the lines by hand.':c==='rate_limited'?'Too many AI requests right now. Fill in by hand or try later.':'Could not read the document automatically. Fill in the lines by hand.';
     if(!$('oLin').children.length)obLinje({});
   }
   $('oLagre').disabled=false;
@@ -2212,7 +2213,7 @@ function kalkHtml(x){
   const hist=(tillegg[docKey(x.key)]?.logg||[]).slice(-5).reverse().map(h=>`<span>${esc(nar(h.tid))} · extra invoiced${h.fakturanr?' on invoice '+esc(h.fakturanr):''}: ${esc(h.tekst||'')}</span>`).join('');
   return `<div><div class="tabhode"><h3 style="margin:0">Calculation vs actual</h3>${eier?'<button type="button" id="pKalk">Edit calculation</button>':''}</div>${lamp}
   <div class="scroll" style="margin-top:10px"><table class="stack"><thead><tr><th>Calculation line</th><th>Group</th><th>Calculated</th><th>Actual</th><th>Deviation</th><th>Status</th><th>Warehouse</th></tr></thead><tbody>${timerRad}${rader}</tbody></table></div>${LS&&(LS.gronn+LS.gul+LS.rod)?`<p class="lgsum"><span class="lgp gronn">${LS.gronn} in stock</span><span class="lgp gul">${LS.gul} partly in stock</span><span class="lgp rod">${LS.rod} to order</span> Green lines are covered by the warehouse – take them from there instead of ordering. ${admin&&(LS.gul+LS.rod)?'<button type="button" class="primar" id="pBestill">Lag bestilling</button>':''}</p>`:''}${admin&&typeof PRISV!=='undefined'&&PRISV.length?'<p style="margin-top:6px"><button type="button" id="pPrisSjekk">Kalkyle mot prisliste</button></p>':''}
-  ${av.ekstra.length?`<div class="tabhode" style="margin-top:16px"><h3 style="margin:0;font-size:17px">Used on the project, not matched to the calculation</h3>${eier&&umatchet?`<button type="button" id="kobAi">Suggest matches with AI</button>`:''}</div><div class="scroll"><table class="stack"><thead><tr><th>Item</th><th>Actual</th><th>Status</th><th>Belongs to</th></tr></thead><tbody>${ekstraRader}</tbody></table></div>`:''}
+  ${av.ekstra.length?`<div class="tabhode" style="margin-top:16px"><h3 style="margin:0;font-size:17px">Used on the project, not matched to the calculation</h3>${eier&&umatchet?`<button type="button" id="kobAi">Suggest matches</button>`:''}</div><div class="scroll"><table class="stack"><thead><tr><th>Item</th><th>Actual</th><th>Status</th><th>Belongs to</th></tr></thead><tbody>${ekstraRader}</tbody></table></div>`:''}
   ${hist?`<div class="hist" style="margin-top:8px">${hist}</div>`:''}<p class="rl" style="margin-top:6px">Actual = taken from our warehouse (net of returns) + invoiced (net of returns), or ordered where no invoice has come yet. Items are matched to calculation lines by item number or identical name; choose the line yourself for the rest.</p></div>`;
 }
 async function lagreKobling(endr){
@@ -2227,7 +2228,7 @@ document.addEventListener('click',async e=>{
     const x=prosjektData()[aktivPro];const av=x&&avvik(x);if(!av)return;
     const items=av.ekstra.filter(z=>z.ikkeKoblet).map(z=>({key:z.key,varenr:z.varenr,navn:z.navn,enhet:z.enhet}));
     if(!items.length)return;
-    e.target.disabled=true;status('Asking AI to match items to the calculation …');
+    e.target.disabled=true;status('Matching items to the calculation …');
     try{
       const sample=await claude.use('sample');if(!sample)throw {code:'not_granted'};
       const d=await sample.json(`Match items used on a construction/drilling project to the lines of the project's calculation.
@@ -2239,8 +2240,8 @@ For each item, give the id of the calculation line it belongs to, or "" if it is
 Reply with ONLY a JSON object mapping item key to calculation line id, e.g. {"12345":"i3","navn:xyz":""}.`,{modelTier:'default'});
       const endr={};let n=0;
       for(const it of items){const v=d?.[it.key];if(typeof v==='string'&&v&&av.KL.some(l=>l.id===v)){endr[it.key]=v;n++}else if(v===''){endr[it.key]='x';n++}}
-      if(n)await lagreKobling(endr);status(n?`AI matched ${n} item${n===1?'':'s'}. Check them in the list — you can change any of them.`:'AI found no matches.');
-    }catch{status('AI matching was not possible. Choose the lines yourself.')}
+      if(n)await lagreKobling(endr);status(n?`Matched ${n} item${n===1?'':'s'}. Check them in the list — you can change any of them.`:'No matches found.');
+    }catch{status('Matching was not possible. Choose the lines yourself.')}
     e.target.disabled=false;return;
   }
   if(e.target.id==='tilOk'){
@@ -2334,7 +2335,7 @@ Reply with ONLY one JSON object, no other text: {"timer":0,"linjer":[{"varenr":"
 $('kaFilKnapp').addEventListener('click',()=>$('kaFil').click());
 $('kaFil').addEventListener('change',async e=>{
   const fil=e.target.files?.[0];e.target.value='';if(!fil)return;
-  $('kaAi').textContent='Reading the calculation with AI …';
+  $('kaAi').textContent='Reading the calculation …';
   try{
     const sample=await claude.use('sample');if(!sample)throw {code:'not_granted'};
     const lim=await sample.limits().catch(()=>null);const maxB=lim?.images?.maxCount||0;
@@ -2639,7 +2640,7 @@ Reply with ONLY a JSON object: {"produkt":"product name as printed, e.g. Thermoc
     if(d?.batch&&kom&&!kom.value)kom.value=`Batch ${String(d.batch).slice(0,40)}`;
     const pr=finnProdukt(navnP);
     status(`${bNavn(nr)}: ${navnP}${d?.batch?' (batch '+d.batch+')':''}. ${pr&&(pr.dok||[]).length?'FDV found ('+(pr.dok||[]).map(x=>x.type).join(', ')+') and added to the FDV report.':'No FDV for this product in the library yet — the office will see that it is missing.'} Check it and press Save.`);
-  }catch(err){status(err?.code==='not_granted'||err?.code==='sampling_disabled'?'Reading photos with AI is not allowed here. Type the grout type in instead.':'Could not read the photo. Type the grout type in instead.');inp()?.focus()}
+  }catch(err){status(err?.code==='not_granted'||err?.code==='sampling_disabled'?'Could not read the photo. Type the grout type in instead.':'Could not read the photo. Type the grout type in instead.');inp()?.focus()}
 });
 ['input','change'].forEach(ev=>$('bListe').addEventListener(ev,e=>{
   const i=e.target.closest('[data-fwd]');if(!i)return;const k=i.dataset.fwd;

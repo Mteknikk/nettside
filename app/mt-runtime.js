@@ -587,40 +587,8 @@
     }
   };
 
-  /* ---------------- KI-lesing (faktura, ordrebekreftelse, kalkyle, sekk) ---------------- */
-  async function tilBase64(blob) {
-    let b = blob;
-    try {
-      const bm = await createImageBitmap(blob);
-      const sk = Math.min(1, 1600 / Math.max(bm.width, bm.height));
-      if (sk < 1 || !/^image\/(jpeg|png)$/.test(blob.type) || blob.size > 3.5e6) {
-        const c = document.createElement('canvas'); c.width = Math.round(bm.width * sk); c.height = Math.round(bm.height * sk);
-        const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(bm, 0, 0, c.width, c.height);
-        b = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.85));
-      }
-    } catch { }
-    const buf = new Uint8Array(await b.arrayBuffer()); let bin = '';
-    for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode.apply(null, buf.subarray(i, i + 0x8000));
-    return { type: b.type || 'image/jpeg', data: btoa(bin) };
-  }
-  const sample = {
-    async limits() { return { images: { maxCount: 4 } }; },
-    async json(prompt, opt = {}) {
-      const images = [];
-      for (const b of (opt.images || []).slice(0, 4)) images.push(await tilBase64(b));
-      const { data, error } = await sb.functions.invoke('ai-les', { body: { prompt, images } });
-      if (error) {
-        let d = null; try { d = await error.context?.json(); } catch { }
-        const code = d?.code || 'ai_error';
-        if (code === 'no_key') console.warn('KI-lesing: ANTHROPIC_API_KEY mangler i Supabase (Edge Functions → Secrets).');
-        throw { code: code === 'no_key' ? 'not_granted' : code, message: d?.error || error.message };
-      }
-      const t = String(data?.text || '');
-      const a = Math.min(...['{', '['].map(c => { const i = t.indexOf(c); return i < 0 ? Infinity : i; }));
-      const z = Math.max(t.lastIndexOf('}'), t.lastIndexOf(']'));
-      try { return JSON.parse(t.slice(a, z + 1)); } catch { throw { code: 'invalid_json' }; }
-    }
-  };
+  /* ---------------- Dokumentlesing: lokalt i nettleseren (mt-les.js), ingen betalt tjeneste ---------------- */
+  const sample = { limits: (...a) => window.mtLes ? window.mtLes.limits(...a) : Promise.resolve(null), json: (...a) => window.mtLes ? window.mtLes.json(...a) : Promise.reject({ code: 'not_granted' }) };
 
   /* ---------------- claude.use ---------------- */
   window.claude = {
