@@ -23,13 +23,13 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
-<script src="supabase.js?v=1797372302"></script>
-<link rel="stylesheet" href="mt-runtime.css?v=1797372302">
-<script src="mt-runtime.js?v=1797372302"></script>
-<script src="mt-les.js?v=1797372302"></script>
+<script src="supabase.js?v=1797372635"></script>
+<link rel="stylesheet" href="mt-runtime.css?v=1797372635">
+<script src="mt-runtime.js?v=1797372635"></script>
+<script src="mt-les.js?v=1797372635"></script>
 <link rel="stylesheet" href="leaflet/leaflet.css">
 <script src="leaflet/leaflet.js"></script>
-<script src="mt-kart.js?v=1797372302"></script>
+<script src="mt-kart.js?v=1797372635"></script>
 
 <style>
 header{padding:28px 0 8px}
@@ -660,6 +660,7 @@ td select{min-height:38px;padding:4px 8px}
   <label class="chk"><input type="radio" name="ciValg" value="ikketomt"> No, not emptied</label>
   <span class="full otv">Where is it going?</span>
   <label class="chk"><input type="radio" name="ciTil" value="lager" checked> To storage</label>
+  <label class="chk"><input type="radio" name="ciTil" value="samme"> Back to the same project</label>
   <label class="chk"><input type="radio" name="ciTil" value="prosjekt"> Straight to a new project</label>
   <label class="full" id="ciNyL" hidden>New project<input id="ciNy" list="prosjektliste" placeholder="E.g. x32xxxx" autocomplete="off"></label>
   <label class="full">Comment<input id="ciKom" autocomplete="off"></label>
@@ -2379,13 +2380,13 @@ function startKalk(){
 // ================= Containere =================
 const contLogg={},contLyttere=new Set();
 const CVALG={tomt:'Emptied',lager:'Driven to storage',ikketomt:'Not emptied'};
-const innTekst=i=>!i?'':(i.valg==='lager'&&!i.til?'Not emptied, to storage':`${i.valg==='tomt'?'Emptied':'Not emptied'}, ${i.til==='prosjekt'?'to project '+(i.nyttProsjekt||''):'to storage'}`);
+const innTekst=i=>!i?'':(i.valg==='lager'&&!i.til?'Not emptied, to storage':`${i.valg==='tomt'?'Emptied':'Not emptied'}, ${i.til==='prosjekt'?'to project '+(i.nyttProsjekt||''):i.til==='samme'?'back to the same project':'to storage'}`);
 document.addEventListener('change',e=>{if(e.target.name==='ciTil')$('ciNyL').hidden=e.target.value!=='prosjekt'});
 function opphold(){
   const ev=Object.entries(contLogg).flatMap(([u,o])=>Object.values(o).map(e=>({...e,uid:u}))).sort((a,b)=>(a.tid||0)-(b.tid||0));
   const O={};
   for(const e of ev){
-    if(e.h==='ut')O[e.id]={id:e.id,uid:e.uid,type:e.type,nr:e.nr||'',prosjekt:e.prosjekt,ut:e.dato,kom:e.kom||'',pos:e.pos||'',tid:e.tid,inn:null};
+    if(e.h==='ut')O[e.id]={id:e.id,uid:e.uid,type:e.type,nr:e.nr||'',prosjekt:e.prosjekt,ut:e.dato,kom:e.kom||'',pos:e.pos||'',retur:!!e.retur,tid:e.tid,inn:null};
     else if(e.h==='inn'&&O[e.ref]&&!O[e.ref].inn)O[e.ref].inn={dato:e.dato,valg:e.valg,til:e.til,nyttProsjekt:e.nyttProsjekt,kom:e.kom||'',uid:e.uid,id:e.id};
   }
   return Object.values(O);
@@ -2452,14 +2453,15 @@ $('cInnForm').addEventListener('submit',async e=>{
   try{
     await contEvent({h:'inn',ref:cAktiv.id,dato,valg,til,nyttProsjekt:til==='prosjekt'?ny:'',kom:$('ciKom').value.trim()});
     if(til==='prosjekt')await contEvent({h:'ut',dato,type:cAktiv.type,nr:cAktiv.nr||'',prosjekt:ny,kom:`Moved from ${cAktiv.prosjekt}`});
-    $('dlgCInn').hidden=true;status(`${cNavn(cAktiv)} picked up from ${cAktiv.prosjekt} after ${dogn(cAktiv.ut,dato)} days: ${valg==='tomt'?'emptied':'not emptied'}, ${til==='prosjekt'?'set out on '+ny:'to storage'}.`);cAktiv=null}
+    if(til==='samme')await contEvent({h:'ut',dato,type:cAktiv.type,nr:cAktiv.nr||'',prosjekt:cAktiv.prosjekt,pos:cAktiv.pos||'',retur:true,kom:valg==='tomt'?'Emptied and returned':'Returned'});
+    $('dlgCInn').hidden=true;status(`${cNavn(cAktiv)} picked up from ${cAktiv.prosjekt} after ${dogn(cAktiv.ut,dato)} days: ${valg==='tomt'?'emptied':'not emptied'}, ${til==='prosjekt'?'set out on '+ny:til==='samme'?'back on '+cAktiv.prosjekt:'to storage'}.`);cAktiv=null}
   catch(err){status('Could not save. ('+(err?.message||err)+')')}
 });
 function contHtml(x){
   const O=opphold().filter(o=>proKey(o.prosjekt)===x.key);
   const gammel=Object.entries(x.cont||{});
   if(!O.length&&!gammel.length)return '';
-  const sum={};for(const o of O){const s=sum[o.type]=sum[o.type]||{n:0,d:0,t:0};s.n++;s.d+=dogn(o.ut,o.inn?.dato);if(o.inn?.valg==='tomt')s.t++}
+  const sum={};for(const o of O){const s=sum[o.type]=sum[o.type]||{n:0,d:0,t:0};if(!o.retur)s.n++;s.d+=dogn(o.ut,o.inn?.dato)-(o.retur?1:0);if(o.inn?.valg==='tomt')s.t++}
   return `<div><h3>Containers</h3>${O.length?`<div class="scroll"><table class="stack"><thead><tr><th>Container</th><th>Out</th><th>Picked up</th><th>Days</th><th>Result</th></tr></thead><tbody>${O.sort((a,b)=>(a.ut||'').localeCompare(b.ut||'')).map(o=>`<tr><td>${esc(cNavn(o))}</td><td class="n">${esc(kort(o.ut))}</td><td class="n">${o.inn?esc(kort(o.inn.dato)):'<span class="bad">Still out</span>'}</td><td class="n">${dogn(o.ut,o.inn?.dato)}</td><td>${o.inn?esc(innTekst(o.inn)):''}</td></tr>`).join('')}</tbody></table></div>
   <p class="rl" style="margin-top:6px">${Object.entries(sum).map(([t,s])=>`${esc(t)}: ${s.n} × , ${s.d} days in total, emptied ${s.t} time${s.t===1?'':'s'}`).join(' · ')}</p>`:''}${gammel.length?`<p class="rl">Registered under hours earlier: ${gammel.map(([k,n])=>`${esc(k)} ${n} pc${n===1?'':'s'}`).join(', ')}</p>`:''}</div>`;
 }
