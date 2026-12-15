@@ -134,6 +134,7 @@
     if ($('#mtBytt')) $('#mtBytt').onclick = () => { try { localStorage.removeItem('mtFirma'); } catch { } location.href = APP_URL; };
     if ($('#mtFirmaBtn')) $('#mtFirmaBtn').onclick = firmaDialog;
     if ($('#mtGodkj')) { $('#mtGodkj').onclick = godkjennDialog; oppdaterGodkj(); setInterval(oppdaterGodkj, 60000); }
+    if ($('#mtGodkj') && new URLSearchParams(location.search).has('godkjenn')) setTimeout(godkjennDialog, 300);
     if (MT.session?.user?.user_metadata?.har_passord !== true && MT.session?.user?.app_metadata?.provider === 'email' && !MT.session.user.user_metadata?.passord_spurt) {
       // Første innlogging via lenke: be om å lage passord
       sb.auth.updateUser({ data: { passord_spurt: true } });
