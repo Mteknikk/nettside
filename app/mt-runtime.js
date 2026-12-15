@@ -96,7 +96,7 @@
     sb.functions.invoke('varsle-godkjenning').catch(() => { });
     const { data: sys } = await sb.rpc('is_system_admin');
     MT.systemeier = !!sys;
-    let { data: alleM } = await sb.from('members').select('company_id, role, name, legacy_uid, user_id, status, companies(*)').eq('user_id', session.user.id);
+    let { data: alleM } = await sb.from('members').select('company_id, role, name, legacy_uid, user_id, status, tabs, companies(*)').eq('user_id', session.user.id);
     alleM = alleM || [];
     let medlem = alleM.filter(m => m.status === 'approved');
     /* Systemeier får bare åpne firma der han selv er medlem. Andre firma administreres via «Companies» (brukere/roller), uten tilgang til timer og priser. */
@@ -118,6 +118,7 @@
     MT.firma = m.companies; MT.firmaId = m.company_id; MT.medlemmer = medlem;
     MT.nivaa = m.role === 'owner' ? 4 : m.role === 'admin' ? 3 : 1;
     MT.minUid = m.legacy_uid || session.user.id;
+    MT.faner = m.role === 'owner' ? null : (m.tabs || null);
     MT.epost = session.user.email;
     MT.session = session;
     skjulLogin();
@@ -156,7 +157,7 @@
     bar.innerHTML = `<span>${esc(MT.epost)}</span>
       ${MT.medlemmer.length > 1 ? '<button type="button" id="mtBytt">Switch company</button>' : ''}
       ${MT.systemeier ? '<button type="button" id="mtGodkj">Approvals</button>' : ''}
-      ${MT.nivaa >= 4 || MT.systemeier ? '<button type="button" id="mtFirmaBtn">' + (MT.systemeier ? 'Companies' : 'Company') + '</button>' : ''}
+      ${MT.nivaa >= 3 ? '<button type="button" id="mtTilgang">Access</button>' : ''}${MT.nivaa >= 4 || MT.systemeier ? '<button type="button" id="mtFirmaBtn">' + (MT.systemeier ? 'Companies' : 'Company') + '</button>' : ''}
       <button type="button" id="mtPass">Password</button>
       <button type="button" id="mtUt">Log out</button>`;
     document.body.prepend(bar);
@@ -164,6 +165,7 @@
     $('#mtPass').onclick = () => passordDialog(false);
     if ($('#mtBytt')) $('#mtBytt').onclick = () => { try { sessionStorage.removeItem('mtFirma'); localStorage.removeItem('mtFirma'); } catch { } location.href = APP_URL; };
     if ($('#mtFirmaBtn')) $('#mtFirmaBtn').onclick = firmaDialog;
+    if ($('#mtTilgang')) $('#mtTilgang').onclick = tilgangDialog;
     if ($('#mtGodkj')) { $('#mtGodkj').onclick = godkjennDialog; oppdaterGodkj(); setInterval(oppdaterGodkj, 60000); }
     if ($('#mtGodkj') && new URLSearchParams(location.search).has('godkjenn')) setTimeout(godkjennDialog, 300);
     if (MT.session?.user?.user_metadata?.must_change_password) { setTimeout(() => passordDialog(true, true), 300); }
@@ -279,7 +281,7 @@
         <label class="hel">Address<input name="adr"></label>
         <label>First administrator – name<input name="anavn" required></label>
         <label>First administrator – email<input name="aepost" type="email" required></label>
-        <p class="hel mt-hint">The administrator goes to mteknikk.com/app, taps "Get a login link by email" and then adds their own employees.</p>
+        <p class="hel mt-hint">After you create it, you choose what the company should have (hours, containers, wells, warehouse …). The administrator logs in at mteknikk.com/app with "Get a login code by email" and then adds their own employees.</p>
         <div class="hel mt-knapper"><button class="mt-primar" type="submit">Create company</button></div>
       </form>` : ''}
       <p class="mt-meld" id="mtFirmaMeld" role="status"></p>
@@ -304,11 +306,78 @@
       meld('Creating …');
       const { error } = await sb.rpc('create_company', { p_name: f.get('navn'), p_orgnr: f.get('orgnr') || null, p_address: f.get('adr') || null, p_admin_email: f.get('aepost'), p_admin_name: f.get('anavn') });
       if (error) return meld('Could not create: ' + error.message);
-      d.close(); firmaDialog();
+      d.close();
+      const { data: nye } = await sb.from('companies').select('*').eq('name', f.get('navn')).order('created_at', { ascending: false }).limit(1);
+      if (nye && nye[0]) redigerFirma(nye[0]); else firmaDialog();
     });
     d.querySelectorAll('[data-rediger]').forEach(b => b.addEventListener('click', () => {
       const c = (firmaer || []).find(x => x.id === b.dataset.rediger); d.close(); redigerFirma(c);
     }));
+  }
+
+  /* ---------- Hva hver bruker ser (faner) ---------- */
+  const FANER = [['tFor', 'Log hours'], ['tCont', 'Containers'], ['tBronn', 'Wells & reports'], ['tLager', 'Warehouse'], ['tPro', 'Projects', 1], ['tOver', 'Overview', 1], ['tAns', 'Employees', 1]];
+  const MODULER = FANER.filter(x => x[0] !== 'tAns');
+  const firmaHar = (c, id) => id === 'tAns' || !c?.modules || c.modules.includes(id);
+  function chipHtml(id, navn) { return `<span class="mt-chip" draggable="true" data-fane="${id}" tabindex="0" role="button" title="Drag, or click to move">${esc(navn)}</span>`; }
+  function soneHtml(ja, nei, jaTekst, neiTekst) {
+    return `<div class="mt-sone" data-sone="ja"><em>${jaTekst}</em>${ja.map(x => chipHtml(x[0], x[1])).join('')}</div>
+      <div class="mt-sone av" data-sone="nei"><em>${neiTekst}</em>${nei.map(x => chipHtml(x[0], x[1])).join('')}</div>`;
+  }
+  /* root inneholder én eller flere grupper (.mt-dnd), hver med to soner. onChange(gruppeEl) kalles ved flytting. */
+  function dnd(root, onChange) {
+    let dra = null;
+    const flytt = (c, sone) => { if (c.parentElement === sone) return; sone.appendChild(c); onChange && onChange(sone.closest('.mt-dnd')); };
+    root.querySelectorAll('[data-fane]').forEach(c => {
+      c.addEventListener('dragstart', e => { dra = c; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', c.dataset.fane); c.classList.add('dras'); });
+      c.addEventListener('dragend', () => { c.classList.remove('dras'); dra = null; });
+      const klikk = () => { const g = c.closest('.mt-dnd'); flytt(c, g.querySelector(c.parentElement.dataset.sone === 'ja' ? '[data-sone="nei"]' : '[data-sone="ja"]')); };
+      c.addEventListener('click', klikk);
+      c.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); klikk(); } });
+    });
+    root.querySelectorAll('.mt-sone').forEach(z => {
+      z.addEventListener('dragover', e => { if (dra && dra.closest('.mt-dnd') === z.closest('.mt-dnd')) { e.preventDefault(); z.classList.add('over'); } });
+      z.addEventListener('dragleave', () => z.classList.remove('over'));
+      z.addEventListener('drop', e => { e.preventDefault(); z.classList.remove('over'); if (dra && dra.closest('.mt-dnd') === z.closest('.mt-dnd')) flytt(dra, z); });
+    });
+  }
+  const valgte = g => [...g.querySelectorAll('[data-sone="ja"] [data-fane]')].map(c => c.dataset.fane);
+
+  window.mtFaner = function () {
+    const nav = document.getElementById('faner'); if (!nav) return;
+    const lov = id => firmaHar(MT.firma, id) && (!MT.faner || MT.faner.includes(id));
+    if (!MT.faner && !MT.firma?.modules) return;
+    let aktivSkjult = false;
+    nav.querySelectorAll('button[id]').forEach(b => {
+      if (!lov(b.id)) { if (b.getAttribute('aria-pressed') === 'true') aktivSkjult = true; b.hidden = true; }
+    });
+    if (aktivSkjult) { const f = [...nav.querySelectorAll('button[id]')].find(b => !b.hidden); if (f) f.click(); }
+    if (![...nav.querySelectorAll('button[id]')].some(b => !b.hidden)) nav.insertAdjacentHTML('afterend', '<p class="mt-hint" style="padding:20px">You have no tabs yet. Ask your administrator for access.</p>');
+  };
+
+  async function tilgangDialog() {
+    const { data: folk, error } = await sb.from('members').select('user_id,email,name,role,tabs,status').eq('company_id', MT.firmaId).eq('status', 'approved').order('name');
+    if (error) return alert('Could not load people: ' + error.message);
+    const liste = (folk || []).filter(f => f.role !== 'owner' && f.user_id && f.user_id !== MT.session.user.id);
+    const rad = f => {
+      const mulige = FANER.filter(x => firmaHar(MT.firma, x[0]) && (!x[2] || f.role === 'admin'));
+      const synlig = f.tabs ? mulige.filter(x => f.tabs.includes(x[0])) : mulige;
+      const skjult = mulige.filter(x => !synlig.includes(x));
+      return `<div class="mt-tilg mt-dnd" data-uid="${f.user_id}"><div class="mt-tilg-navn"><b>${esc(f.name || f.email)}</b><small>${esc(f.email || '')} · ${f.role === 'admin' ? 'Admin' : 'Employee'}</small></div>
+        ${soneHtml(synlig, skjult, 'Can see', 'Hidden')}</div>`;
+    };
+    const d = dialog(`<div class="mt-skjema mt-tilgang"><h2>What each person can see</h2>
+      <p class="mt-hint">${esc(MT.firma?.name || '')}: drag tabs between <b>Can see</b> and <b>Hidden</b> (or click a tab to move it). Saved straight away; applies the next time the person opens the app. Only the parts this company has are shown. Owners see everything the company has. People show up here after their first login.</p>
+      ${liste.length ? liste.map(rad).join('') : '<p class="mt-hint">No employees or admins yet.</p>'}
+      <p class="mt-meld" id="mtTilgMeld" role="status"></p>
+      <div class="mt-knapper"><button type="button" id="mtTilgLukk">Close</button></div></div>`);
+    const meld = t => { d.querySelector('#mtTilgMeld').textContent = t; };
+    d.querySelector('#mtTilgLukk').onclick = () => d.close();
+    dnd(d, async g => {
+      meld('Saving …');
+      const { error } = await sb.rpc('set_member_tabs', { p_company: MT.firmaId, p_user: g.dataset.uid, p_tabs: valgte(g) });
+      meld(error ? 'Could not save: ' + error.message : 'Saved.');
+    });
   }
 
   function lagPassord() {
@@ -367,12 +436,16 @@
       <label>Email<input name="email" type="email" value="${esc(c.email || '')}"></label>
       <label class="hel">Logo (shown in the app and on reports)<input type="file" name="logo" accept="image/*"></label>
       ${c.logo_url ? `<img src="${esc(c.logo_url)}" alt="" class="mt-logoforh hel">` : ''}
+      ${MT.systemeier ? `<div class="hel"><h3>What this company has</h3><p class="mt-hint">Drag the parts the company should use into <b>Included</b>. The company's admins then choose which of these each employee sees (the <b>Access</b> button).</p>
+        <div class="mt-dnd" id="mtMod">${soneHtml(MODULER.filter(x => firmaHar(c, x[0])), MODULER.filter(x => !firmaHar(c, x[0])), 'Included', 'Not included')}</div></div>` : ''}
       <p class="mt-meld hel" id="mtRedMeld" role="status"></p>
       <div class="mt-knapper hel"><button class="mt-primar" type="submit">Save</button><button type="button" id="mtRedLukk">Cancel</button></div></form>`);
     d.querySelector('#mtRedLukk').onclick = () => d.close();
+    if (d.querySelector('#mtMod')) dnd(d.querySelector('#mtMod'));
     d.querySelector('#mtRed').addEventListener('submit', async e => {
       e.preventDefault(); const f = new FormData(e.target); const meld = t => { d.querySelector('#mtRedMeld').textContent = t; };
       const upd = { name: f.get('name'), orgnr: f.get('orgnr') || null, address: f.get('address') || null, phone: f.get('phone') || null, email: f.get('email') || null };
+      if (d.querySelector('#mtMod')) { const v = valgte(d.querySelector('#mtMod')); upd.modules = v.length === MODULER.length ? null : v; }
       try {
         const fil = f.get('logo'); if (fil && fil.size) { meld('Uploading logo …'); upd.logo_url = await lastOppLogo(c.id, fil); }
         const { error } = await sb.from('companies').update(upd).eq('id', c.id);
