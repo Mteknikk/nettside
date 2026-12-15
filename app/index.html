@@ -23,12 +23,12 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
-<script src="supabase.js?v=1797341001"></script>
-<link rel="stylesheet" href="mt-runtime.css?v=1797341001">
-<script src="mt-runtime.js?v=1797341001"></script>
+<script src="supabase.js?v=1797341175"></script>
+<link rel="stylesheet" href="mt-runtime.css?v=1797341175">
+<script src="mt-runtime.js?v=1797341175"></script>
 <link rel="stylesheet" href="leaflet/leaflet.css">
 <script src="leaflet/leaflet.js"></script>
-<script src="mt-kart.js?v=1797341001"></script>
+<script src="mt-kart.js?v=1797341175"></script>
 
 <style>
 header{padding:28px 0 8px}
@@ -2013,6 +2013,25 @@ Reply with ONLY a JSON object mapping item key to calculation line id, e.g. {"12
   }
 });
 // Kalkyle-dialog
+function kollektorType(linjer){
+  const k=linjer.filter(l=>/kollektor|collector/i.test(l.navn||'')&&!/lodd|weight|guidance|styre|manifold|fordeler|chamber|kum|lid|hatt/i.test(l.navn||''));
+  if(!k.length)return '';
+  const l=k.slice().sort((a,b)=>(+b.antall||0)-(+a.antall||0))[0],t=l.navn||'';
+  const d=(t.match(/(?:ø|Ø|2\s*x\s*|dia\.?\s*)(40|45|50|55|63)(?!\d)/)||t.match(/\b(40|45|50|55|63)\s*mm/i)||[])[1];
+  const type=/rifl|riffl|rill/i.test(t)?'Riflet':/turbo/i.test(t)?'Turbo':'Standard';
+  return `${type}${d?' ø'+d:''} – ${t}`;
+}
+async function kalkTilBronner(p,dk,linjer){
+  const hatter=linjer.filter(l=>/energihatt|energi-hatt|brønnhatt|casing lid|well cap/i.test(l.navn||'')).reduce((s,l)=>s+(+l.antall||0),0);
+  const kol=kollektorType(linjer);
+  if(!hatter&&!kol)return '';
+  const gml=bronnPro[dk]||{};const d={...gml,key:p.key,prosjekt:p.navn,oppdatert:Date.now()};const ut=[];
+  if(hatter&&(!(+gml.antall>0)||gml.antallAuto)){d.antall=Math.round(hatter);d.antallAuto=true;ut.push(d.antall+' wells')}
+  if(kol&&(!gml.kollektor||gml.kollektorAuto)){d.kollektor=kol;d.kollektorAuto=true;ut.push('collector: '+kol.split(' – ')[0])}
+  if(!d.standard)d.standard=STD;
+  if(!ut.length)return '';
+  try{await db.doc(`bronnpro/${dk}`).set(d);return 'Well form set up ('+ut.join(', ')+').'}catch{return ''}
+}
 let kalkPro=null;
 function kaLinje(l){
   const tr=document.createElement('tr');tr.dataset.id=l.id||nyId();tr.dataset.gruppe=l.gruppe||'';tr.dataset.konto=l.konto||'';
@@ -2085,7 +2104,7 @@ $('kalkForm').addEventListener('submit',async e=>{
   try{
     await db.doc(`kalkyle/${dk}`).set({key:kalkPro.key,prosjekt:kalkPro.navn,timer:+$('kaTimer').value||0,linjer,kobling:gammel.kobling||{},oppdatert:Date.now()});
     await db.doc(`plan/${dk}`).set({key:kalkPro.key,prosjekt:kalkPro.navn,timer:+$('kaTimer').value||0,linjer:linjer.map(l=>({navn:l.navn,antall:l.antall,enhet:l.enhet,gruppe:l.gruppe})),oppdatert:Date.now()});
-    $('dlgKalk').hidden=true;status('Calculation saved. The crew can now see what is planned (without prices).');
+    const bi=await kalkTilBronner(kalkPro,dk,linjer);$('dlgKalk').hidden=true;status((bi?bi+' ':'')+'Calculation saved. The crew can now see what is planned (without prices).');
   }catch{status('Could not save the calculation.')}
 });
 // Plan for ansatte (uten priser)
@@ -2293,7 +2312,7 @@ function tegnBronner(force){
   $('bRegel').innerHTML=(adrTekst(p)?`<b>${esc(adrTekst(p))}</b>${kartKnapp(p)}<br>`:'')+esc(`Fill in Drilling and Collector drop for each well, then grouting. The plug must be set at least ${std} m below the bottom of the casing. Fields that are the same on every well (fluid, hose, casing material etc.) are filled in on the rest automatically.`);
   // felt som kopieres til de andre brønnene når de er tomme
   const FWD=['masse','foresMat','foresDia','hullDia','vaeske','slange','trykkBar','trykkMin'];
-  const STD_FWD={foresMat:'Steel',trykkBar:'4',trykkMin:'30',hullDia:''};
+  const STD_FWD={foresMat:'Steel',trykkBar:'4',trykkMin:'30',hullDia:'',slange:B.s.kollektor?B.s.kollektor.split(' – ')[0]:''};
   const sist={};for(const k of FWD){sist[k]=B.liste.filter(b=>b&&b[k]!==undefined&&b[k]!==null&&b[k]!=='').sort((a,b)=>(b.endret||0)-(a.endret||0))[0]?.[k];if(sist[k]===undefined)sist[k]=STD_FWD[k]||''}
   const felles=sist.masse||'';
   const kartUrl=adrTekst(p)?`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(adrTekst(p))}`:'https://www.google.com/maps';
@@ -2422,7 +2441,7 @@ document.addEventListener('click',async e=>{
   if(e.target.id==='bpLagre'){
     const x=prosjektData()[aktivPro];if(!x)return;const dk=docKey(x.key);
     const d={key:x.key,prosjekt:x.navn,antall:Math.max(0,Math.floor(+$('bpAnt').value||0)),kunde:$('bpKunde').value.trim(),adresse:$('bpAdr').value.trim(),standard:+$('bpStd').value||STD,sted:$('bpSted').value.trim(),kommune:$('bpKommune').value.trim(),gnr:$('bpGnr').value.trim(),bnr:$('bpBnr').value.trim(),eier:$('bpEier').value.trim(),oppdatert:Date.now()};
-    try{await db.doc(`bronnpro/${dk}`).set(d);status(`Saved: ${d.antall} wells on ${x.navn}. The crew can now document them under Wells.`)}catch{status('Could not save.')}
+    try{const g=bronnPro[dk]||{};if(+g.antall!==d.antall)d.antallAuto=false;await db.doc(`bronnpro/${dk}`).set({...g,...d});status(`Saved: ${d.antall} wells on ${x.navn}. The crew can now document them under Wells.`)}catch{status('Could not save.')}
   }
   if(e.target.id==='bpRapport'){const x=prosjektData()[aktivPro];if(x)fdvRapport(x)}
   if(e.target.id==='bpNgu'){const x=prosjektData()[aktivPro];if(x)nguSkjema(x)}
@@ -2448,7 +2467,7 @@ table.b{width:100%;border-collapse:collapse;font-size:9.5pt}table.b th,table.b t
 <h2>Utførelse</h2><p>Brønnene er tettet ved at det er satt plugg og støpt opp mot foringsrør. Krav: plugg satt minst ${m(std)} meter under foringsrørets underkant.</p>
 <h2>Brønnoversikt</h2><table class="b"><thead><tr><th>Brønn</th><th>Boret dybde (m)</th><th>Foringsrør (m)</th><th>Plugg satt (m)</th><th>Under foringsrør (m)</th><th>Støpt dato</th><th>Utført av</th><th>Merknad</th></tr></thead><tbody>${rader}</tbody></table>
 ${ufull?`<div class="merk">${ufull} av ${B.n} brønner er ikke bekreftet støpt på rapportdatoen.</div>`:''}
-<h2>Kollektor</h2><table class="b"><thead><tr><th>Brønn</th><th>Kollektorvæske</th><th>Slange</th><th>Kollektordybde (m)</th><th>Slangelengde (m)</th><th>Trykktest</th></tr></thead><tbody>${B.liste.map((b,i)=>`<tr><td>${bNavn(i+1)}</td><td>${esc(b?.vaeske||'')}</td><td>${esc(b?.slange||'')}</td><td>${m(b?.kolDybde)}</td><td>${m(b?.slangeLengde)}</td><td>${b?.trykktest?`OK – ${m(b.trykkBar||4)} bar, ${m(b.trykkMin||30)} min, visuell inspeksjon`:'Ikke registrert'}</td></tr>`).join('')}</tbody></table>
+<h2>Kollektor</h2><table class="b"><thead><tr><th>Brønn</th><th>Kollektorvæske</th><th>Slange</th><th>Kollektordybde (m)</th><th>Slangelengde (m)</th><th>Trykktest</th></tr></thead><tbody>${B.liste.map((b,i)=>`<tr><td>${bNavn(i+1)}</td><td>${esc(b?.vaeske||'')}</td><td>${esc(b?.slange||(s.kollektor||'').split(' – ')[0]||'')}</td><td>${m(b?.kolDybde)}</td><td>${m(b?.slangeLengde)}</td><td>${b?.trykktest?`OK – ${m(b.trykkBar||4)} bar, ${m(b.trykkMin||30)} min, visuell inspeksjon`:'Ikke registrert'}</td></tr>`).join('')}</tbody></table>
 ${(()=>{const typer=[...new Set(B.liste.map(b=>(b?.masse||'').trim()).filter(Boolean))];if(!typer.length)return '';return `<h2>Produktdokumentasjon</h2><table class="b"><thead><tr><th>Masse</th><th>Dokumentasjon</th></tr></thead><tbody>${typer.map(t=>{const pr=finnProdukt(t);const d=(pr?.dok||[]);return `<tr><td>${esc(t)}</td><td>${d.length?d.map(z=>esc(z.type+' ('+z.navn+')')).join('<br>')+'<br><i>Vedlagt</i>':'Ettersendes'}</td></tr>`}).join('')}</tbody></table>`})()}
 <div class="sign"><div>Dato og signatur, ${esc(MT.firma?.name||'')}</div><div>Mottatt av kunde</div></div>
 <script>window.onload=function(){window.print()}<\/script></body></html>`;
