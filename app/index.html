@@ -23,12 +23,12 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
-<script src="supabase.js?v=1797344277"></script>
-<link rel="stylesheet" href="mt-runtime.css?v=1797344277">
-<script src="mt-runtime.js?v=1797344277"></script>
+<script src="supabase.js?v=1797344444"></script>
+<link rel="stylesheet" href="mt-runtime.css?v=1797344444">
+<script src="mt-runtime.js?v=1797344444"></script>
 <link rel="stylesheet" href="leaflet/leaflet.css">
 <script src="leaflet/leaflet.js"></script>
-<script src="mt-kart.js?v=1797344277"></script>
+<script src="mt-kart.js?v=1797344444"></script>
 
 <style>
 header{padding:28px 0 8px}
@@ -2094,8 +2094,12 @@ body{font-family:Arial,sans-serif;color:#111;max-width:800px;margin:20px auto;pa
 <p class="k">Prisene er fra leverandørens prisliste${lev==='D'?(debeKilde==='Solbergelva'?' inkl. 10 % påslag for levering fra Solbergelva':' (levering fra Sverige, uten påslag)'):''}. Endelig pris etter ordrebekreftelse.</p>
 <div class="ikke"><h3>E-posttekst (kopier)</h3><pre id="t">${esc(tekst)}</pre><button onclick="navigator.clipboard.writeText(document.getElementById('t').innerText);this.textContent='Kopiert'">Kopier e-posttekst</button> <button onclick="window.print()">Skriv ut / lagre som PDF</button></div>
 </body></html>`;
-  try{const w=window.open(URL.createObjectURL(new Blob([html],{type:'text/html'})),'_blank');if(w){status('Bestillingsmalen er åpnet i en ny fane.');return}}catch{}
-  status('Kunne ikke åpne ny fane – sjekk at popup ikke er blokkert.');
+  let v=document.getElementById('dlgMal');if(!v){v=document.createElement('div');v.id='dlgMal';v.className='dlg';v.style.zIndex=30;document.body.appendChild(v)}
+  v.innerHTML=`<div style="width:min(900px,100%);height:min(92vh,1100px);background:#fff;border-radius:12px;display:grid;grid-template-rows:auto 1fr;overflow:hidden"><div class="knapper" style="padding:10px;background:var(--panel);margin:0"><button type="button" class="primar" id="malPrint">Skriv ut / lagre som PDF</button><button type="button" id="malKopi">Kopier e-posttekst</button><button type="button" id="malLukk">Lukk</button></div><iframe id="malF" style="width:100%;height:100%;border:0;background:#fff"></iframe></div>`;
+  v.hidden=false;const f=v.querySelector('#malF');f.srcdoc=html;
+  v.querySelector('#malLukk').onclick=()=>{v.hidden=true};
+  v.querySelector('#malPrint').onclick=()=>{try{f.contentWindow.focus();f.contentWindow.print()}catch{}};
+  v.querySelector('#malKopi').onclick=async e=>{try{await navigator.clipboard.writeText(tekst);e.target.textContent='Kopiert'}catch{e.target.textContent='Kunne ikke kopiere'}};
 }
 function kalkCtx(av){const kt=typeof kollektorType==='function'?kollektorType(av.KL||av.linjer):null;const d=kt&&kt.slange?+(kt.slange.match(/PEM (\d+)/)||[])[1]:null;
   const ring=(av.KL||av.linjer).find(l=>/ring bit|ringbit|foringsrør|casing|steel pipe/i.test(l.navn||''));const fo=ring&&/168/.test(ring.navn)?168:140;return {kd:d||40,foring:fo}}
