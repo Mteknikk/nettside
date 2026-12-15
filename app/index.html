@@ -23,12 +23,12 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
-<script src="supabase.js?v=1797371565"></script>
-<link rel="stylesheet" href="mt-runtime.css?v=1797371565">
-<script src="mt-runtime.js?v=1797371565"></script>
+<script src="supabase.js?v=1797371994"></script>
+<link rel="stylesheet" href="mt-runtime.css?v=1797371994">
+<script src="mt-runtime.js?v=1797371994"></script>
 <link rel="stylesheet" href="leaflet/leaflet.css">
 <script src="leaflet/leaflet.js"></script>
-<script src="mt-kart.js?v=1797371565"></script>
+<script src="mt-kart.js?v=1797371994"></script>
 
 <style>
 header{padding:28px 0 8px}
@@ -1707,7 +1707,7 @@ $('pFil').addEventListener('change',async e=>{
     $('fAi').textContent='Check the lines against the invoice before saving. You can correct any field.';
   }catch(err){
     const c=err?.code;
-    $('fAi').textContent=c==='not_granted'||c==='sampling_disabled'?'AI reading is not allowed here. Fill in the lines by hand.':c==='rate_limited'?'Too many AI requests right now. Try again later, or fill in by hand.':c==='invalid_json'?'The AI answer could not be read. Upload again, or fill in by hand.':'Could not read the invoice automatically. Fill in the lines by hand.';
+    $('fAi').textContent=c==='not_granted'||c==='sampling_disabled'?'AI reading is not set up yet (API key missing). Fill in the lines by hand.':c==='rate_limited'?'Too many AI requests right now. Try again later, or fill in by hand.':c==='invalid_json'?'The AI answer could not be read. Upload again, or fill in by hand.':'Could not read the invoice automatically. Fill in the lines by hand.';
     if(!$('fLin').children.length)leggLinje({});
   }
   $('fLagre').disabled=false;
@@ -1918,7 +1918,7 @@ $('obFil').addEventListener('change',async e=>{
     $('oAi').textContent='Check the lines against the paper and fill in the project number before saving.';
   }catch(err){
     const c=err?.code;
-    $('oAi').textContent=c==='not_granted'||c==='sampling_disabled'?'AI reading is not allowed here. Fill in the lines by hand.':c==='rate_limited'?'Too many AI requests right now. Fill in by hand or try later.':'Could not read the document automatically. Fill in the lines by hand.';
+    $('oAi').textContent=c==='not_granted'||c==='sampling_disabled'?'AI reading is not set up yet (API key missing). Fill in the lines by hand.':c==='rate_limited'?'Too many AI requests right now. Fill in by hand or try later.':'Could not read the document automatically. Fill in the lines by hand.';
     if(!$('oLin').children.length)obLinje({});
   }
   $('oLagre').disabled=false;
