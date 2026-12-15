@@ -23,12 +23,12 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
-<script src="supabase.js?v=1797371557"></script>
-<link rel="stylesheet" href="mt-runtime.css?v=1797371557">
-<script src="mt-runtime.js?v=1797371557"></script>
+<script src="supabase.js?v=1797371565"></script>
+<link rel="stylesheet" href="mt-runtime.css?v=1797371565">
+<script src="mt-runtime.js?v=1797371565"></script>
 <link rel="stylesheet" href="leaflet/leaflet.css">
 <script src="leaflet/leaflet.js"></script>
-<script src="mt-kart.js?v=1797371557"></script>
+<script src="mt-kart.js?v=1797371565"></script>
 
 <style>
 header{padding:28px 0 8px}
@@ -3367,7 +3367,7 @@ table{width:100%;border-collapse:collapse;font-size:8.6pt}table.kort td{white-sp
       if(!w.html2canvas)await new Promise((ok,feil)=>{const sc=doc.createElement('script');sc.src=new URL('lib/html2canvas.min.js',location.href).href;sc.onload=ok;sc.onerror=()=>feil(new Error('html2canvas'));doc.head.appendChild(sc)});
       try{await doc.fonts?.ready}catch{}
       await Promise.all([...doc.images].map(im=>im.complete?0:new Promise(ok=>{im.onload=im.onerror=ok})));
-      const ut=[];for(const el of doc.querySelectorAll(sel)){const c=await w.html2canvas(el,{scale:1.7,backgroundColor:'#ffffff',useCORS:true,logging:false});ut.push(c.toDataURL('image/jpeg',0.85))}
+      const ut=[];for(const el of doc.querySelectorAll(sel)){const c=await w.html2canvas(el,{scale:1.5,backgroundColor:'#ffffff',useCORS:true,logging:false});ut.push(c.toDataURL('image/jpeg',0.8))}
       return ut;
     };
     const tilBytes=u=>Uint8Array.from(atob(u.split(',')[1]),c=>c.charCodeAt(0));
