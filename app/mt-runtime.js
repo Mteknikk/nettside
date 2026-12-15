@@ -78,11 +78,7 @@
     let { data: alleM } = await sb.from('members').select('company_id, role, name, legacy_uid, user_id, status, companies(*)').eq('user_id', session.user.id);
     alleM = alleM || [];
     let medlem = alleM.filter(m => m.status === 'approved');
-    if (MT.systemeier) {
-      const { data: alle } = await sb.from('companies').select('*').order('name');
-      for (const c of alle || []) if (!medlem.find(m => m.company_id === c.id))
-        medlem.push({ company_id: c.id, role: 'owner', companies: c, system: true });
-    }
+    /* Systemeier får bare åpne firma der han selv er medlem. Andre firma administreres via «Companies» (brukere/roller), uten tilgang til timer og priser. */
     if (!medlem.length && alleM.some(m => m.status === 'pending')) {
       vis(`<h1>Waiting for approval</h1><p class="mtl-tekst">You are logged in as <b>${esc(session.user.email)}</b>. Your access to <b>${esc(alleM.filter(m => m.status === 'pending').map(m => m.companies?.name).filter(Boolean).join(', ') || 'the company')}</b> must be approved before you can use the app. Try again later.</p><button class="mtl-primar" id="mtlIgjen">Check again</button><button class="mtl-lenke" id="mtlUt">Log out</button>`);
       $('#mtlIgjen').onclick = () => location.reload();
@@ -99,7 +95,7 @@
     try { sessionStorage.setItem('mtFirma', m.company_id); localStorage.setItem('mtFirma', m.company_id); } catch { }
     try { const u = new URL(location.href); if (u.searchParams.get('firma') !== m.company_id) { u.searchParams.set('firma', m.company_id); history.replaceState(null, '', u); } } catch { }
     MT.firma = m.companies; MT.firmaId = m.company_id; MT.medlemmer = medlem;
-    MT.nivaa = m.role === 'owner' || m.system ? 4 : m.role === 'admin' ? 3 : 1;
+    MT.nivaa = m.role === 'owner' ? 4 : m.role === 'admin' ? 3 : 1;
     MT.minUid = m.legacy_uid || session.user.id;
     MT.epost = session.user.email;
     MT.session = session;
@@ -139,7 +135,7 @@
     bar.innerHTML = `<span>${esc(MT.epost)}</span>
       ${MT.medlemmer.length > 1 ? '<button type="button" id="mtBytt">Switch company</button>' : ''}
       ${MT.systemeier ? '<button type="button" id="mtGodkj">Approvals</button>' : ''}
-      ${MT.nivaa >= 4 ? '<button type="button" id="mtFirmaBtn">' + (MT.systemeier ? 'Companies' : 'Company') + '</button>' : ''}
+      ${MT.nivaa >= 4 || MT.systemeier ? '<button type="button" id="mtFirmaBtn">' + (MT.systemeier ? 'Companies' : 'Company') + '</button>' : ''}
       <button type="button" id="mtPass">Password</button>
       <button type="button" id="mtUt">Log out</button>`;
     document.body.prepend(bar);
@@ -236,7 +232,7 @@
   async function firmaDialog() {
     const { data: firmaer } = MT.systemeier ? await sb.from('companies').select('*').order('name') : { data: [MT.firma] };
     const kort = c => `<div class="mt-firma"><b>${esc(c.name)}</b><span>${esc([c.orgnr && 'Org.nr. ' + c.orgnr, c.address].filter(Boolean).join(' · '))}</span>
-      <button type="button" data-rediger="${c.id}">Edit</button>${MT.systemeier && c.id !== MT.firmaId ? `<a href="?firma=${c.id}" class="mt-aapne">Open</a>` : ''}</div>`;
+      <button type="button" data-rediger="${c.id}">Edit</button>${MT.systemeier && c.id !== MT.firmaId ? (MT.medlemmer.some(m => m.company_id === c.id) ? `<a href="?firma=${c.id}" class="mt-aapne">Open</a>` : `<small class="mt-ingen" title="You are not a member here, so hours and prices are hidden">No data access</small>`) : ''}</div>`;
     const { data: folk } = await sb.from('members').select('user_id,email,name,role').eq('company_id', MT.firmaId).order('name');
     const { data: inv } = await sb.from('invites').select('email,name,role').eq('company_id', MT.firmaId);
     const rolle = r => ({ owner: 'Owner', admin: 'Admin', employee: 'Employee' }[r] || r);
