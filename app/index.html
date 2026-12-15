@@ -23,12 +23,12 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
-<script src="supabase.js?v=1797338338"></script>
-<link rel="stylesheet" href="mt-runtime.css?v=1797338338">
-<script src="mt-runtime.js?v=1797338338"></script>
+<script src="supabase.js?v=1797339269"></script>
+<link rel="stylesheet" href="mt-runtime.css?v=1797339269">
+<script src="mt-runtime.js?v=1797339269"></script>
 <link rel="stylesheet" href="leaflet/leaflet.css">
 <script src="leaflet/leaflet.js"></script>
-<script src="mt-kart.js?v=1797338338"></script>
+<script src="mt-kart.js?v=1797339269"></script>
 
 <style>
 header{padding:28px 0 8px}
@@ -1756,9 +1756,9 @@ function tegnAnsatte(){
   const liste=Object.values(ansatte).sort((x,y)=>(x.navn||'').localeCompare(y.navn||'','nb'));
   const koblet=new Set();
   $('ansTab').innerHTML=liste.length?liste.map(a=>{const id=kobling(a);if(id)koblet.add(id);const b=id?brukere[id]:null;
-    return `<tr><td>${esc(a.navn)}</td><td>${esc(a.epost||'')}</td><td>${esc(a.tlf||'')}</td><td>${id?`<span class="st-ok">Signed in</span><br><small style="color:var(--soft)">last ${esc(nar(b.sist||0))}</small>`:`<span class="st-nei">Not signed in yet</span>`}</td><td><div class="knapper">${eier?`<button type="button" class="lite" data-inv="${esc(a.id)}">Invite text</button><button type="button" class="lite" data-ansred="${esc(a.id)}">Edit</button>${id?`<button type="button" class="lite" data-ordn="${esc(id)}">Schedule</button>`:''}<button type="button" class="lite fare" data-ansslett="${esc(a.id)}">Remove</button>`:''}</div></td></tr>`}).join(''):'<tr><td colspan="5" class="k">No employees added yet.</td></tr>';
+    return `<tr><td>${esc(a.navn)}</td><td>${esc(a.epost||'')}</td><td>${esc(a.tlf||'')}</td><td>${id?`<span class="st-ok">Signed in</span><br><small style="color:var(--soft)">last ${esc(nar(b.sist||0))}</small>`:`<span class="st-nei">Not signed in yet</span>`}</td><td><div class="knapper">${admin?`<button type="button" class="lite" data-inv="${esc(a.id)}">Invite text</button><button type="button" class="lite" data-ansred="${esc(a.id)}">Edit</button>${id&&eier?`<button type="button" class="lite" data-ordn="${esc(id)}">Schedule</button>`:''}<button type="button" class="lite fare" data-ansslett="${esc(a.id)}">Remove</button>`:''}</div></td></tr>`}).join(''):'<tr><td colspan="5" class="k">No employees added yet.</td></tr>';
   const ukjente=Object.keys(brukere).filter(id=>!koblet.has(id)&&id!==meg);
-  $('ansUkjent').innerHTML=ukjente.length?`<h3 style="font-size:18px;margin:8px 0">Signed in, but not in the list</h3><div class="scroll"><table class="stack"><thead><tr><th>Name</th><th>Email</th><th>Last seen</th><th></th></tr></thead><tbody>${ukjente.map(id=>`<tr><td>${esc(navnPa(id))}</td><td>${esc(brukere[id]?.epost||'')}</td><td>${esc(nar(brukere[id]?.sist||0))}</td><td>${eier?`<button type="button" class="lite" data-ansfra="${esc(id)}">Add to list</button>`:''}</td></tr>`).join('')}</tbody></table></div>`:'';
+  $('ansUkjent').innerHTML=ukjente.length?`<h3 style="font-size:18px;margin:8px 0">Signed in, but not in the list</h3><div class="scroll"><table class="stack"><thead><tr><th>Name</th><th>Email</th><th>Last seen</th><th></th></tr></thead><tbody>${ukjente.map(id=>`<tr><td>${esc(navnPa(id))}</td><td>${esc(brukere[id]?.epost||'')}</td><td>${esc(nar(brukere[id]?.sist||0))}</td><td>${admin?`<button type="button" class="lite" data-ansfra="${esc(id)}">Add to list</button>`:''}</td></tr>`).join('')}</tbody></table></div>`:'';
 }
 $('ansForm').addEventListener('submit',async e=>{
   e.preventDefault();
@@ -1768,8 +1768,8 @@ $('ansForm').addEventListener('submit',async e=>{
   if(ep&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(ep)){status('Check the email address.');$('nEpost').focus();return}
   const id=ansRed||nyId();
   try{await db.doc(`ansatte/${id}`).set({...(ansatte[id]||{}),id,navn:navnV,epost:ep,tlf,opprettet:ansatte[id]?.opprettet||Date.now(),endret:Date.now()});
-    status(ansRed?'Employee updated.':`${navnV} added. Now invite them through the Share menu.`);nullAns()}
-  catch(err){status('Could not save. Only the owner can add employees.')}
+    status(ansRed?'Employee updated.':`${navnV} added. Tap "Invite text" and send it to them.`);nullAns()}
+  catch(err){status('Could not save. Only admins can add employees.')}
 });
 function nullAns(){ansRed=null;$('nNavn').value='';$('nEpost').value='';$('nTlf').value='';$('nLagre').textContent='Add employee';$('nAvbryt').hidden=true}
 $('nAvbryt').addEventListener('click',nullAns);
@@ -1798,7 +1798,7 @@ document.addEventListener('click',async e=>{
   if(t.dataset.ansred){const a=ansatte[t.dataset.ansred];if(!a)return;ansRed=a.id;$('nNavn').value=a.navn||'';$('nEpost').value=a.epost||'';$('nTlf').value=a.tlf||'';$('nLagre').textContent='Save changes';$('nAvbryt').hidden=false;$('nNavn').focus();return}
   if(t.dataset.ansfra){const id=t.dataset.ansfra;nullAns();$('nNavn').value=navnPa(id)==='Unknown employee'?'':navnPa(id);$('nEpost').value=brukere[id]?.epost||'';$('nNavn').focus();return}
   if(t.dataset.ansslett){const a=ansatte[t.dataset.ansslett];if(!a)return;
-    bekreft(t,'Tap again to remove',async()=>{try{await db.doc(`ansatte/${a.id}`).delete();status(`${a.navn} removed from the list. Remember to remove their access in the Share menu too.`)}catch{status('Could not remove.')}})}
+    bekreft(t,'Tap again to remove',async()=>{try{await db.doc(`ansatte/${a.id}`).delete();status(`${a.navn} removed. They can no longer log in to this company.`)}catch{status('Could not remove.')}})}
 });
 $('invKopier').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('invTekst').value);status('Text copied. Paste it into an SMS or email.')}catch{$('invTekst').select();status('Select the text and copy it.')}});
 async function registrerBruker(){
@@ -2811,7 +2811,7 @@ async function hentNavn(){
   try{admin=!!(await user.canEdit())}catch{}
   try{eier=!!(await user.isOwner())}catch{}
   try{fyllForHvem()}catch{}
-  $('faner').hidden=false;$('tOver').hidden=!admin;$('tPro').hidden=!admin;$('tAns').hidden=!admin;setTimeout(()=>window.mtFaner&&mtFaner());$('ansForm').hidden=!eier;$('lAdmin').hidden=!eier;$('pLastOpp').hidden=!eier;$('pNy').hidden=!eier;
+  $('faner').hidden=false;$('tOver').hidden=!admin;$('tPro').hidden=!admin;$('tAns').hidden=!admin;setTimeout(()=>window.mtFaner&&mtFaner());$('ansForm').hidden=!admin;$('lAdmin').hidden=!eier;$('pLastOpp').hidden=!eier;$('pNy').hidden=!eier;
   startLager();lesHash();registrerBruker();startOrdre();startPlan();startCont();startBronner();startAdr();startSkjult();startRapporter();startProdukter();
   if(!admin){clearTimeout(tid);status('');return}
   startProsjekter();startAnsatte();startKalk();
