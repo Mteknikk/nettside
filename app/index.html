@@ -23,9 +23,12 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
-<script src="supabase.js?v=1797328044"></script>
-<link rel="stylesheet" href="mt-runtime.css?v=1797328044">
-<script src="mt-runtime.js?v=1797328044"></script>
+<script src="supabase.js?v=1797328527"></script>
+<link rel="stylesheet" href="mt-runtime.css?v=1797328527">
+<script src="mt-runtime.js?v=1797328527"></script>
+<link rel="stylesheet" href="leaflet/leaflet.css">
+<script src="leaflet/leaflet.js"></script>
+<script src="mt-kart.js?v=1797328527"></script>
 
 <style>
 header{padding:28px 0 8px}
@@ -342,6 +345,7 @@ td .knapper{gap:6px}
     <label>Container no. (optional)<input id="cNr" autocomplete="off" placeholder="E.g. K-03"></label>
     <label>Project<input id="cPro" list="prosjektliste" placeholder="E.g. x32xxxx" autocomplete="off"></label>
     <label class="full">Comment<input id="cKom" autocomplete="off" placeholder="Where it stands, access, etc."></label>
+    <label class="full">Position (optional)<span style="display:flex;gap:8px;flex-wrap:wrap"><input id="cPos" autocomplete="off" placeholder="Tap Pick on map" style="flex:1 1 200px"><button type="button" class="lite" id="cPosVelg">Pick on map</button></span></label>
     <div class="knapper"><button class="primar" type="submit" id="cLagre">Set out</button></div>
   </form>
   <div class="lseksjon"><div class="tabhode"><h2 id="cUteT">Out now</h2><label style="flex:0 1 260px">Find<input type="search" id="cSok" placeholder="Project, street, type or no." autocomplete="off"></label></div><div id="cUte"><p class="tom">No containers out.</p></div></div>
@@ -2084,7 +2088,7 @@ function opphold(){
   const ev=Object.entries(contLogg).flatMap(([u,o])=>Object.values(o).map(e=>({...e,uid:u}))).sort((a,b)=>(a.tid||0)-(b.tid||0));
   const O={};
   for(const e of ev){
-    if(e.h==='ut')O[e.id]={id:e.id,uid:e.uid,type:e.type,nr:e.nr||'',prosjekt:e.prosjekt,ut:e.dato,kom:e.kom||'',tid:e.tid,inn:null};
+    if(e.h==='ut')O[e.id]={id:e.id,uid:e.uid,type:e.type,nr:e.nr||'',prosjekt:e.prosjekt,ut:e.dato,kom:e.kom||'',pos:e.pos||'',tid:e.tid,inn:null};
     else if(e.h==='inn'&&O[e.ref]&&!O[e.ref].inn)O[e.ref].inn={dato:e.dato,valg:e.valg,til:e.til,nyttProsjekt:e.nyttProsjekt,kom:e.kom||'',uid:e.uid,id:e.id};
   }
   return Object.values(O);
@@ -2108,7 +2112,7 @@ function tegnCont(){
   const O=opphold(),q=$('cSok').value.trim().toLowerCase();
   const ute=O.filter(o=>!o.inn&&(!q||`${o.type} ${o.nr} ${o.prosjekt} ${adrTekst(o.prosjekt)}`.toLowerCase().includes(q))).sort((a,b)=>(forsinket(b)-forsinket(a))||(a.ut||'').localeCompare(b.ut||''));
   $('cUteT').textContent=`Out now (${ute.length})`;
-  $('cUte').innerHTML=ute.length?ute.map(o=>`<div class="ckort${forsinket(o)?' sen':''}"><span class="nv">${esc(cNavn(o))} · ${esc(o.prosjekt)}${forsinket(o)?`<span class="sent">Not picked up – ${dagerUte(o)} days</span>`:''}</span><small>${adrTekst(o.prosjekt)?esc(adrTekst(o.prosjekt))+kartKnapp(o.prosjekt)+' · ':''}Out since ${esc(kort(o.ut))} · <span class="dg">${dogn(o.ut)} day${dogn(o.ut)===1?'':'s'}</span> · set out by ${esc(navnPa(o.uid))}${o.kom?' · '+esc(o.kom):''}</small><span class="ak"><button type="button" class="primar" data-chent="${esc(o.id)}">Pick up</button>${o.uid===meg||eier?`<button type="button" class="lite" data-cangre="${esc(o.id)}">Undo</button>`:''}</span></div>`).join(''):'<p class="tom">No containers out.</p>';
+  $('cUte').innerHTML=ute.length?ute.map(o=>`<div class="ckort${forsinket(o)?' sen':''}"><span class="nv">${esc(cNavn(o))} · ${esc(o.prosjekt)}${forsinket(o)?`<span class="sent">Not picked up – ${dagerUte(o)} days</span>`:''}</span><small>${adrTekst(o.prosjekt)?esc(adrTekst(o.prosjekt))+kartKnapp(o.prosjekt)+' · ':''}Out since ${esc(kort(o.ut))} · <span class="dg">${dogn(o.ut)} day${dogn(o.ut)===1?'':'s'}</span> · set out by ${esc(navnPa(o.uid))}${o.kom?' · '+esc(o.kom):''}${o.pos&&kartLenkeKoord(o.pos)?` · <a class="lenke" href="${esc(kartLenkeKoord(o.pos))}" target="_blank" rel="noopener">Exact position</a>`:''}</small><span class="ak"><button type="button" class="primar" data-chent="${esc(o.id)}">Pick up</button>${o.uid===meg||eier?`<button type="button" class="lite" data-cangre="${esc(o.id)}">Undo</button>`:''}</span></div>`).join(''):'<p class="tom">No containers out.</p>';
   const hent=O.filter(o=>o.inn&&(!q||`${o.type} ${o.nr} ${o.prosjekt}`.toLowerCase().includes(q))).sort((a,b)=>(b.inn.dato||'').localeCompare(a.inn.dato||'')).slice(0,25);
   $('cHist').innerHTML=hent.length?hent.map(o=>`<tr><td>${esc(cNavn(o))}</td><td>${esc(o.prosjekt)}</td><td class="n">${esc(kort(o.ut))}</td><td class="n">${esc(kort(o.inn.dato))}</td><td class="n">${dogn(o.ut,o.inn.dato)}</td><td>${esc(innTekst(o.inn))}${o.inn.kom?' · '+esc(o.inn.kom):''}</td></tr>`).join(''):'<tr><td colspan="6" class="k">Nothing picked up yet.</td></tr>';
   hentNavnFor(O.map(o=>o.uid));
@@ -2121,15 +2125,16 @@ async function contEvent(e){
   return id;
 }
 $('cDato').value=iso(new Date());
+$('cPosVelg').addEventListener('click',async()=>{const p=$('cPro').value.trim();const k=await velgPaaKart({start:$('cPos').value,adresse:adrTekst(p),tittel:'Where is the container?'});if(k)$('cPos').value=k});
 $('cForm').addEventListener('submit',async e=>{
   e.preventDefault();if(!db||!meg){status('You must be signed in.');return}
-  const d={h:'ut',dato:$('cDato').value,type:$('cType').value,nr:$('cNr').value.trim(),prosjekt:$('cPro').value.trim(),kom:$('cKom').value.trim()};
+  const d={h:'ut',dato:$('cDato').value,type:$('cType').value,nr:$('cNr').value.trim(),prosjekt:$('cPro').value.trim(),kom:$('cKom').value.trim(),pos:$('cPos').value.trim()};
   if(!d.dato||!d.type||!d.prosjekt){status('Fill in date, container and project.');return}
   if(!sjekkNyttProsjekt(d.prosjekt,'cont'))return;
   const dobbel=d.nr&&opphold().find(o=>!o.inn&&o.nr&&o.nr.toLowerCase()===d.nr.toLowerCase()&&o.type===d.type);
   if(dobbel){status(`${cNavn(dobbel)} is already out on ${dobbel.prosjekt}. Pick it up there first.`);return}
   $('cLagre').disabled=true;
-  try{await contEvent(d);status(`${cNavn(d)} set out on ${d.prosjekt}.`);$('cNr').value='';$('cKom').value=''}catch(err){status('Could not save. ('+(err?.message||err)+')')}
+  try{await contEvent(d);status(`${cNavn(d)} set out on ${d.prosjekt}.`);$('cNr').value='';$('cKom').value='';$('cPos').value=''}catch(err){status('Could not save. ('+(err?.message||err)+')')}
   $('cLagre').disabled=false;
 });
 let cAktiv=null;
@@ -2222,6 +2227,7 @@ async function gpsFraBilde(fil){
   return null;
 }
 let kFotoNr=null;
+document.addEventListener('click',async e=>{const kv=e.target.closest('[data-kvelg]');if(!kv)return;e.preventDefault();const nr=+kv.dataset.kvelg;const kort_=document.querySelector(`.bkort[data-bnr="${nr}"]`);const i=kort_?.querySelector('[data-koord]');if(!i)return;const adr=(kort_.closest('section')||document).querySelector('a.knapplenke')?.href||'';let q='';try{q=new URL(adr).searchParams.get('query')||''}catch{}const k=await velgPaaKart({start:i.value,adresse:q,tittel:'Position of '+bNavn(nr)});if(k){i.value=k;i.classList.remove('feil');i.dataset.egen='1';status(`${bNavn(nr)}: position set (${k}). Press Save.`)}});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-kfoto]');if(!b)return;e.preventDefault();kFotoNr=+b.dataset.kfoto;$('kFotoFil').click()});
 $('kFotoFil').addEventListener('change',async e=>{
   const fil=e.target.files?.[0];e.target.value='';const nr=kFotoNr;kFotoNr=null;if(!fil||!nr)return;
@@ -2283,7 +2289,7 @@ function tegnBronner(force){
         ${tInp('hullDia','Borehole diameter (mm)','E.g. 110','fw')}
         ${nInp('kapasitet','Capacity (l/h)')}
         ${nInp('vannstand','Stable water level (m, optional)')}
-        <label class="kfelt">Coordinates<input data-bf="koord" data-koord value="${v('koord')}" placeholder="Paste from the map app" autocomplete="off" inputmode="text"><span class="bfoto"><a class="lite knapplenke" href="${esc(kartUrl)}" target="_blank" rel="noopener">Open map</a><button type="button" class="lite" data-kfoto="${nr}">Photo of well</button><button type="button" class="lite" data-kliml>Paste</button><button type="button" class="lite" data-khjelp>How?</button></span></label>
+        <label class="kfelt">Coordinates<input data-bf="koord" data-koord value="${v('koord')}" placeholder="Paste from the map app" autocomplete="off" inputmode="text"><span class="bfoto"><button type="button" class="lite" data-kvelg="${nr}">Pick on map</button><a class="lite knapplenke" href="${esc(kartUrl)}" target="_blank" rel="noopener">Open map</a><button type="button" class="lite" data-kfoto="${nr}">Photo of well</button><button type="button" class="lite" data-kliml>Paste</button><button type="button" class="lite" data-khjelp>How?</button></span></label>
         ${sjekk('vanntap','Water loss measured and OK')}
       </div>
       <div class="lblokk"><b>Drilling log – layers</b><small>Add a new layer each time the ground or rock changes (e.g. clay, grey rock, red rock, black rock).</small>
