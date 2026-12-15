@@ -23,12 +23,12 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
-<script src="supabase.js?v=1797346397"></script>
-<link rel="stylesheet" href="mt-runtime.css?v=1797346397">
-<script src="mt-runtime.js?v=1797346397"></script>
+<script src="supabase.js?v=1797350617"></script>
+<link rel="stylesheet" href="mt-runtime.css?v=1797350617">
+<script src="mt-runtime.js?v=1797350617"></script>
 <link rel="stylesheet" href="leaflet/leaflet.css">
 <script src="leaflet/leaflet.js"></script>
-<script src="mt-kart.js?v=1797346397"></script>
+<script src="mt-kart.js?v=1797350617"></script>
 
 <style>
 header{padding:28px 0 8px}
@@ -702,7 +702,7 @@ const dagNavn=s=>parse(s).toLocaleDateString('en-GB',{weekday:'long',day:'numeri
 const kort=s=>parse(s).toLocaleDateString('nb-NO',{day:'2-digit',month:'2-digit',year:'numeric'});
 const nar=t=>new Date(t).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const status=t=>{$('status').textContent=t||''};
+const status=t=>{$('status').textContent=t||'';if(t&&!/^Connecting/.test(t)){let el=document.getElementById('mtToast');if(!el){el=document.createElement('div');el.id='mtToast';el.setAttribute('role','alert');el.style.cssText='position:fixed;left:50%;bottom:18px;transform:translateX(-50%);max-width:min(560px,92vw);background:#F37A0A;color:#1a0f1f;font-weight:600;padding:12px 16px;border-radius:12px;box-shadow:0 6px 24px #0008;z-index:99;font-size:15px;text-align:center';el.onclick=()=>el.hidden=true;document.body.appendChild(el)}el.textContent=t;el.hidden=false;clearTimeout(el._t);el._t=setTimeout(()=>{el.hidden=true},7000)}};
 const typeNavn=t=>t==='kjoring'?'Driving':t==='avspasering'?'Time off (time bank)':t==='container'?'Container':'Work';
 const erCont=r=>r.type==='container';
 const erFri=r=>r.type==='avspasering';
@@ -886,7 +886,7 @@ $('skjema').addEventListener('submit',async e=>{
     const valg=$('otBank').checked?'timebank':$('otPaid').checked?'overtid':'';
     const ok=$('otForh').checked;
     if(ok&&!$('otAv').value.trim()){status('Write who approved the overtime.');$('otAv').focus();return}
-    if(!valg){status('Choose paid overtime or time bank.');$('otPaid').focus();return}
+    if(!valg){status('This day has overtime: choose "Paid overtime" or "Time bank" above the Save button.');$('otBoks').scrollIntoView({behavior:'smooth',block:'center'});$('otBoks').style.outline='3px solid #F37A0A';$('otPaid').focus();return}
     if(valg==='timebank'&&tbSaldo(hvem(),r.id)+otm>TB_MAKS*60){status(`The time bank cannot go over ${TB_MAKS} h.`);return}
     r.ot=ok?{min:otm,valg,godkjentAv:$('otAv').value.trim(),forhand:true}:{min:otm,valg,godkjent:false,forhand:false};
   }
@@ -901,8 +901,8 @@ let venter=null;
 $('bekForm').addEventListener('submit',async e=>{
   e.preventDefault();if(!venter)return;
   const grunn=$('bekGrunn').value.trim();
-  if(!grunn){$('bekGrunn').focus();return}
-  if(!$('bekOk').checked){$('bekOk').focus();return}
+  if(!grunn){status('Write a short reason before you save.');$('bekGrunn').focus();return}
+  if(!$('bekOk').checked){status('Tick the box to confirm, then save.');$('bekOk').focus();return}
   const r={...venter,bekreftet:{tid:Date.now(),grunn,brudd:nyeBrudd(rader(hvem()),venter).map(b=>b.tekst)}};
   $('dlgBek').hidden=true;venter=null;await lagreRad(r);
 });
