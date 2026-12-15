@@ -1250,9 +1250,9 @@ const HNAVN={ut:'Taken out',inn:'Returned',forbruk:'Used up',mottak:'Received',t
 function lastSkript(src){return new Promise((res,rej)=>{if(document.querySelector(`script[src="${src}"]`)){res();return}const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=rej;document.head.appendChild(s)})}
 async function hentArtikler(){
   try{
-    const r=await fetch('artikler.json');const a=await r.json();
+    const d=await (await claude.use('db')).doc('artbase/alle').get();const a=d.exists?(d.data().liste||[]):[];
     artBase={};for(const x of a)artBase[x[0]]={nr:x[0],navn:x[1],kat:x[2],lok:x[3],start:x[4],startUt:x[5],min:x[6],enhet:x[7],beskr:x[8],forbruk:!!x[9]};
-  }catch{artBase={};status('Could not load the article list.')}
+  }catch{artBase={}}
   artLastet=true;tegnLager();apneVentende();
 }
 function artikler(){
