@@ -389,10 +389,19 @@
     const { data, error } = await sb.from('docs').select('id,data').eq('company_id', MT.firmaId).eq('path', path).maybeSingle();
     if (error) throw error; return data;
   }
-  async function kjor(l) {
+  async function kjor(l, tving) {
     try {
-      if (l.type === 'coll') l.cb(lagSnap(await hentSamling(l.path)));
-      else l.cb(lagDocSnap(siste(l.path), await hentDok(l.path)));
+      if (l.type === 'coll') {
+        const rader = await hentSamling(l.path);
+        const n = JSON.stringify(rader.map(r => [r.id, r.data]).sort((x, y) => x[0] < y[0] ? -1 : 1));
+        if (!tving && l.sist === n) return; l.sist = n;
+        l.cb(lagSnap(rader));
+      } else {
+        const r = await hentDok(l.path);
+        const n = JSON.stringify(r ? r.data : null);
+        if (!tving && l.sist === n) return; l.sist = n;
+        l.cb(lagDocSnap(siste(l.path), r));
+      }
     } catch (e) { l.err && l.err(e); }
   }
   function startKanal() {
