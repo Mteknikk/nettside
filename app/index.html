@@ -23,12 +23,12 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
-<script src="supabase.js?v=1797342087"></script>
-<link rel="stylesheet" href="mt-runtime.css?v=1797342087">
-<script src="mt-runtime.js?v=1797342087"></script>
+<script src="supabase.js?v=1797343932"></script>
+<link rel="stylesheet" href="mt-runtime.css?v=1797343932">
+<script src="mt-runtime.js?v=1797343932"></script>
 <link rel="stylesheet" href="leaflet/leaflet.css">
 <script src="leaflet/leaflet.js"></script>
-<script src="mt-kart.js?v=1797342087"></script>
+<script src="mt-kart.js?v=1797343932"></script>
 
 <style>
 header{padding:28px 0 8px}
@@ -1257,6 +1257,7 @@ async function hentArtikler(){
     const d=await (await claude.use('db')).doc('artbase/alle').get();const a=d.exists?(d.data().liste||[]):[];
     artBase={};for(const x of a)artBase[x[0]]={nr:x[0],navn:x[1],kat:x[2],lok:x[3],start:x[4],startUt:x[5],min:x[6],enhet:x[7],beskr:x[8],forbruk:!!x[9]};
   }catch{artBase={}}
+  try{const pd=await (await claude.use('db')).doc('prisliste/alle').get();lastPris(pd.exists?pd.data():null)}catch{lastPris(null)}
   artLastet=true;tegnLager();apneVentende();
 }
 document.addEventListener('click',e=>{if(e.target.id==='lImport')document.getElementById('lImportFil').click()});
@@ -1948,28 +1949,163 @@ function lagerSjekk(av){
   for(const l of av.linjer){
     const id=(l.varenr&&nr[nk(l.varenr)])||nv[nk(l.navn)];const rest=Math.max(0,l.kalk-l.faktisk);
     if(rest<=1e-9){ut[l.id]={k:'',t:''};continue}
-    if(!id){ut[l.id]={k:'ikke',t:'Not a stock item – order '+visTall(Math.round(rest*1000)/1000)};rod++;continue}
+    if(!id){ut[l.id]={k:'ikke',mangler:rest,t:'Not a stock item – order '+visTall(Math.round(rest*1000)/1000)};rod++;continue}
     const paa=Math.max(0,LB.st[id]?.paa||0),enh=A[id]?.enhet||l.enhet||'';
     if(paa>=rest-1e-9){ut[l.id]={k:'gronn',t:'In stock ('+visTall(paa)+' '+enh+') – do not order'};gronn++}
-    else if(paa>0){ut[l.id]={k:'gul',t:visTall(paa)+' in stock – order '+visTall(Math.round((rest-paa)*1000)/1000)};gul++}
-    else{ut[l.id]={k:'rod',t:'Not in stock – order '+visTall(Math.round(rest*1000)/1000)};rod++}
+    else if(paa>0){ut[l.id]={k:'gul',mangler:rest-paa,t:visTall(paa)+' in stock – order '+visTall(Math.round((rest-paa)*1000)/1000)};gul++}
+    else{ut[l.id]={k:'rod',mangler:rest,t:'Not in stock – order '+visTall(Math.round(rest*1000)/1000)};rod++}
   }
-  return {ut,gronn,gul,rod};
+  return {ut,gronn,gul,rod,ctx:typeof kalkCtx==='function'?kalkCtx(av):{}};
 }
+// ================= Leverandørpriser og bestilling =================
+let PRIS=null,PRISV=[];
+const LEVNAVN={G:'Geotech',D:'Debe'};
+let debeKilde=(()=>{try{return localStorage.getItem('mtDebeKilde')||'Sverige'}catch{return 'Sverige'}})();
+const debePaslag=()=>debeKilde==='Solbergelva'?1.10:1;
+function prisNavn(v){
+  const d=v.d,d2=v.d2;
+  switch(v.kat){
+    case 'kol':return `${v.lev==='D'?'Pemtec kollektor':'Kollektor'} 2x${d}mm ${/riff/.test(v.var)?'riflet ':/oval/.test(v.var)?'oval ':''}${v.len}m SDR17${/-u$/.test(v.var)?' uten lodd':' inkl. lodd'}`;
+    case 'pre':return `Preisolert rør ${d}/${d2}`;
+    case 'ror':return `${v.lev==='D'?'PEM':'Trykkrør PE100'} ${d} ${String(v.var).toUpperCase()}`;
+    case 'hatt':return `Brønnlokk/energihatt ${d} for 2x${d2}`;
+    case 'vekt':return `Lodd ${d}kg`;
+    case 'muffe':return `${/ef/.test(v.var)?'El-muffe':'Muffe'} ${d}mm`;
+    case 'bend90':return `${/ef/.test(v.var)?'El-bend':'Bend'} 90° ${d}mm`;
+    case 'bend45':return `${/ef/.test(v.var)?'El-bend':'Bend'} 45° ${d}mm`;
+    case 'red':return `Reduksjon ${d}/${d2}`;
+    case 'tee':return `T-rør ${d}${d2?'/'+d2:''}`;
+    case 'endekappe':return `Endekappe ${d}mm`;
+    case 'krage':return `Krage ${d}mm`;
+    case 'kum':return `Samlekum ${d} uttak, ${v.var==='stad'?'STAD':v.var==='afriso'?'Afriso':v.var==='flowguard'?'Flowguard':v.var==='tacosetter'?'Tacosetter':v.var}${d2?' DN'+d2:''}`;
+    default:return v.kat;
+  }
+}
+function lastPris(data){
+  PRIS=data||null;PRISV=[];if(!PRIS)return;
+  const kol=PRIS.kol||{};
+  for(const[k,v0]of Object.entries(kol)){
+    let v=v0;while(typeof v==='string'&&v[0]==='=')v=kol[v.slice(1)];
+    const m=k.match(/^([GD])(\d+)(.*)$/);if(!m||!Array.isArray(v))continue;
+    for(let i=0;i<v.length;i+=2)PRISV.push({lev:m[1],kat:'kol',d:+m[2],var:m[3],len:v[i],pris:v[i+1],enhet:'stk',nr:''});
+  }
+  for(const r of PRIS.r||[]){const[lev,kat,d,d2,vr,p,nr,navn]=r;PRISV.push({lev,kat,d,d2,var:vr||'',pris:p,enhet:/^(pre|ror)$/.test(kat)?'m':'stk',nr:nr||'',navn})}
+  for(const v of PRISV)if(!v.navn)v.navn=prisNavn(v);
+}
+// Kjenner igjen hva en kalkylelinje er
+function vareTrekk(navn,ctx){
+  const t=String(navn||'').toLowerCase().replace(/&gt;/g,'>');const n=s=>+s;
+  let m;
+  if(/kollektor|collector/.test(t)&&!/væske|vaeske|fluid|lodd|weight 1|guidance|styre|manifold|fordeler|chamber|kum|lid|hatt/.test(t.replace(/included weight[^,]*/,''))){
+    const d=(t.match(/(?:2\s*x\s*|ø)(40|45|50|55|63)(?!\d)/)||[])[1];const len=(t.match(/(\d{2,3})\s*m(?![m\d])/)||[])[1];
+    return d?{kat:'kol',d:+d,len:len?+len:null,var:/rifl|riffl/.test(t)?'riff':/oval/.test(t)?'oval':'std',uten:/without|uten lodd/.test(t)}:null;
+  }
+  if(/manifold chamber|samlekum|fordelerkum/.test(t)){
+    const c=(t.match(/(\d+)\s*(?:collectors|uttak|kollektorer)/)||[])[1];const dn=(t.match(/(?:stad|flowguard|afriso|tacosetter)\s*dn\s*(\d+)/)||[])[1];
+    return c?{kat:'kum',d:+c,d2:dn?+dn:32,var:/flowguard/.test(t)?'flowguard':/tacosetter/.test(t)?'tacosetter':/afriso/.test(t)?'afriso':'stad'}:null;
+  }
+  if(/energihatt|energy ?cap|energytop|casing lid|brønnlokk/.test(t)){
+    const k=(t.match(/(139|140|168)/)||[])[1];const d=(t.match(/2\s*x\s*(\d+)/)||[])[1];
+    return {kat:'hatt',d:k?(+k===139?140:+k):(ctx.foring||140),d2:d?+d:(ctx.kd||40)};
+  }
+  if((m=t.match(/(?:weight|lodd)\s*(\d+)\s*kg/))||(m=t.match(/(\d+)\s*kg\s*(?:weight|lodd)/)))return {kat:'vekt',d:+m[1]};
+  if(/pressure pipe insulated|preisolert|pre-?isolert/.test(t)){const d=(t.match(/(\d{2,3})\s*(?:mm|x|\/)/)||[])[1];return d?{kat:'pre',d:+d}:null}
+  if(/pressure pipe uninsulated|trykkrør|pe100|pem\s*\d/.test(t)){const d=(t.match(/(\d{2,3})\s*(?:x|mm)/)||t.match(/pem\s*(\d{2,3})/)||[])[1];return d?{kat:'ror',d:+d,var:/sdr\s*11/.test(t)?'sdr11':'sdr17'}:null}
+  if((m=t.match(/(?:reducer|reduksjon|red\.)\s*(\d+)\s*[>\/-]\s*(\d+)/)))return {kat:'red',d:+m[1],d2:+m[2]};
+  if((m=t.match(/(?:tee|t-rør)\s*(\d+)(?:-(\d+)-(\d+))?/))){const a=+m[1],b=m[2]?+m[2]:a;return {kat:'tee',d:a,d2:b!==a?b:null}}
+  if((m=t.match(/(?:elbow|bend|vinkel)\s*(\d+)\s*mm\s*(45|90)/))||(m=t.match(/(?:elbow|bend|vinkel)\s*(?:45|90)°?\s*(\d+)/)))return {kat:/45\s*(degrees|°)|45$/.test(t)||m[2]==='45'?'bend45':'bend90',d:+m[1]};
+  if((m=t.match(/(?:coupler|muffe|sleeve)\s*(\d+)/)))return {kat:'muffe',d:+m[1]};
+  if((m=t.match(/(?:end cap|endekappe)\s*(\d+)/)))return {kat:'endekappe',d:+m[1]};
+  return null;
+}
+function prisFor(v){return v.lev==='D'?Math.round(v.pris*debePaslag()*100)/100:v.pris}
+// Finner beste vare per leverandør for et behov
+function forslag(l,rest,ctx){
+  if(!PRISV.length)return null;const f=vareTrekk(l.navn,ctx);if(!f)return null;
+  let kand=PRISV.filter(v=>v.kat===f.kat&&v.d===f.d);
+  if(f.kat==='kol'){
+    kand=kand.filter(v=>(f.var==='riff'?/riff/.test(v.var):f.var==='oval'?/oval/.test(v.var):/std/.test(v.var))&&(f.uten?/-u$/.test(v.var):!/-u$/.test(v.var)));
+    if(f.len){const over=kand.filter(v=>v.len>=f.len);const minL=Math.min(...over.map(v=>v.len));kand=over.filter(v=>v.len===minL)}
+  }
+  if(f.kat==='kum'){kand=kand.filter(v=>v.d2===f.d2||!v.d2);const lik=kand.filter(v=>v.var===f.var);if(lik.length)kand=lik}
+  if(f.kat==='pre'){const minY=Math.min(...kand.map(v=>v.d2));kand=kand.filter(v=>v.d2===minY)}
+  if(f.kat==='ror')kand=kand.filter(v=>v.var===f.var);
+  if(f.kat==='red'||f.kat==='tee'||f.kat==='hatt')kand=kand.filter(v=>(v.d2||null)===(f.d2||null));
+  if(!kand.length)return null;
+  // antall i leverandørens enhet
+  const erM=/^m(eter)?$/i.test(String(l.enhet||'').trim());
+  const best={};
+  for(const v of kand){const p=prisFor(v);if(!best[v.lev]||p<prisFor(best[v.lev]))best[v.lev]=v}
+  const per=Object.values(best).map(v=>{let q=rest;if(v.kat==='kol'&&erM&&v.len)q=Math.ceil(rest/v.len-1e-9);else if(v.enhet==='stk')q=Math.ceil(rest-1e-9);return {v,q,sum:Math.round(q*prisFor(v)*100)/100}}).sort((a,b)=>a.sum-b.sum);
+  return {f,per,best:per[0]};
+}
+const krs=n=>(Math.round(n)).toLocaleString('nb-NO')+' kr';
+function bestillDialog(x){
+  const av=avvik(x);const LS=lagerSjekk(av);if(!LS)return;
+  const ctx=kalkCtx(av);
+  const rad=[];
+  for(const l of av.linjer){const u=LS.ut[l.id];if(!u||!u.mangler)continue;const fs=forslag(l,u.mangler,ctx);rad.push({l,mangler:u.mangler,fs,lev:fs?.best?.v.lev||''})}
+  let d=document.getElementById('dlgBest');if(!d){d=document.createElement('div');d.id='dlgBest';d.className='dlg';document.body.appendChild(d)}
+  const tegn=()=>{
+    const grupper={G:[],D:[],'':[]};
+    rad.forEach((r,i)=>{const valgt=r.fs?.per.find(p=>p.v.lev===r.lev);grupper[valgt?r.lev:''].push({...r,i,valgt})});
+    const tab=(lev,list)=>{if(!list.length)return '';const sum=list.reduce((s,r)=>s+(r.valgt?r.valgt.q*prisFor(r.valgt.v):0),0);
+      return `<h3 style="margin:14px 0 6px">${lev?esc(LEVNAVN[lev]):'Uten pris – velg leverandør selv'}${lev==='D'?` <small style="font-weight:400">(${esc(debeKilde)}${debeKilde==='Solbergelva'?', +10 %':', uten påslag'})</small>`:''}</h3>
+      <div class="scroll"><table class="stack"><thead><tr><th>Kalkylelinje</th><th>Mangler</th><th>Leverandørvare</th><th>Antall</th><th>Pris</th><th>Sum</th><th>Leverandør</th></tr></thead><tbody>${list.map(r=>{const p=r.valgt;const alt=(r.fs?.per||[]).map(z=>`<option value="${z.v.lev}"${z.v.lev===r.lev?' selected':''}>${LEVNAVN[z.v.lev]} ${krs(z.sum)}</option>`).join('');
+        return `<tr><td>${esc(r.l.navn||'')}</td><td class="n">${visTall(Math.round(r.mangler*100)/100)} ${esc(r.l.enhet||'')}</td><td>${p?esc((p.v.nr?p.v.nr+' · ':'')+p.v.navn):'<span class="k">Ingen treff i prislistene</span>'}</td><td class="n"><input type="number" min="0" step="any" data-bq="${r.i}" value="${p?p.q:Math.ceil(r.mangler)}" style="width:80px"></td><td class="n">${p?krs(prisFor(p.v)):''}</td><td class="n">${p?krs(p.q*prisFor(p.v)):''}</td><td>${alt?`<select data-blev="${r.i}">${alt}<option value=""${r.lev?'':' selected'}>Ikke bestill</option></select>`:''}</td></tr>`}).join('')}</tbody>${lev?`<tfoot><tr><td colspan="5"><b>Sum ${esc(LEVNAVN[lev])} eks. mva</b></td><td class="n"><b>${krs(sum)}</b></td><td></td></tr></tfoot>`:''}</table></div>`};
+    d.innerHTML=`<div style="width:min(1100px,100%);background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px"><h2 style="margin-top:0">Bestilling · prosjekt ${esc(x.navn)}</h2>
+      <p class="k">Forslag ut fra det som mangler på lager. Billigste leverandør er valgt per linje – du kan bytte leverandør eller endre antall. Dette er en mal: ingenting sendes før du selv sender den.</p>
+      <label>Debe leverer fra <select id="bKilde"><option${debeKilde==='Sverige'?' selected':''}>Sverige</option><option${debeKilde==='Solbergelva'?' selected':''}>Solbergelva</option></select></label>
+      ${tab('G',grupper.G)}${tab('D',grupper.D)}${tab('',grupper[''])}
+      <div class="knapper" style="margin-top:14px"><button type="button" class="primar" data-bskriv="G"${grupper.G.length?'':' disabled'}>Bestillingsmal Geotech</button><button type="button" class="primar" data-bskriv="D"${grupper.D.length?'':' disabled'}>Bestillingsmal Debe</button><button type="button" id="bLukk">Lukk</button></div></div>`;
+    d.hidden=false;
+    d.querySelector('#bLukk').onclick=()=>{d.hidden=true};
+    d.querySelector('#bKilde').onchange=e=>{debeKilde=e.target.value;try{localStorage.setItem('mtDebeKilde',debeKilde)}catch{}rad.forEach(r=>{if(r.fs){r.fs.per.forEach(p=>p.sum=Math.round(p.q*prisFor(p.v)*100)/100)}});tegn()};
+    d.querySelectorAll('[data-blev]').forEach(s=>s.onchange=()=>{rad[+s.dataset.blev].lev=s.value;tegn()});
+    d.querySelectorAll('[data-bq]').forEach(i=>i.onchange=()=>{const r=rad[+i.dataset.bq];const p=r.fs?.per.find(z=>z.v.lev===r.lev);if(p){p.q=Math.max(0,+i.value||0);p.sum=p.q*prisFor(p.v)}tegn()});
+    d.querySelectorAll('[data-bskriv]').forEach(b=>b.onclick=()=>skrivBestilling(x,b.dataset.bskriv,grupper[b.dataset.bskriv]));
+  };
+  tegn();
+}
+function skrivBestilling(x,lev,list){
+  const linjer=list.filter(r=>r.valgt&&r.valgt.q>0);if(!linjer.length)return;
+  const a=adrFor(x.navn)||{};const firma=MT.firma||{};const dato=new Date().toLocaleDateString('nb-NO');
+  const sum=linjer.reduce((s,r)=>s+r.valgt.q*prisFor(r.valgt.v),0);
+  const tekst=`Hei,\n\nVi ønsker å bestille følgende til prosjekt ${x.navn}${a.adresse?' ('+[a.adresse,a.sted].filter(Boolean).join(', ')+')':''}:\n\n`+
+    linjer.map(r=>`- ${r.valgt.q} ${r.valgt.v.enhet} ${r.valgt.v.nr?r.valgt.v.nr+' – ':''}${r.valgt.v.navn}`).join('\n')+
+    `\n\nLeveringsadresse: ${[a.adresse,a.sted].filter(Boolean).join(', ')||'[fyll inn]'}\nØnsket levering: [dato]\nVår referanse: ${x.navn}\n${lev==='D'?'Levering fra: '+debeKilde+'\n':''}\nSend gjerne ordrebekreftelse med pris og leveringstid.\n\nMed vennlig hilsen\n${firma.name||''}${firma.phone?'\n'+firma.phone:''}${firma.email?'\n'+firma.email:''}`;
+  const html=`<!DOCTYPE html><html lang="no"><head><meta charset="utf-8"><title>Bestilling ${esc(LEVNAVN[lev])} – ${esc(x.navn)}</title><style>
+body{font-family:Arial,sans-serif;color:#111;max-width:800px;margin:20px auto;padding:0 16px;font-size:11pt}h1{font-size:20pt;margin:0}table{width:100%;border-collapse:collapse;margin-top:12px}th,td{border-bottom:1px solid #ccc;padding:6px 4px;text-align:left}td.n,th.n{text-align:right}.top{display:flex;justify-content:space-between;gap:20px;border-bottom:3px solid #111;padding-bottom:8px;margin-bottom:12px}.k{color:#555}pre{white-space:pre-wrap;background:#f4f4f4;padding:10px;border-radius:6px;font-family:inherit}@media print{.ikke{display:none}}</style></head><body>
+<div class="top"><div><h1>Bestilling</h1><div class="k">Til: <b>${esc(LEVNAVN[lev])}</b>${lev==='D'?' · levering fra '+esc(debeKilde):''}</div></div><div style="text-align:right">${firma.logo_url?`<img src="${esc(firma.logo_url)}" style="max-height:50px"><br>`:''}<b>${esc(firma.name||'')}</b><br><span class="k">${esc(firma.orgnr?'Org.nr. '+firma.orgnr:'')}</span></div></div>
+<p>Prosjekt: <b>${esc(x.navn)}</b><br>Leveringsadresse: ${esc([a.adresse,a.sted].filter(Boolean).join(', ')||'________________')}<br>Dato: ${esc(dato)}<br>Ønsket levering: ________________</p>
+<table><thead><tr><th>Art.nr</th><th>Vare</th><th class="n">Antall</th><th class="n">Pris</th><th class="n">Sum</th></tr></thead><tbody>${linjer.map(r=>`<tr><td>${esc(r.valgt.v.nr||'')}</td><td>${esc(r.valgt.v.navn)}<br><span class="k" style="font-size:9pt">Kalkyle: ${esc(r.l.navn||'')}</span></td><td class="n">${r.valgt.q} ${esc(r.valgt.v.enhet)}</td><td class="n">${krs(prisFor(r.valgt.v))}</td><td class="n">${krs(r.valgt.q*prisFor(r.valgt.v))}</td></tr>`).join('')}</tbody>
+<tfoot><tr><td colspan="4"><b>Sum eks. mva (etter prisliste)</b></td><td class="n"><b>${krs(sum)}</b></td></tr></tfoot></table>
+<p class="k">Prisene er fra leverandørens prisliste${lev==='D'?(debeKilde==='Solbergelva'?' inkl. 10 % påslag for levering fra Solbergelva':' (levering fra Sverige, uten påslag)'):''}. Endelig pris etter ordrebekreftelse.</p>
+<div class="ikke"><h3>E-posttekst (kopier)</h3><pre id="t">${esc(tekst)}</pre><button onclick="navigator.clipboard.writeText(document.getElementById('t').innerText);this.textContent='Kopiert'">Kopier e-posttekst</button> <button onclick="window.print()">Skriv ut / lagre som PDF</button></div>
+</body></html>`;
+  try{const w=window.open(URL.createObjectURL(new Blob([html],{type:'text/html'})),'_blank');if(w){status('Bestillingsmalen er åpnet i en ny fane.');return}}catch{}
+  status('Kunne ikke åpne ny fane – sjekk at popup ikke er blokkert.');
+}
+function kalkCtx(av){const kt=typeof kollektorType==='function'?kollektorType(av.KL||av.linjer):null;const d=kt&&kt.slange?+(kt.slange.match(/PEM (\d+)/)||[])[1]:null;
+  const ring=(av.KL||av.linjer).find(l=>/ring bit|ringbit|foringsrør|casing|steel pipe/i.test(l.navn||''));const fo=ring&&/168/.test(ring.navn)?168:140;return {kd:d||40,foring:fo}}
+function forslagHtml(l,mangler,ctx){const fs=forslag(l,mangler,ctx);if(!fs||!fs.best)return '';const b=fs.best,o=fs.per[1];
+  return `<br><small class="lgfor">→ ${esc(LEVNAVN[b.v.lev])} ${krs(b.sum)}${o?` <span class="k">(${esc(LEVNAVN[o.v.lev])} ${krs(o.sum)})</span>`:''}</small>`}
+document.addEventListener('click',e=>{if(e.target.id==='pBestill'){const x=prosjektData()[aktivPro];if(x)bestillDialog(x)}});
+
 function kalkHtml(x){
   const av=avvik(x);
   if(!av)return `<div><div class="tabhode"><h3 style="margin:0">Calculation vs actual</h3>${eier?'<button type="button" id="pKalk">Add calculation</button>':''}</div><p class="tom">No calculation added. Add one to see deviations and get a warning for material or hours that are not included.</p></div>`;
   const ST={mer:['bad','More than calculated'],mindre:['ok','Less than calculated'],lik:['ok','As calculated']};
   const t=av.timer;
   const timerRad=t?`<tr><td><b>Hours</b></td><td></td><td class="n">${visTall(t.kalk)} h</td><td class="n">${visTall(Math.round(t.faktisk*100)/100)} h</td><td class="n ${t.diff>0.01?'bad':''}">${t.diff>0?'+':''}${visTall(Math.round(t.diff*100)/100)}</td><td class="${t.diff>0.01?'bad':'ok'}">${t.diff>0.01?'More than calculated':t.diff<-0.01?'Less than calculated':'As calculated'}</td></tr>`:'';
-  const LS=lagerSjekk(av);const rader=av.linjer.map(l=>`<tr class="${LS?.ut[l.id]?.k?'lg-'+LS.ut[l.id].k:''}"><td>${esc(l.navn||'')}${l.kilder.length?`<div class="rl">${l.kilder.map(k=>esc(`${k.varenr?k.varenr+' ':''}${k.navn||''}`)).join(' · ')}</div>`:''}</td><td class="k">${esc(l.gruppe||'')}</td><td class="n">${visTall(l.kalk)} ${esc(l.enhet||'')}</td><td class="n">${visTall(Math.round(l.faktisk*1000)/1000)}</td><td class="n ${l.diff>1e-9?'bad':''}">${(l.diff>0?'+':'')+visTall(Math.round(l.diff*1000)/1000)}</td><td class="${ST[l.st][0]}">${l.faktisk===0?'<span class="ok">Not used yet</span>':ST[l.st][1]}</td><td class="lgt">${esc(LS?.ut[l.id]?.t||'')}</td></tr>`).join('');
+  const LS=lagerSjekk(av);const rader=av.linjer.map(l=>`<tr class="${LS?.ut[l.id]?.k?'lg-'+LS.ut[l.id].k:''}"><td>${esc(l.navn||'')}${l.kilder.length?`<div class="rl">${l.kilder.map(k=>esc(`${k.varenr?k.varenr+' ':''}${k.navn||''}`)).join(' · ')}</div>`:''}</td><td class="k">${esc(l.gruppe||'')}</td><td class="n">${visTall(l.kalk)} ${esc(l.enhet||'')}</td><td class="n">${visTall(Math.round(l.faktisk*1000)/1000)}</td><td class="n ${l.diff>1e-9?'bad':''}">${(l.diff>0?'+':'')+visTall(Math.round(l.diff*1000)/1000)}</td><td class="${ST[l.st][0]}">${l.faktisk===0?'<span class="ok">Not used yet</span>':ST[l.st][1]}</td><td class="lgt">${esc(LS?.ut[l.id]?.t||'')}${eier&&LS?.ut[l.id]?.mangler?forslagHtml(l,LS.ut[l.id].mangler,LS.ctx):''}</td></tr>`).join('');
   const valg=e=>eier?`<select data-kob="${esc(e.key)}" aria-label="Belongs to"><option value="">Choose …</option><option value="x"${e.mal==='x'?' selected':''}>Extra – invoice the customer</option><option value="i"${e.mal==='i'?' selected':''}>Ignore (covered elsewhere)</option><optgroup label="Part of calculation line">${av.KL.map(l=>`<option value="${esc(l.id)}">${esc((l.navn||'').slice(0,60))}</option>`).join('')}</optgroup></select>`:'';
   const ekstraRader=av.ekstra.map(e=>`<tr><td>${esc(`${e.varenr?e.varenr+' · ':''}${e.navn||''}`)}</td><td class="n">${visTall(Math.round(e.faktisk*1000)/1000)} ${esc(e.enhet||'')}</td><td class="${e.ignorert?'ok':'bad'}">${e.ignorert?'Ignored':e.mal==='x'?'Extra':'Not in calculation'}</td><td>${valg(e)}</td></tr>`).join('');
   const umatchet=av.ekstra.filter(e=>e.ikkeKoblet).length;
   const lamp=av.lampe.length?`<div class="lampe"><div class="lh"><span class="lys" aria-hidden="true"></span><b>Extra to invoice the customer</b></div><p>Not in the calculation, or above it. Tick them off when the extra has been invoiced.</p>${av.lampe.map(l=>`<label class="chk"><input type="checkbox" data-till="${esc(l.key)}" data-ant="${l.ekstra}" checked> ${esc(l.tekst)}: ${visTall(Math.round((l.ekstra-l.kvittert)*1000)/1000)} ${esc(l.enhet||'')} ${l.ikke?'(not in calculation)':'over calculation'}</label>`).join('')}${eier?`<div class="rk"><label>Customer invoice no. (optional)<input id="tilFak" autocomplete="off"></label><button type="button" class="primar" id="tilOk">Mark as invoiced</button></div>`:''}</div>`:'';
   const hist=(tillegg[docKey(x.key)]?.logg||[]).slice(-5).reverse().map(h=>`<span>${esc(nar(h.tid))} · extra invoiced${h.fakturanr?' on invoice '+esc(h.fakturanr):''}: ${esc(h.tekst||'')}</span>`).join('');
   return `<div><div class="tabhode"><h3 style="margin:0">Calculation vs actual</h3>${eier?'<button type="button" id="pKalk">Edit calculation</button>':''}</div>${lamp}
-  <div class="scroll" style="margin-top:10px"><table class="stack"><thead><tr><th>Calculation line</th><th>Group</th><th>Calculated</th><th>Actual</th><th>Deviation</th><th>Status</th><th>Warehouse</th></tr></thead><tbody>${timerRad}${rader}</tbody></table></div>${LS&&(LS.gronn+LS.gul+LS.rod)?`<p class="lgsum"><span class="lgp gronn">${LS.gronn} in stock</span><span class="lgp gul">${LS.gul} partly in stock</span><span class="lgp rod">${LS.rod} to order</span> Green lines are covered by the warehouse – take them from there instead of ordering.</p>`:''}
+  <div class="scroll" style="margin-top:10px"><table class="stack"><thead><tr><th>Calculation line</th><th>Group</th><th>Calculated</th><th>Actual</th><th>Deviation</th><th>Status</th><th>Warehouse</th></tr></thead><tbody>${timerRad}${rader}</tbody></table></div>${LS&&(LS.gronn+LS.gul+LS.rod)?`<p class="lgsum"><span class="lgp gronn">${LS.gronn} in stock</span><span class="lgp gul">${LS.gul} partly in stock</span><span class="lgp rod">${LS.rod} to order</span> Green lines are covered by the warehouse – take them from there instead of ordering. ${eier&&(LS.gul+LS.rod)?'<button type="button" class="primar" id="pBestill">Lag bestilling</button>':''}</p>`:''}
   ${av.ekstra.length?`<div class="tabhode" style="margin-top:16px"><h3 style="margin:0;font-size:17px">Used on the project, not matched to the calculation</h3>${eier&&umatchet?`<button type="button" id="kobAi">Suggest matches with AI</button>`:''}</div><div class="scroll"><table class="stack"><thead><tr><th>Item</th><th>Actual</th><th>Status</th><th>Belongs to</th></tr></thead><tbody>${ekstraRader}</tbody></table></div>`:''}
   ${hist?`<div class="hist" style="margin-top:8px">${hist}</div>`:''}<p class="rl" style="margin-top:6px">Actual = taken from our warehouse (net of returns) + invoiced (net of returns), or ordered where no invoice has come yet. Items are matched to calculation lines by item number or identical name; choose the line yourself for the rest.</p></div>`;
 }
