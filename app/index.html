@@ -23,12 +23,12 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
-<script src="supabase.js?v=1797344444"></script>
-<link rel="stylesheet" href="mt-runtime.css?v=1797344444">
-<script src="mt-runtime.js?v=1797344444"></script>
+<script src="supabase.js?v=1797344984"></script>
+<link rel="stylesheet" href="mt-runtime.css?v=1797344984">
+<script src="mt-runtime.js?v=1797344984"></script>
 <link rel="stylesheet" href="leaflet/leaflet.css">
 <script src="leaflet/leaflet.js"></script>
-<script src="mt-kart.js?v=1797344444"></script>
+<script src="mt-kart.js?v=1797344984"></script>
 
 <style>
 header{padding:28px 0 8px}
@@ -2056,15 +2056,15 @@ function bestillDialog(x){
     d.innerHTML=`<div style="width:min(1100px,100%);background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px"><h2 style="margin-top:0">Bestilling · prosjekt ${esc(x.navn)}</h2>
       <p class="k">Forslag ut fra det som mangler på lager. Billigste leverandør er valgt per linje – du kan bytte leverandør eller endre antall. Dette er en mal: ingenting sendes før du selv sender den.</p>
       <label>Debe leverer fra <select id="bKilde"><option${debeKilde==='Sverige'?' selected':''}>Sverige</option><option${debeKilde==='Solbergelva'?' selected':''}>Solbergelva</option></select></label>
-      ${(()=>{const tot=v=>rad.reduce((s,r)=>{const p=(r.fs?.per||[]).find(z=>z.v.lev===v);return s+(p?p.q*prisFor(p.v):0)},0);
+      ${(()=>{const tot=v=>rad.reduce((s,r)=>{const ps=r.fs?.per||[];if(!ps.length)return s;const p=ps.find(z=>z.v.lev===v)||ps.slice().sort((a,b)=>a.q*prisFor(a.v)-b.q*prisFor(b.v))[0];return s+p.q*prisFor(p.v)},0);
         const best=rad.reduce((s,r)=>{const ps=r.fs?.per||[];return s+(ps.length?Math.min(...ps.map(p=>p.q*prisFor(p.v))):0)},0);
         const valgt=rad.reduce((s,r)=>{const p=(r.fs?.per||[]).find(z=>z.v.lev===r.lev);return s+(p?p.q*prisFor(p.v):0)},0);
         const bare=v=>rad.filter(r=>(r.fs?.per||[]).length&&!(r.fs.per.some(z=>z.v.lev===v))).length;
         return `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin:12px 0">
         <div style="border:1px solid var(--line);border-radius:10px;padding:10px"><small class="k">Ditt valg nå</small><div style="font-size:22px;font-weight:700">${krs(valgt)}</div></div>
         <div style="border:1px solid #3ecf8e;border-radius:10px;padding:10px"><small class="k">Billigste per linje (Geotech + Debe)</small><div style="font-size:22px;font-weight:700">${krs(best)}</div>${valgt-best>1?`<small style="color:var(--rose)">Du betaler ${krs(valgt-best)} mer enn billigste</small>`:'<small style="color:#3ecf8e">Billigste kombinasjon er valgt</small>'}</div>
-        <div style="border:1px solid var(--line);border-radius:10px;padding:10px"><small class="k">Alt fra Debe</small><div style="font-size:20px;font-weight:700">${krs(tot('D'))}</div><small class="k">${bare('D')?bare('D')+' linjer finnes bare hos Geotech · ':''}${tot('D')-best>1?krs(tot('D')-best)+' dyrere enn billigste':''}</small></div>
-        <div style="border:1px solid var(--line);border-radius:10px;padding:10px"><small class="k">Alt fra Geotech</small><div style="font-size:20px;font-weight:700">${krs(tot('G'))}</div><small class="k">${bare('G')?bare('G')+' linjer finnes bare hos Debe · ':''}${tot('G')-best>1?krs(tot('G')-best)+' dyrere enn billigste':''}</small></div></div>
+        <div style="border:1px solid var(--line);border-radius:10px;padding:10px"><small class="k">Alt fra Debe</small><div style="font-size:20px;font-weight:700">${krs(tot('D'))}</div><small class="k">${bare('D')?'inkl. '+bare('D')+' linje'+(bare('D')>1?'r':'')+' fra Geotech (finnes ikke hos Debe) · ':''}${tot('D')-best>1?krs(tot('D')-best)+' dyrere enn billigste':''}</small></div>
+        <div style="border:1px solid var(--line);border-radius:10px;padding:10px"><small class="k">Alt fra Geotech</small><div style="font-size:20px;font-weight:700">${krs(tot('G'))}</div><small class="k">${bare('G')?'inkl. '+bare('G')+' linje'+(bare('G')>1?'r':'')+' fra Debe (finnes ikke hos Geotech) · ':''}${tot('G')-best>1?krs(tot('G')-best)+' dyrere enn billigste':''}</small></div></div>
         <div class="knapper" style="margin-bottom:6px"><button type="button" data-balle="best">Velg billigste per linje</button><button type="button" data-balle="G">Mest mulig fra Geotech</button><button type="button" data-balle="D">Mest mulig fra Debe</button></div>`})()}
       ${tab('G',grupper.G)}${tab('D',grupper.D)}${tab('',grupper[''])}
       <div class="knapper" style="margin-top:14px"><button type="button" class="primar" data-bskriv="G"${grupper.G.length?'':' disabled'}>Bestillingsmal Geotech</button><button type="button" class="primar" data-bskriv="D"${grupper.D.length?'':' disabled'}>Bestillingsmal Debe</button><button type="button" id="bLukk">Lukk</button></div></div>`;
