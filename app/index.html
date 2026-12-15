@@ -23,12 +23,12 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
-<script src="supabase.js?v=1797345817"></script>
-<link rel="stylesheet" href="mt-runtime.css?v=1797345817">
-<script src="mt-runtime.js?v=1797345817"></script>
+<script src="supabase.js?v=1797345884"></script>
+<link rel="stylesheet" href="mt-runtime.css?v=1797345884">
+<script src="mt-runtime.js?v=1797345884"></script>
 <link rel="stylesheet" href="leaflet/leaflet.css">
 <script src="leaflet/leaflet.js"></script>
-<script src="mt-kart.js?v=1797345817"></script>
+<script src="mt-kart.js?v=1797345884"></script>
 
 <style>
 header{padding:28px 0 8px}
@@ -2107,7 +2107,7 @@ function kalkCtx(av){const kt=typeof kollektorType==='function'?kollektorType(av
   const ring=(av.KL||av.linjer).find(l=>/ring bit|ringbit|foringsrør|casing|steel pipe/i.test(l.navn||''));const fo=ring&&/168/.test(ring.navn)?168:140;
   const br=(av.KL||av.linjer).filter(l=>/energihatt|energi-hatt|brønnhatt|casing lid|well cap|energy ?cap/i.test(l.navn||'')).reduce((s,l)=>s+(+l.antall||0),0);return {kd:d||40,foring:fo,bronner:Math.round(br)||0}}
 function forslagHtml(l,mangler,ctx){const fs=forslag(l,mangler,ctx);if(!fs||!fs.best)return '';const b=fs.best,o=fs.per[1];
-  return `<br><small class="lgfor">→ ${esc(LEVNAVN[b.v.lev])} ${krs(b.sum)}${o?` <span class="k">(${esc(LEVNAVN[o.v.lev])} ${krs(o.sum)})</span>`:''}</small>`}
+  return `<br><small class="lgfor">→ ${b.v.kat==='kol'?`${b.q} stk à ${b.v.len} m · `:''}${esc(LEVNAVN[b.v.lev])} ${krs(b.sum)}${o?` <span class="k">(${esc(LEVNAVN[o.v.lev])} ${krs(o.sum)})</span>`:''}</small>`}
 document.addEventListener('click',e=>{if(e.target.id==='pBestill'){const x=prosjektData()[aktivPro];if(x)bestillDialog(x)}});
 
 function kalkHtml(x){
