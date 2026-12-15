@@ -53,6 +53,7 @@ nav a.login:hover{background:var(--accent);color:var(--bg)}
 .cert{border:1px solid var(--line);background:var(--bg2);padding:24px;display:flex;flex-direction:column;gap:8px}
 .cert b{font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:44px;line-height:1;color:var(--accent)}
 .cert span{font-size:15px;font-weight:600;color:#fff}
+.cert b.lang{font-size:32px;line-height:1.1}
 .cert small{font-size:14px;line-height:1.45;color:var(--dim)}
 .alarm{background:var(--accent);color:var(--bg);border:0}
 .alarm .wrap{display:flex;flex-wrap:wrap;gap:32px;align-items:center;justify-content:space-between;padding-top:72px;padding-bottom:72px}
@@ -79,7 +80,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px 32px;justify-content:space-bet
 <a href="#utleie">Utleie av personell</a>
 <a href="#alarm">Ajax alarm</a>
 <a href="#kontakt">Kontakt</a>
-<a class="login" href="https://claude.ai/artifact/KyT67zpDhtFr8Fe24rLQQR"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Logg inn – timeregistrering</a>
+<a class="login" href="https://claude.ai/artifact/KyT67zpDhtFr8Fe24rLQQR"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Logg inn</a>
 </nav>
 </div>
 </header>
@@ -126,12 +127,12 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px 32px;justify-content:space-bet
 <h2 class="display">Utleie av personell</h2>
 <p class="lead">Vi leier ut verksfører og maskinførere med følgende kompetansebevis:</p>
 <div class="certs">
-<div class="cert"><b>AS1</b><span>Verksfører</span><small>Verksfører med AS1</small></div>
+<div class="cert"><b class="lang">Verksfører</b><span>AS1</span><small>Styresystemet til Ammann</small></div>
 <div class="cert"><b>M2</b><span>Maskinfører</span><small>Gravemaskin</small></div>
 <div class="cert"><b>M4</b><span>Maskinfører</span><small>Hjullaster</small></div>
 <div class="cert"><b>T1</b><span>Truckfører</span><small>Lavtløftende plukktruck / palletruck</small></div>
 <div class="cert"><b>T4</b><span>Truckfører</span><small>Motvektstruck</small></div>
-<div class="cert"><b>C1</b><span>Sjåfør</span><small>Førerkort klasse C1</small></div>
+<div class="cert"><b>C1</b><span>Truckfører</span><small>Manitou truck</small></div>
 </div>
 </div>
 </section>
