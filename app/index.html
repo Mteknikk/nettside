@@ -23,12 +23,12 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
-<script src="supabase.js?v=1797341527"></script>
-<link rel="stylesheet" href="mt-runtime.css?v=1797341527">
-<script src="mt-runtime.js?v=1797341527"></script>
+<script src="supabase.js?v=1797341654"></script>
+<link rel="stylesheet" href="mt-runtime.css?v=1797341654">
+<script src="mt-runtime.js?v=1797341654"></script>
 <link rel="stylesheet" href="leaflet/leaflet.css">
 <script src="leaflet/leaflet.js"></script>
-<script src="mt-kart.js?v=1797341527"></script>
+<script src="mt-kart.js?v=1797341654"></script>
 
 <style>
 header{padding:28px 0 8px}
@@ -2014,7 +2014,7 @@ Reply with ONLY a JSON object mapping item key to calculation line id, e.g. {"12
 });
 // Kalkyle-dialog
 function kollektorType(linjer){
-  const k=linjer.filter(l=>/kollektor|collector/i.test(l.navn||'')&&!/lodd|weight|guidance|styre|manifold|fordeler|chamber|kum|lid|hatt/i.test(l.navn||''));
+  const k=linjer.filter(l=>{const n=l.navn||'';return /kollektor|collector/i.test(n)&&!/lodd|guidance|styre|manifold|fordeler|chamber|kum|lid|hatt|væske|vaeske|fluid|glykol|glycol|etanol|ethanol/i.test(n)&&!(/weight/i.test(n)&&!/included weight|inkl/i.test(n))});
   if(!k.length)return null;
   const l=k.slice().sort((a,b)=>(+b.antall||0)-(+a.antall||0))[0],t=l.navn||'';
   const d=(t.match(/(?:ø|Ø|2\s*x\s*|dia\.?\s*)(40|45|50|55|63)(?!\d)/)||t.match(/\b(40|45|50|55|63)\s*mm/i)||[])[1];
@@ -2507,7 +2507,7 @@ async function nguSkjema(x){
     const del1=[`Brønnummer: ${nr.replace('EB','EB ')}`,b.vaeske?`Kollektorvæske: ${esc(b.vaeske)}`:'',slange?`Kollektorslangens material: ${esc(slange)}`:'',s.kollektor?`Kollektortype: ${esc(s.kollektor.split(' – ')[0])}`:'',+b.slangeLengde>0?`Kollektorslangenes lengde: ${m(b.slangeLengde)} m`:'',+b.kolDybde>0?`Kollektordybde: ${m(b.kolDybde)} m`:'',b.trykktest?`Trykktesting kollektorsystem: Trykktesting ${m(b.trykkBar||4)} bar, trykktesting tid ${m(b.trykkMin||30)} min, visuell inspeksjon (trykktest før installasjon)`:'',b.vanntap?'Vanntapsmåling utført og ok':''].filter(Boolean).join(', ');
     const del2=[spr?`Sprekker: ${spr}`:'',b.masse?`Gyst med: ${esc(b.masse)}${+b.plugg>0?`, plugg satt på ${m(b.plugg)} m`:''}`:'',b.kom?esc(b.kom):''].filter(Boolean).join('<br>');
     const [lat,lon]=String(b.koord||'').split(/[,;\s]+/).filter(Boolean);
-    const borer=esc(navnPa(b.boretAv||b.endretAv)||'');
+    const borer=esc(b.borer||navnPa(b.boretAv||b.endretAv)||'');
     return `<section class="ark"><div class="topp"><div class="tittel"><h1>Brønnskjema</h1><small>Iht Forskrift om oppgaveplikt ved brønnboring, Vannressursloven §46</small></div>
 <div class="typ">${X(true)} Brønn i fjell</div><div class="typ">${X()} Brønn i løsmasser</div><div class="typ">${X()} Sonderboring</div></div>
 <div class="ramme">
