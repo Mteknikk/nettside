@@ -23,14 +23,14 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
-<script src="supabase.js?v=1797418397"></script>
-<link rel="stylesheet" href="mt-runtime.css?v=1797418397">
-<script src="mt-sprak.js?v=1797418397"></script>
-<script src="mt-runtime.js?v=1797418397"></script>
-<script src="mt-les.js?v=1797418397"></script>
+<script src="supabase.js?v=1797418502"></script>
+<link rel="stylesheet" href="mt-runtime.css?v=1797418502">
+<script src="mt-sprak.js?v=1797418502"></script>
+<script src="mt-runtime.js?v=1797418502"></script>
+<script src="mt-les.js?v=1797418502"></script>
 <link rel="stylesheet" href="leaflet/leaflet.css">
 <script src="leaflet/leaflet.js"></script>
-<script src="mt-kart.js?v=1797418397"></script>
+<script src="mt-kart.js?v=1797418502"></script>
 
 <style>
 header{padding:28px 0 8px}
@@ -1136,7 +1136,6 @@ ${per.map(x=>`<div class="side"><h2>${esc(navnPa(x.u))} – ${esc(mnd)}</h2>
 <table><thead><tr><th>Dato</th><th>Type</th><th>Prosjekt</th><th>Fra–til</th><th class="n">Pause</th><th class="n">Timer</th><th class="n">Overtid</th><th>Kommentar</th></tr></thead><tbody>
 ${x.rs.map(r=>`<tr><td>${esc(kort(r.dato))}</td><td>${esc(typeNavn(r.type).replace(/<[^>]+>/g,''))}</td><td>${esc(r.prosjekt||'')}</td><td>${esc(r.start||'')}–${esc(r.slutt||'')}</td><td class="n">${r.pause?esc(r.pause)+' min':''}</td><td class="n">${erFri(r)?'−':''}${t(minutter(r))}</td><td class="n">${r.ot?`${t(r.ot.min)} ${r.ot.valg==='timebank'?'timebank':'betalt'}${otOk(r)?'':' (ikke godkjent)'}`:''}</td><td>${esc(r.kommentar||'')}</td></tr>`).join('')}
 <tr class="sum"><td colspan="5">Sum</td><td class="n">${t(x.arb+x.kj)}</td><td class="n">${t(x.ot+x.tb)}</td><td></td></tr></tbody></table></div>`).join('')}
-<script>(function(){var V="1797418397",vist=false;function sjekk(){if(vist)return;fetch("versjon.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(t&&t!==V){vist=true;var b=document.createElement("div");b.className="mt-banner";b.style.cssText="position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9999;background:#F37A0A;color:#141619;padding:10px 16px;border-radius:10px;font-weight:600;display:flex;gap:12px;align-items:center;box-shadow:0 4px 18px rgba(0,0,0,.4)";b.innerHTML="<span>"+(window.mtSprak==="no"?"Ny versjon av appen er klar.":"A new version of the app is ready.")+"</span>";var k=document.createElement("button");k.textContent=window.mtSprak==="no"?"Oppdater":"Update";k.style.cssText="background:#141619;color:#fff;border:0;border-radius:8px;padding:6px 12px;cursor:pointer";k.onclick=function(){location.reload()};b.appendChild(k);document.body.appendChild(b)}}).catch(function(){})}sjekk();setInterval(sjekk,180000);document.addEventListener("visibilitychange",function(){if(!document.hidden)sjekk()})})();</script>
 </body></html>`;
   const tekstfil=[['Ansatt','Ordning','Dager','Arbeid','Kjøring','Totalt','Overtid utbetaling','Til timebank','Tatt ut timebank','Timebank saldo','Km','Overtid ikke godkjent','Over ordning uten registrering'],...per.map(x=>[navnPa(x.u),x.ordning,x.dager.size,t(x.arb),t(x.kj),t(x.arb+x.kj),t(x.ot),t(x.tb),t(x.fri),t(x.saldo),fKm(x.km),t(x.ikke),t(x.ubeh)])].map(r=>r.join(';')).join('\n');
   let v=document.getElementById('dlgLonn');if(!v){v=document.createElement('div');v.id='dlgLonn';v.className='dlg';v.style.zIndex=30;document.body.appendChild(v)}
@@ -4001,5 +4000,6 @@ async function hentNavn(){
 })();
 }
 </script>
+<script>(function(){var V="1797418502",vist=false;function sjekk(){if(vist)return;fetch("versjon.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(t&&t!==V){vist=true;var b=document.createElement("div");b.className="mt-banner";b.style.cssText="position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9999;background:#F37A0A;color:#141619;padding:10px 16px;border-radius:10px;font-weight:600;display:flex;gap:12px;align-items:center;box-shadow:0 4px 18px rgba(0,0,0,.4)";b.innerHTML="<span>"+(window.mtSprak==="no"?"Ny versjon av appen er klar.":"A new version of the app is ready.")+"</span>";var k=document.createElement("button");k.textContent=window.mtSprak==="no"?"Oppdater":"Update";k.style.cssText="background:#141619;color:#fff;border:0;border-radius:8px;padding:6px 12px;cursor:pointer";k.onclick=function(){location.reload()};b.appendChild(k);document.body.appendChild(b)}}).catch(function(){})}sjekk();setInterval(sjekk,180000);document.addEventListener("visibilitychange",function(){if(!document.hidden)sjekk()})})();</script>
 </body>
 </html>
