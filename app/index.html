@@ -23,14 +23,14 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
-<script src="supabase.js?v=1797415527"></script>
-<link rel="stylesheet" href="mt-runtime.css?v=1797415527">
-<script src="mt-sprak.js?v=1797415527"></script>
-<script src="mt-runtime.js?v=1797415527"></script>
-<script src="mt-les.js?v=1797415527"></script>
+<script src="supabase.js?v=1797415783"></script>
+<link rel="stylesheet" href="mt-runtime.css?v=1797415783">
+<script src="mt-sprak.js?v=1797415783"></script>
+<script src="mt-runtime.js?v=1797415783"></script>
+<script src="mt-les.js?v=1797415783"></script>
 <link rel="stylesheet" href="leaflet/leaflet.css">
 <script src="leaflet/leaflet.js"></script>
-<script src="mt-kart.js?v=1797415527"></script>
+<script src="mt-kart.js?v=1797415783"></script>
 
 <style>
 header{padding:28px 0 8px}
@@ -43,7 +43,7 @@ nav button[aria-pressed=true]{background:var(--rose);color:#141619;border-color:
 </style>
 <header><div class="wrap">
   <div><h1></h1><p id="hei"></p></div>
-  <nav id="faner" hidden><button id="tFor" aria-pressed="true">Log hours</button><button id="tCont" aria-pressed="false">Containers</button><button id="tBronn" aria-pressed="false">Wells &amp; reports</button><button id="tLager" aria-pressed="false">Warehouse</button><button id="tPro" aria-pressed="false" hidden>Projects</button><button id="tOver" aria-pressed="false" hidden>Overview (admin)</button><button id="tAns" aria-pressed="false" hidden>Employees</button></nav>
+  <nav id="faner" hidden><button id="tFor" aria-pressed="true">Log hours</button><button id="tCont" aria-pressed="false">Containers</button><button id="tUe" aria-pressed="false">UE</button><button id="tBronn" aria-pressed="false">Wells &amp; reports</button><button id="tLager" aria-pressed="false">Warehouse</button><button id="tPro" aria-pressed="false" hidden>Projects</button><button id="tOver" aria-pressed="false" hidden>Overview (admin)</button><button id="tAns" aria-pressed="false" hidden>Employees</button></nav>
 </div><div class="wrap"><p id="status" role="status">Connecting …</p><button type="button" id="cVarsel" class="cvarsel" hidden></button><button type="button" id="rVarsel" class="cvarsel rv" hidden></button><button type="button" id="oVarsel" class="cvarsel rv" hidden></button><input type="file" id="rFil" accept="application/pdf,image/*" hidden><input type="file" id="bFotoFil" accept="image/*" capture="environment" hidden><input type="file" id="pDokFil" accept="application/pdf,image/*" hidden></div></header>
 
 <style>
@@ -339,6 +339,7 @@ td .knapper{gap:6px}
 .ckort .dg{font-family:"Inter Tight";font-weight:600;color:var(--rose)}
 .chist{font-size:14px}
 </style>
+<section id="vUe" hidden><div class="wrap"><div class="lseksjon"><div class="tabhode"><h2 id="ueT">Subcontractors (UE)</h2></div><p class="k">Places where containers are stored at a subcontractor. Tap a UE to see the containers there.</p><div id="ueListe2"></div></div></div></section>
 <section id="vCont" hidden><div class="wrap">
   <form class="cform" id="cForm" novalidate>
     <h2>Set out a container</h2>
@@ -1006,13 +1007,24 @@ $('reqForm').addEventListener('submit',async e=>{
 // Faner
 function fane(n){
   if(n===true)n='over';if(n===false)n='for';
-  const F={for:['vFor','tFor'],cont:['vCont','tCont'],bronn:['vBronn','tBronn'],lager:['vLager','tLager'],pro:['vPro','tPro'],over:['vOver','tOver'],ans:['vAns','tAns']};
+  const F={for:['vFor','tFor'],cont:['vCont','tCont'],ue:['vUe','tUe'],bronn:['vBronn','tBronn'],lager:['vLager','tLager'],pro:['vPro','tPro'],over:['vOver','tOver'],ans:['vAns','tAns']};
   for(const[k,[v,t]]of Object.entries(F)){$(v).hidden=k!==n;$(t).setAttribute('aria-pressed',k===n)}
-  if(n==='over')visOversikt();if(n==='lager')tegnLager();if(n==='pro')tegnProsjekter();if(n==='cont')tegnCont();if(n==='bronn')tegnBronner(true);if(n==='ans')tegnAnsatte();
+  if(n==='over')visOversikt();if(n==='lager')tegnLager();if(n==='pro')tegnProsjekter();if(n==='cont')tegnCont();if(n==='ue')tegnUe();if(n==='bronn')tegnBronner(true);if(n==='ans')tegnAnsatte();
 }
 $('tFor').addEventListener('click',()=>fane('for'));
 $('tLager').addEventListener('click',()=>fane('lager'));
 $('tCont').addEventListener('click',()=>fane('cont'));
+$('tUe').addEventListener('click',()=>fane('ue'));
+new MutationObserver(()=>{$('tUe').hidden=$('tCont').hidden}).observe($('tCont'),{attributes:true,attributeFilter:['hidden']});$('tUe').hidden=$('tCont').hidden;
+let ueApen=null;
+function tegnUe(){
+  if($('vUe').hidden)return;
+  const O=opphold();const navn=[...new Set(O.map(o=>o.ue).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'nb'));
+  $('ueT').textContent=`Subcontractors (UE) (${navn.length})`;
+  $('ueListe2').innerHTML=navn.length?navn.map(n=>{const her=O.filter(o=>o.ue===n&&!o.inn),tidl=O.filter(o=>o.ue===n&&o.inn);const pr={};her.forEach(o=>pr[o.type]=(pr[o.type]||0)+1);const apen=ueApen===n;
+    return `<div class="ckort" style="cursor:pointer" data-ueapne="${esc(n)}"><span class="nv">${esc(n)} <span class="stat">${her.length} container${her.length===1?'':'s'}</span></span><small>${her.length?Object.entries(pr).map(([t,k])=>`${k} × ${esc(t)}`).join(' · '):'No containers there now'}${tidl.length?` · ${tidl.length} picked up earlier`:''}</small><span class="ak"><button type="button" class="lite" data-ueapne="${esc(n)}">${apen?'Hide':'Show'}</button></span></div>`+(apen?`<div class="scroll" style="margin:0 0 14px"><table class="stack chist"><thead><tr><th>Container</th><th>In storage since</th><th>Picked up</th><th>Days</th><th>Result</th></tr></thead><tbody>${[...her,...tidl].sort((a,b)=>(!!a.inn-!!b.inn)||(b.ut||'').localeCompare(a.ut||'')).map(o=>`<tr><td>${esc(cNavn(o))}</td><td class="n">${esc(kort(o.ut))}</td><td class="n">${o.inn?esc(kort(o.inn.dato)):'<b>Still there</b>'}</td><td class="n">${dogn(o.ut,o.inn?.dato)}</td><td>${o.inn?esc(innTekst(o.inn)):`<button type="button" class="primar" data-chent="${esc(o.id)}">Pick up</button>`}</td></tr>`).join('')}</tbody></table></div>`:'')}).join(''):'<p class="tom">No subcontractors yet. Register one under Containers: «At a subcontractor (UE)» when setting out, or «Stays at a subcontractor (UE)» when picking up.</p>';
+}
+document.addEventListener('click',e=>{const u=e.target.closest('[data-ueapne]');if(u&&!e.target.closest('[data-chent]')){ueApen=ueApen===u.dataset.ueapne?null:u.dataset.ueapne;tegnUe()}});
 $('tBronn').addEventListener('click',()=>fane('bronn'));
 $('tOver').addEventListener('click',()=>fane('over'));
 $('tPro').addEventListener('click',()=>fane('pro'));
@@ -2413,7 +2425,7 @@ function oppdaterContVarsel(){
 }
 $('cVarsel').addEventListener('click',()=>{fane('cont');$('cSok').value='';tegnCont()});
 function tegnCont(){
-  oppdaterContVarsel();try{$('ueListe').innerHTML=ueNavn().map(n=>`<option value="${esc(n)}">`).join('')}catch{}
+  oppdaterContVarsel();try{tegnUe()}catch{}try{$('ueListe').innerHTML=ueNavn().map(n=>`<option value="${esc(n)}">`).join('')}catch{}
   if($('vCont').hidden)return;
   const O=opphold(),q=$('cSok').value.trim().toLowerCase();
   const hosUe=O.filter(o=>!o.inn&&o.ue&&(!q||`${o.type} ${o.nr} ${o.ue}`.toLowerCase().includes(q))).sort((a,b)=>(a.ue||'').localeCompare(b.ue||'')||(a.ut||'').localeCompare(b.ut||''));
