@@ -69,3 +69,5 @@ header h1 .mt-firmalogo{height:.9em;width:auto;vertical-align:-0.1em;margin-righ
 .mt-chip.dras{opacity:.4}
 
 .mt-stotte{background:#2b3a55!important;color:#fff}.mt-stotte a{color:#ffb547;font-weight:600;margin-left:12px}
+.mt-sprak{width:auto!important;flex:0 0 auto!important;min-width:0!important;padding:6px 10px!important;font-size:14px!important;height:auto!important;margin:0!important;border-radius:8px}
+.mt-bar .mt-sprak{order:99}
