@@ -84,3 +84,4 @@ header h1 .mt-firmalogo{height:.9em;width:auto;vertical-align:-0.1em;margin-righ
   .dlg{align-items:flex-start!important;padding-top:10px!important}
   .dlg>div{max-height:calc(100dvh - 130px)!important;padding-bottom:30px!important}
 }
+@media (max-width:700px){.dlg>form{max-height:calc(100dvh - 130px);overflow-y:auto;padding-bottom:30px}}
