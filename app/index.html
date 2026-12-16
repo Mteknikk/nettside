@@ -23,13 +23,14 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
-<script src="supabase.js?v=1797408775"></script>
-<link rel="stylesheet" href="mt-runtime.css?v=1797408775">
-<script src="mt-runtime.js?v=1797408775"></script>
-<script src="mt-les.js?v=1797408775"></script>
+<script src="supabase.js?v=1797409808"></script>
+<link rel="stylesheet" href="mt-runtime.css?v=1797409808">
+<script src="mt-sprak.js?v=1797409808"></script>
+<script src="mt-runtime.js?v=1797409808"></script>
+<script src="mt-les.js?v=1797409808"></script>
 <link rel="stylesheet" href="leaflet/leaflet.css">
 <script src="leaflet/leaflet.js"></script>
-<script src="mt-kart.js?v=1797408775"></script>
+<script src="mt-kart.js?v=1797409808"></script>
 
 <style>
 header{padding:28px 0 8px}
@@ -699,11 +700,11 @@ const mandag=d=>{const x=new Date(d);x.setDate(x.getDate()-((x.getDay()+6)%7));r
 const ukenr=d=>{const t=new Date(d.getFullYear(),d.getMonth(),d.getDate());t.setDate(t.getDate()+3-((t.getDay()+6)%7));const f=new Date(t.getFullYear(),0,4);return 1+Math.round(((t-f)/864e5-3+((f.getDay()+6)%7))/7)};
 const min=s=>{const[a,b]=(s||'').split(':').map(Number);return a*60+b};
 const minutter=r=>{if(!r.start||!r.slutt)return 0;let m=min(r.slutt)-min(r.start);if(m<=0)m+=1440;return Math.max(0,m-(+r.pause||0)-(r.reiseTrukket?0:(+r.reise||0)))};
-const ft=m=>(Math.round(m/60*100)/100).toLocaleString('en-GB',{maximumFractionDigits:2});
+const ft=m=>(Math.round(m/60*100)/100).toLocaleString(window.mtSprak==='no'?'nb-NO':'en-GB',{maximumFractionDigits:2});
 const ftNo=m=>(Math.round(m/60*100)/100).toLocaleString('nb-NO',{maximumFractionDigits:2,useGrouping:false});
-const dagNavn=s=>parse(s).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'});
+const dagNavn=s=>parse(s).toLocaleDateString(window.mtSprak==='no'?'nb-NO':'en-GB',{weekday:'long',day:'numeric',month:'long'});
 const kort=s=>parse(s).toLocaleDateString('nb-NO',{day:'2-digit',month:'2-digit',year:'numeric'});
-const nar=t=>new Date(t).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+const nar=t=>new Date(t).toLocaleString(window.mtSprak==='no'?'nb-NO':'en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const status=t=>{$('status').textContent=t||'';if(t&&!/^Connecting/.test(t)){let el=document.getElementById('mtToast');if(!el){el=document.createElement('div');el.id='mtToast';el.setAttribute('role','alert');el.style.cssText='position:fixed;left:50%;bottom:18px;transform:translateX(-50%);max-width:min(560px,92vw);background:#F37A0A;color:#1a0f1f;font-weight:600;padding:12px 16px;border-radius:12px;box-shadow:0 6px 24px #0008;z-index:99;font-size:15px;text-align:center';el.onclick=()=>el.hidden=true;document.body.appendChild(el)}el.textContent=t;el.hidden=false;clearTimeout(el._t);el._t=setTimeout(()=>{el.hidden=true},7000)}};
 const typeNavn=t=>t==='kjoring'?'Driving':t==='avspasering'?'Time off (time bank)':t==='container'?'Container':'Work';
@@ -711,7 +712,7 @@ const erCont=r=>r.type==='container';
 const erFri=r=>r.type==='avspasering';
 const TB_MAKS=100;
 const kmTall=r=>r.type==='kjoring'?(+r.km||0):0;
-const fKm=n=>(Math.round(n*10)/10).toLocaleString('en-GB');
+const fKm=n=>(Math.round(n*10)/10).toLocaleString(window.mtSprak==='no'?'nb-NO':'en-GB');
 const nyId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 
 const LAAS_DAGER=3, OPPLAST_TIMER=24;
@@ -1026,7 +1027,7 @@ function periodeType(){const a=$('fra').value,b=$('til').value;if(!a||!b)return 
   if(A.getDate()===1&&B.getDate()===new Date(B.getFullYear(),B.getMonth()+1,0).getDate()&&A.getMonth()===B.getMonth()&&A.getFullYear()===B.getFullYear())return 'mnd';
   return 'annen'}
 function visPeriodeNavn(){const t=periodeType(),a=$('fra').value,b=$('til').value;
-  $('perNavn').textContent=t==='uke'?`Week ${ukenr(parse(a))}, ${parse(b).getFullYear()}`:t==='mnd'?parse(a).toLocaleDateString('en-GB',{month:'long',year:'numeric'}):a&&b?`${kort(a)} – ${kort(b)}`:'All dates';
+  $('perNavn').textContent=t==='uke'?`Week ${ukenr(parse(a))}, ${parse(b).getFullYear()}`:t==='mnd'?parse(a).toLocaleDateString(window.mtSprak==='no'?'nb-NO':'en-GB',{month:'long',year:'numeric'}):a&&b?`${kort(a)} – ${kort(b)}`:'All dates';
   $('perForr').disabled=$('perNeste').disabled=!(a&&b)}
 function flyttPeriode(n){const t=periodeType(),A=parse($('fra').value),B=parse($('til').value);let a,b;
   if(t==='mnd'){a=new Date(A.getFullYear(),A.getMonth()+n,1);b=new Date(a.getFullYear(),a.getMonth()+1,0)}
@@ -1041,7 +1042,7 @@ let mndTekst='';
 function visMnd(){
   if(!admin||$('vOver').hidden)return;
   const M=mndStart(),fra=iso(M),til=iso(new Date(M.getFullYear(),M.getMonth()+1,0));
-  $('mndNavn').textContent=M.toLocaleDateString('en-GB',{month:'long',year:'numeric'});
+  $('mndNavn').textContent=M.toLocaleDateString(window.mtSprak==='no'?'nb-NO':'en-GB',{month:'long',year:'numeric'});
   const a=$('fAnsatt').value;
   const rs=uids().filter(u=>!a||u===a).flatMap(rader).filter(r=>r.dato>=fra&&r.dato<=til&&!erCont(r));
   const per={};const rad=u=>per[u]=per[u]||{arb:0,kj:0,km:0,ot:0,tb:0,fri:0,ikke:0,dager:new Set(),uke:{}};
@@ -1352,7 +1353,7 @@ function beholdning(){
   }
   return {A,st};
 }
-const visTall=n=>(Math.round(n*100)/100).toLocaleString('en-GB');
+const visTall=n=>(Math.round(n*100)/100).toLocaleString(window.mtSprak==='no'?'nb-NO':'en-GB');
 function mineUte(B){
   const ut=[];
   for(const[nr,s]of Object.entries(B.st))for(const[k,q]of Object.entries(s.hvem)){const[u,p]=k.split('|');if(u===meg&&q>0)ut.push({nr,prosjekt:p,q,key:k})}
@@ -1586,7 +1587,7 @@ function startLager(){
 // ================= Prosjekter =================
 const fakturaer={},returer={};
 const proKey=p=>String(p||'').toLowerCase().replace(/\s+/g,'').trim();
-const kr=(n,v)=>(Math.round((+n||0)*100)/100).toLocaleString('en-GB',{minimumFractionDigits:2,maximumFractionDigits:2})+(v?' '+v:'');
+const kr=(n,v)=>(Math.round((+n||0)*100)/100).toLocaleString(window.mtSprak==='no'?'nb-NO':'en-GB',{minimumFractionDigits:2,maximumFractionDigits:2})+(v?' '+v:'');
 let aktivPro=null;
 function prosjektData(){
   const P={};

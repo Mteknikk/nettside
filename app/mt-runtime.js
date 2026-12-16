@@ -19,7 +19,7 @@
   function vis(html) {
     let el = $('#mtLogin');
     if (!el) { el = document.createElement('div'); el.id = 'mtLogin'; document.body.appendChild(el); }
-    el.innerHTML = `<div class="mtl-boks"><img src="logo-skjold.png" alt="" class="mtl-logo"><div class="mtl-tittel">M Teknikk</div>${html}</div>`;
+    el.innerHTML = `<div class="mtl-boks"><img src="logo-skjold.png" alt="" class="mtl-logo"><div class="mtl-tittel">M Teknikk</div>${html}<div style="margin-top:14px;text-align:center">${window.mtSprakVelger ? window.mtSprakVelger() : ''}</div></div>`;
     el.hidden = false;
     return el;
   }
@@ -159,7 +159,7 @@
       ${MT.systemeier ? '<button type="button" id="mtGodkj">Approvals</button>' : ''}
       ${MT.nivaa >= 3 ? '<button type="button" id="mtTilgang">Access</button>' : ''}${MT.nivaa >= 4 || MT.systemeier ? '<button type="button" id="mtFirmaBtn">' + (MT.systemeier ? 'Companies' : 'Company') + '</button>' : ''}
       <button type="button" id="mtPass">Password</button>
-      <button type="button" id="mtUt">Log out</button>`;
+      <button type="button" id="mtUt">Log out</button>${window.mtSprakVelger ? window.mtSprakVelger() : ''}`;
     document.body.prepend(bar);
     $('#mtUt').onclick = () => sb.auth.signOut({ scope: 'local' });
     $('#mtPass').onclick = () => passordDialog(false);
