@@ -112,9 +112,15 @@
       $('#mtlUt').onclick = () => sb.auth.signOut({ scope: 'local' });
       return;
     }
-    const m = await velgFirma(medlem);
-    try { sessionStorage.setItem('mtFirma', m.company_id); localStorage.setItem('mtFirma', m.company_id); } catch { }
-    try { const u = new URL(location.href); if (u.searchParams.get('firma') !== m.company_id) { u.searchParams.set('firma', m.company_id); history.replaceState(null, '', u); } } catch { }
+    const stotteId = MT.systemeier && new URLSearchParams(location.search).get('stotte') === '1' ? new URLSearchParams(location.search).get('firma') : null;
+    let m;
+    if (stotteId && !medlem.some(x => x.company_id === stotteId)) {
+      const { data: fr } = await sb.from('companies').select('*').eq('id', stotteId).maybeSingle();
+      if (fr) { m = { company_id: fr.id, role: 'admin', companies: fr, legacy_uid: session.user.id, tabs: null }; MT.stotte = true; }
+    }
+    if (!m) m = await velgFirma(medlem);
+    if (!MT.stotte) try { sessionStorage.setItem('mtFirma', m.company_id); localStorage.setItem('mtFirma', m.company_id); } catch { }
+    if (!MT.stotte) try { const u = new URL(location.href); if (u.searchParams.get('firma') !== m.company_id) { u.searchParams.set('firma', m.company_id); history.replaceState(null, '', u); } } catch { }
     MT.firma = m.companies; MT.firmaId = m.company_id; MT.medlemmer = medlem;
     MT.nivaa = m.role === 'owner' ? 4 : m.role === 'admin' ? 3 : 1;
     MT.minUid = m.legacy_uid || session.user.id;
@@ -123,6 +129,7 @@
     MT.session = session;
     skjulLogin();
     tegnTopp();
+    if (MT.stotte) { const b = document.createElement('div'); b.className = 'mt-banner mt-stotte'; b.innerHTML = `<span><b>Support mode</b> – ${esc(MT.firma?.name || '')}. Read only. Hours and prices are hidden.</span><a href="${APP_URL}">Back to my company</a>`; document.body.prepend(b); document.documentElement.classList.add('mt-stottemodus'); }
     klarRes();
   }
 
@@ -255,7 +262,7 @@
   async function firmaDialog() {
     const { data: firmaer } = MT.systemeier ? await sb.from('companies').select('*').order('name') : { data: [MT.firma] };
     const kort = c => `<div class="mt-firma"><b>${esc(c.name)}</b><span>${esc([c.orgnr && 'Org.nr. ' + c.orgnr, c.address].filter(Boolean).join(' · '))}</span>
-      <button type="button" data-rediger="${c.id}">Edit</button>${MT.systemeier && c.id !== MT.firmaId ? (MT.medlemmer.some(m => m.company_id === c.id) ? `<a href="?firma=${c.id}" class="mt-aapne">Open</a>` : `<small class="mt-ingen" title="You are not a member here, so hours and prices are hidden">No data access</small>`) : ''}</div>`;
+      <button type="button" data-rediger="${c.id}">Edit</button>${MT.systemeier && c.id !== MT.firmaId ? (MT.medlemmer.some(m => m.company_id === c.id) ? `<a href="?firma=${c.id}" class="mt-aapne">Open</a>` : `<a href="?firma=${c.id}&stotte=1" class="mt-aapne" title="Read only. Hours and prices are hidden.">Open (support)</a>`) : ''}</div>`;
     const { data: folk } = await sb.from('members').select('user_id,email,name,role').eq('company_id', MT.firmaId).order('name');
     const { data: inv } = await sb.from('invites').select('email,name,role').eq('company_id', MT.firmaId);
     const rolle = r => ({ owner: 'Owner', admin: 'Admin', employee: 'Employee' }[r] || r);

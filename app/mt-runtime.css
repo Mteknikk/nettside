@@ -67,3 +67,5 @@ header h1 .mt-firmalogo{height:.9em;width:auto;vertical-align:-0.1em;margin-righ
 .mt-chip{cursor:grab;user-select:none;padding:7px 12px;border-radius:999px;background:#F37A0A;color:#1a0f1f;font-weight:600;font-size:14px}
 .mt-sone.av .mt-chip{background:#2f3338;color:#fff}
 .mt-chip.dras{opacity:.4}
+
+.mt-stotte{background:#2b3a55!important;color:#fff}.mt-stotte a{color:#ffb547;font-weight:600;margin-left:12px}
