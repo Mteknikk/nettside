@@ -23,14 +23,14 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
-<script src="supabase.js?v=1797418502"></script>
-<link rel="stylesheet" href="mt-runtime.css?v=1797418502">
-<script src="mt-sprak.js?v=1797418502"></script>
-<script src="mt-runtime.js?v=1797418502"></script>
-<script src="mt-les.js?v=1797418502"></script>
+<script src="supabase.js?v=1797419095"></script>
+<link rel="stylesheet" href="mt-runtime.css?v=1797419095">
+<script src="mt-sprak.js?v=1797419095"></script>
+<script src="mt-runtime.js?v=1797419095"></script>
+<script src="mt-les.js?v=1797419095"></script>
 <link rel="stylesheet" href="leaflet/leaflet.css">
 <script src="leaflet/leaflet.js"></script>
-<script src="mt-kart.js?v=1797418502"></script>
+<script src="mt-kart.js?v=1797419095"></script>
 
 <style>
 header{padding:28px 0 8px}
@@ -3685,12 +3685,12 @@ function trtFigurer(r,s){
 
 // ---------- Sammenligning med tidligere TRT-er ----------
 function trtSammenlign(lam,sted){
-  if(!trtRef)return null;const L=(trtRef.NO||[]).filter(x=>x[5]>0),alle=L.map(x=>x[5]).sort((a,b)=>a-b);if(!alle.length)return null;
+  if(!trtRef)return null;const v2=trtRef.v===2,iL=v2?14:5,iS=v2?3:1;const L=(trtRef.NO||[]).filter(x=>x[iL]>0).map(x=>{const y=[...x];y[5]=x[iL];y[1]=x[iS];return y}),alle=L.map(x=>x[5]).sort((a,b)=>a-b);if(!alle.length)return null;
   const med=alle[Math.floor(alle.length/2)],under=alle.filter(v=>v<lam).length/alle.length;
   const st=String(sted||'').toLowerCase().replace(/\d/g,'').trim();
   const lokal=st?L.filter(x=>String(x[1]).toLowerCase().includes(st)||st.includes(String(x[1]).toLowerCase().trim()||'@@')):[];
   return {n:alle.length,med,pct:Math.round(under*100),lokal,lokMed:lokal.length?lokal.map(x=>x[5]).sort((a,b)=>a-b)[Math.floor(lokal.length/2)]:null,
-    se:(trtRef.SE||[]).filter(x=>x[5]>0).length,fi:(trtRef.FI||[]).filter(x=>x[5]>0).length};
+    se:(trtRef.SE||[]).length,fi:(trtRef.FI||[]).length};
 }
 
 // ---------- Tekster til rapporten ----------
@@ -3717,8 +3717,30 @@ function tegnTrt(){
   el.innerHTML=`<div class="tabhode"><h2 style="margin:0">TRT / EED</h2><span class="knapper" style="margin:0"><button type="button" class="primar" id="trtNy">Ny TRT</button>${admin?'<button type="button" id="trtRefBtn">Importer TRT-liste (Excel)</button>':''}</span></div>
   <p class="k">Last opp filen fra Intab (CSV eller Excel), så kjøres analysen automatisk og rapporten lages klar til utsending. Sammenligningsgrunnlag: ${ref} tidligere TRT-er.</p>
   ${L.length?`<div class="scroll"><table class="stack"><thead><tr><th>Prosjekt</th><th>Test</th><th>λ [W/mK]</th><th>Rb [mK/W]</th><th>T0 [°C]</th><th>Boks</th><th>Sist endret</th></tr></thead><tbody>${L.map(d=>`<tr data-trtapne="${esc(d.id)}" style="cursor:pointer"><td><b>${esc(d.navn||'(uten navn)')}</b><br><small class="k">${esc([d.adresse,d.sted].filter(Boolean).join(', '))}</small></td><td>${d.res?esc(kort(iso(new Date(d.res.paa))))+' – '+esc(kort(iso(new Date(d.res.slutt)))):'<span class="k">Ikke analysert</span>'}</td><td class="n">${d.res?nf(d.res.lam,2):''}</td><td class="n">${d.res?nf(d.res.Rb,4):''}</td><td class="n">${d.res?nf(d.res.T0,2):''}</td><td>${esc((TRT_BOKS[d.boks]||{}).navn||'')}</td><td>${d.endret?esc(nar(d.endret)):''}</td></tr>`).join('')}</tbody></table></div>`:'<p class="tom">Ingen TRT-er ennå. Trykk «Ny TRT».</p>'}
-  <input type="file" id="trtRefFil" accept=".xlsx,.xls" hidden>`;
+  <input type="file" id="trtRefFil" accept=".xlsx,.xls" hidden>
+  <h3 style="margin-top:22px">Tidligere TRT-er</h3>
+  ${trtRef?`<div class="rk"><label style="flex:1 1 300px">Søk på adresse, postnummer, sted eller prosjekt<input id="trtSok" type="search" value="${esc(trtSokTekst)}" placeholder="F.eks. Jessheim, 20, Bærum, Storgata" autocomplete="off"></label><label style="flex:0 1 160px">Land<select id="trtLand"><option value="">Alle</option><option value="NO"${trtSokLand==='NO'?' selected':''}>Norge</option><option value="SE"${trtSokLand==='SE'?' selected':''}>Sverige</option><option value="FI"${trtSokLand==='FI'?' selected':''}>Finland</option></select></label></div><div id="trtSokRes">${trtSokHtml()}</div>`:'<p class="k">Importer TRT-listen (Excel) for å kunne søke i tidligere tester.</p>'}`;
 }
+let trtSokTekst='',trtSokLand='NO';
+function trtRefRader(){
+  if(!trtRef)return [];const v2=trtRef.v===2,ut=[];
+  for(const land of ['NO','SE','FI'])for(const x of trtRef[land]||[]){const o=v2?{navn:x[0],gate:x[1],postnr:x[2],sted:x[3],ar:x[4],mnd:x[5],dybde:x[6],jord:x[7],foring:x[8],vann:x[9],kolDim:x[10],kolType:x[11],vaeske:x[12],T0:x[13],lam:x[14],Rb:x[15],RbV:x[16],kons:x[17],merk:x[18]}:{navn:x[0],sted:x[1],ar:x[2],dybde:x[3],T0:x[4],lam:x[5],Rb:x[6],kolDim:x[7],kolType:x[8]};o.land=land;ut.push(o)}
+  for(const d of Object.values(trtDocs))if(d.res)ut.push({navn:d.navn,gate:d.adresse,postnr:(String(d.sted||'').match(/\d{4}/)||[''])[0],sted:String(d.sted||'').replace(/^\d{4}\s*/,''),ar:new Date(d.res.paa).getFullYear(),mnd:new Date(d.res.paa).getMonth()+1,dybde:+d.dybde||null,jord:+d.jorddyp||null,foring:+d.foring||null,vann:+d.grunnvann||null,kolDim:'',kolType:d.kollektor||'',vaeske:d.vaeske||'',T0:d.res.T0,lam:d.res.lam,Rb:d.res.Rb,kons:d.konsulent||'',merk:(d.tekster?.merk||''),land:'NO',egen:d.id});
+  return ut;
+}
+function trtSokHtml(){
+  const q=trtSokTekst.trim().toLowerCase();const alle=trtRefRader().filter(o=>!trtSokLand||o.land===trtSokLand);
+  let L=alle;
+  if(q){const ord=q.split(/\s+/).filter(Boolean);L=alle.filter(o=>{const hay=`${o.navn||''} ${o.gate||''} ${o.postnr||''} ${o.sted||''} ${o.kons||''}`.toLowerCase();return ord.every(w=>/^\d+$/.test(w)?String(o.postnr||'').startsWith(w)||hay.includes(w):hay.includes(w))})}
+  L=L.sort((a,b)=>(b.ar||0)-(a.ar||0)||(b.mnd||0)-(a.mnd||0));
+  const med=a=>{const b=a.filter(v=>v>0).sort((x,y)=>x-y);return b.length?b[Math.floor(b.length/2)]:null};
+  const ml=med(L.map(o=>o.lam)),mt=med(L.map(o=>o.T0)),mr=med(L.map(o=>o.Rb));
+  const vis=L.slice(0,150);
+  return `<p class="k" style="margin:6px 0">${L.length} test${L.length===1?'':'er'}${q?' som passer':''}${ml?` · median λ <b>${nf(ml,2)}</b> W/mK`:''}${mt?` · median T0 <b>${nf(mt,1)}</b> °C`:''}${mr?` · median Rb <b>${nf(mr,3)}</b> mK/W`:''}${L.length>vis.length?` · viser de ${vis.length} nyeste`:''}</p>
+  ${vis.length?`<div class="scroll"><table class="stack"><thead><tr><th>Prosjekt / adresse</th><th>Sted</th><th>År</th><th>Dybde</th><th>Kollektor</th><th>T0 [°C]</th><th>λ [W/mK]</th><th>Rb [mK/W]</th><th>Konsulent</th><th>Merknader</th></tr></thead><tbody>${vis.map(o=>`<tr${o.egen?` data-trtapne="${esc(o.egen)}" style="cursor:pointer"`:''}><td><b>${esc(o.navn||'')}</b>${o.egen?' <span class="stat">Ny</span>':''}${o.gate&&o.gate!==o.navn?`<br><small class="k">${esc(o.gate)}</small>`:''}</td><td>${esc([o.postnr,o.sted].filter(Boolean).join(' '))}${trtSokLand?'':` <small class="k">${o.land}</small>`}</td><td>${o.ar||''}${o.mnd?'/'+String(o.mnd).padStart(2,'0'):''}</td><td class="n">${o.dybde?nf(o.dybde,0)+' m':''}${o.jord!=null||o.vann!=null?`<br><small class="k">${o.jord!=null?'jord '+nf(o.jord,0):''}${o.vann!=null?' · vann '+nf(o.vann,0):''}</small>`:''}</td><td>${esc([o.kolDim,o.kolType].filter(Boolean).join(' '))}${o.vaeske?`<br><small class="k">${esc(o.vaeske)}</small>`:''}</td><td class="n">${o.T0!=null?nf(o.T0,1):''}</td><td class="n"><b>${o.lam!=null?nf(o.lam,2):'–'}</b></td><td class="n">${o.Rb!=null?nf(o.Rb,3):''}${o.RbV!=null?`<br><small class="k">varme ${nf(o.RbV,3)}</small>`:''}</td><td>${esc(o.kons||'')}</td><td style="max-width:320px">${esc(o.merk||'')}</td></tr>`).join('')}</tbody></table></div>`:'<p class="tom">Ingen treff.</p>'}`;
+}
+document.addEventListener('input',e=>{if(e.target.id==='trtSok'){trtSokTekst=e.target.value;$('trtSokRes').innerHTML=trtSokHtml()}});
+document.addEventListener('change',e=>{if(e.target.id==='trtLand'){trtSokLand=e.target.value;$('trtSokRes').innerHTML=trtSokHtml()}});
 function trtFelt(id,lbl,v,type='text',ph=''){return `<label>${lbl}<input data-trt="${id}" type="${type}" ${type==='number'?'step="any"':''} value="${esc(v??'')}" placeholder="${esc(ph)}" autocomplete="off"></label>`}
 function tegnTrtSkjema(){
   const s=trtAktiv,el=$('trtInnhold');const r=trtRes;
@@ -3834,11 +3856,21 @@ document.addEventListener('change',async e=>{
   if(t.id==='trtPlanFil'&&t.files[0]){try{const assets=await claude.use('assets');const a=await assets.upload(t.files[0]);trtLesSkjema();trtAktiv.plan={id:a.id,url:a.url,navn:t.files[0].name};tegnTrtSkjema();if(trtRes)$('trtResultat').innerHTML=trtResHtml(trtAktiv,trtRes);status('Boreplanen er lagt til.')}catch{status('Kunne ikke laste opp bildet.')}return}
   if(t.dataset?.trt==='boks'&&trtData){await trtKjor();return}
   if(t.id==='trtRefFil'&&t.files[0]){try{status('Leser TRT-listen …');const XLSX=await lastSkript('lib/xlsx.full.min.js','XLSX');const wb=XLSX.read(await t.files[0].arrayBuffer(),{type:'array'});
-      const num=v=>{const f=parseFloat(String(v??'').replace(',','.'));return isFinite(f)?f:null};const ut={};
+      const ut={v:2};
       for(const [land,re] of [['NO',/norway|norge/i],['SE',/sweden|sverige/i],['FI',/finland/i]]){const nm=wb.SheetNames.find(n=>re.test(n)&&/all/i.test(n))||wb.SheetNames.find(n=>re.test(n));if(!nm)continue;
-        const rows=XLSX.utils.sheet_to_json(wb.Sheets[nm],{header:1,raw:true,defval:null});const L=[];
-        for(const row of rows.slice(2)){let lam=num(row[14]),rb=num(row[15]),tt=num(row[13]);if(lam==null&&tt==null)continue;if(lam!=null&&!(lam>0.5&&lam<9))lam=null;if(rb!=null&&!(rb>0.01&&rb<0.5))rb=null;
-          L.push([String(row[0]??'').trim().slice(0,60),String(row[3]??'').trim().slice(0,40),parseInt(row[4])||0,num(row[6]),tt,lam,rb,String(row[10]??'').trim().slice(0,10),String(row[11]??'').trim().slice(0,15)])}
+        const rows=XLSX.utils.sheet_to_json(wb.Sheets[nm],{header:1,raw:true,defval:null});
+        const hi=rows.findIndex(rw=>(rw||[]).some(c=>/project name/i.test(String(c||''))));if(hi<0)continue;
+        const H=rows[hi].map(c=>String(c||'').toLowerCase().trim()),G=(rows[hi-1]||[]).map(c=>String(c||'').toLowerCase().trim());
+        const k=(re,ikke)=>H.findIndex(h=>re.test(h)&&!(ikke&&ikke.test(h)));
+        const ix=[k(/project name/),k(/street/),k(/postal/),k(/^place/),k(/^year/),k(/^month/),k(/^depth \[m\]|^depth$/,/bedrock/),k(/bedrock/),k(/casing/),k(/water level/),k(/collector size/),k(/collector type/),k(/fluid/),k(/temperature/),k(/lambda/),k(/dumping/),k(/heating/),k(/consultant/)];
+        let km=G.findIndex(g=>/comment/.test(g));if(km<0)km=H.findIndex(h=>/comment/.test(h));
+        const L=[];
+        for(const row of rows.slice(hi+1)){if(!row||!row.some(c=>c!==null&&c!==''))continue;
+          const v=ix.map(i=>i>=0?row[i]:null);const merk=km>=0?row.slice(km).filter(c=>c!==null&&c!==''&&!/^\d+$/.test(String(c))).map(String).join(' · '):'';
+          const n=x=>{const f=parseFloat(String(x??'').replace(',','.'));return isFinite(f)?f:null},tx=x=>x==null?'':String(x).trim();
+          let lam=n(v[14]),rb=n(v[15]),rbv=n(v[16]);if(lam!=null&&!(lam>0.5&&lam<9))lam=null;if(rb!=null&&!(rb>0.005&&rb<0.6))rb=null;if(rbv!=null&&!(rbv>0.005&&rbv<0.6))rbv=null;
+          const navn=tx(v[0]),gate=tx(v[1]);if(!navn&&!gate&&lam==null)continue;
+          L.push([navn.slice(0,80),gate.slice(0,80),tx(v[2]).replace(/\.0$/,'').slice(0,10),tx(v[3]).slice(0,50),parseInt(v[4])||null,parseInt(v[5])||null,n(v[6]),n(v[7]),n(v[8]),n(v[9]),tx(v[10]).slice(0,12),tx(v[11]).slice(0,20),tx(v[12]).slice(0,25),n(v[13]),lam,rb,rbv,tx(v[17]).slice(0,40),merk.slice(0,400)])}
         ut[land]=L}
       await db.doc('trtref/alle').set(ut);trtRef=ut;tegnTrt();status(`TRT-listen er importert: ${(ut.NO||[]).length} i Norge, ${(ut.SE||[]).length} i Sverige, ${(ut.FI||[]).length} i Finland.`)}
     catch(err){status('Kunne ikke importere: '+(err?.message||err))}t.value='';return}
@@ -4000,6 +4032,6 @@ async function hentNavn(){
 })();
 }
 </script>
-<script>(function(){var V="1797418502",vist=false;function sjekk(){if(vist)return;fetch("versjon.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(t&&t!==V){vist=true;var b=document.createElement("div");b.className="mt-banner";b.style.cssText="position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9999;background:#F37A0A;color:#141619;padding:10px 16px;border-radius:10px;font-weight:600;display:flex;gap:12px;align-items:center;box-shadow:0 4px 18px rgba(0,0,0,.4)";b.innerHTML="<span>"+(window.mtSprak==="no"?"Ny versjon av appen er klar.":"A new version of the app is ready.")+"</span>";var k=document.createElement("button");k.textContent=window.mtSprak==="no"?"Oppdater":"Update";k.style.cssText="background:#141619;color:#fff;border:0;border-radius:8px;padding:6px 12px;cursor:pointer";k.onclick=function(){location.reload()};b.appendChild(k);document.body.appendChild(b)}}).catch(function(){})}sjekk();setInterval(sjekk,180000);document.addEventListener("visibilitychange",function(){if(!document.hidden)sjekk()})})();</script>
+<script>(function(){var V="1797419095",vist=false;function sjekk(){if(vist)return;fetch("versjon.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(t&&t!==V){vist=true;var b=document.createElement("div");b.className="mt-banner";b.style.cssText="position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9999;background:#F37A0A;color:#141619;padding:10px 16px;border-radius:10px;font-weight:600;display:flex;gap:12px;align-items:center;box-shadow:0 4px 18px rgba(0,0,0,.4)";b.innerHTML="<span>"+(window.mtSprak==="no"?"Ny versjon av appen er klar.":"A new version of the app is ready.")+"</span>";var k=document.createElement("button");k.textContent=window.mtSprak==="no"?"Oppdater":"Update";k.style.cssText="background:#141619;color:#fff;border:0;border-radius:8px;padding:6px 12px;cursor:pointer";k.onclick=function(){location.reload()};b.appendChild(k);document.body.appendChild(b)}}).catch(function(){})}sjekk();setInterval(sjekk,180000);document.addEventListener("visibilitychange",function(){if(!document.hidden)sjekk()})})();</script>
 </body>
 </html>
