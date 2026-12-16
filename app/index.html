@@ -23,14 +23,14 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
-<script src="supabase.js?v=1797409808"></script>
-<link rel="stylesheet" href="mt-runtime.css?v=1797409808">
-<script src="mt-sprak.js?v=1797409808"></script>
-<script src="mt-runtime.js?v=1797409808"></script>
-<script src="mt-les.js?v=1797409808"></script>
+<script src="supabase.js?v=1797411517"></script>
+<link rel="stylesheet" href="mt-runtime.css?v=1797411517">
+<script src="mt-sprak.js?v=1797411517"></script>
+<script src="mt-runtime.js?v=1797411517"></script>
+<script src="mt-les.js?v=1797411517"></script>
 <link rel="stylesheet" href="leaflet/leaflet.css">
 <script src="leaflet/leaflet.js"></script>
-<script src="mt-kart.js?v=1797409808"></script>
+<script src="mt-kart.js?v=1797411517"></script>
 
 <style>
 header{padding:28px 0 8px}
@@ -345,7 +345,9 @@ td .knapper{gap:6px}
     <label>Date<input type="date" id="cDato"></label>
     <label>Container<select id="cType"><option value="">Choose …</option><option value="Kakscontainer">Kakscontainer</option><option value="Vanncontainer">Vanncontainer</option><option value="Rotocont">Rotocont</option><option value="Rotocont +">Rotocont +</option></select></label>
     <label>Container no. (optional)<input id="cNr" autocomplete="off" placeholder="E.g. K-03"></label>
-    <label>Project<input id="cPro" list="prosjektliste" placeholder="E.g. x32xxxx" autocomplete="off"></label>
+    <span class="full" style="display:flex;gap:18px;flex-wrap:wrap"><label class="chk"><input type="radio" name="cHvor" value="prosjekt" checked> On a project</label><label class="chk"><input type="radio" name="cHvor" value="ue"> At a subcontractor (UE)</label></span>
+    <label id="cProL">Project<input id="cPro" list="prosjektliste" placeholder="E.g. x32xxxx" autocomplete="off"></label>
+    <label id="cUeL" hidden>Subcontractor (UE) / place<input id="cUe" list="ueListe" placeholder="E.g. Kongsberg Ferdigbetong" autocomplete="off"></label>
     <label class="full">Comment<input id="cKom" autocomplete="off" placeholder="Where it stands, access, etc."></label>
     <label class="full">Position (optional)<span style="display:flex;gap:8px;flex-wrap:wrap"><input id="cPos" autocomplete="off" placeholder="Tap Pick on map" style="flex:1 1 200px"><button type="button" class="lite" id="cPosVelg">Pick on map</button></span></label>
     <div class="knapper"><button class="primar" type="submit" id="cLagre">Set out</button></div>
@@ -661,9 +663,11 @@ td select{min-height:38px;padding:4px 8px}
   <label class="chk"><input type="radio" name="ciValg" value="ikketomt"> No, not emptied</label>
   <div class="full" id="ciTippB" style="display:grid;grid-template-columns:1fr 1fr;gap:8px 16px"><span class="full otv" style="grid-column:1/-1">Tipping place</span><label class="chk"><input type="radio" name="ciTipp" value="Drøbak" checked> Drøbak</label><label class="chk"><input type="radio" name="ciTipp" value="annet"> Other</label><label id="ciTippAL" hidden style="grid-column:1/-1">Other tipping place<input id="ciTippA" autocomplete="off" placeholder="Name of the tipping place"></label></div>
   <span class="full otv">Where is it going?</span>
-  <label class="chk"><input type="radio" name="ciTil" value="lager" checked> To storage</label>
+  <label class="chk"><input type="radio" name="ciTil" value="lager" checked> Back to Rototec (storage)</label>
+  <label class="chk"><input type="radio" name="ciTil" value="ue"> Stays at a subcontractor (UE)</label>
   <label class="chk"><input type="radio" name="ciTil" value="samme"> Back to the same project</label>
   <label class="chk"><input type="radio" name="ciTil" value="prosjekt"> Straight to a new project</label>
+  <label class="full" id="ciUeL" hidden>Subcontractor (UE) / place<input id="ciUe" list="ueListe" placeholder="E.g. Retura Iris, Bodø" autocomplete="off"></label><datalist id="ueListe"></datalist>
   <label class="full" id="ciNyL" hidden>New project<input id="ciNy" list="prosjektliste" placeholder="E.g. x32xxxx" autocomplete="off"></label>
   <label class="full">Comment<input id="ciKom" autocomplete="off"></label>
   <div class="knapper"><button class="primar" type="submit">Register pick-up</button><button type="button" data-lukk>Cancel</button></div>
@@ -2382,21 +2386,22 @@ function startKalk(){
 // ================= Containere =================
 const contLogg={},contLyttere=new Set();
 const CVALG={tomt:'Emptied',lager:'Driven to storage',ikketomt:'Not emptied'};
-const innTekst=i=>!i?'':(i.valg==='lager'&&!i.til?'Not emptied, to storage':`${i.valg==='tomt'?'Emptied'+(i.tipp?' at '+i.tipp:''):'Not emptied'}, ${i.til==='prosjekt'?'to project '+(i.nyttProsjekt||''):i.til==='samme'?'back to the same project':'to storage'}`);
-document.addEventListener('change',e=>{if(e.target.name==='ciTil')$('ciNyL').hidden=e.target.value!=='prosjekt';if(e.target.name==='ciValg')$('ciTippB').hidden=e.target.value!=='tomt';if(e.target.name==='ciTipp')$('ciTippAL').hidden=e.target.value!=='annet'});
+const innTekst=i=>!i?'':(i.valg==='lager'&&!i.til?'Not emptied, to storage':`${i.valg==='tomt'?'Emptied'+(i.tipp?' at '+i.tipp:''):'Not emptied'}, ${i.til==='prosjekt'?'to project '+(i.nyttProsjekt||''):i.til==='samme'?'back to the same place':i.til==='ue'?'to UE '+(i.ue||''):'back to Rototec'}`);
+document.addEventListener('change',e=>{if(e.target.name==='ciTil'){$('ciNyL').hidden=e.target.value!=='prosjekt';$('ciUeL').hidden=e.target.value!=='ue'}if(e.target.name==='cHvor'){$('cProL').hidden=e.target.value!=='prosjekt';$('cUeL').hidden=e.target.value!=='ue'}if(e.target.name==='ciValg')$('ciTippB').hidden=e.target.value!=='tomt';if(e.target.name==='ciTipp')$('ciTippAL').hidden=e.target.value!=='annet'});
 function opphold(){
   const ev=Object.entries(contLogg).flatMap(([u,o])=>Object.values(o).map(e=>({...e,uid:u}))).sort((a,b)=>(a.tid||0)-(b.tid||0));
   const O={};
   for(const e of ev){
-    if(e.h==='ut')O[e.id]={id:e.id,uid:e.uid,type:e.type,nr:e.nr||'',prosjekt:e.prosjekt,ut:e.dato,kom:e.kom||'',pos:e.pos||'',retur:!!e.retur,tid:e.tid,inn:null};
-    else if(e.h==='inn'&&O[e.ref]&&!O[e.ref].inn)O[e.ref].inn={dato:e.dato,valg:e.valg,tipp:e.tipp||'',til:e.til,nyttProsjekt:e.nyttProsjekt,kom:e.kom||'',uid:e.uid,id:e.id};
+    if(e.h==='ut')O[e.id]={id:e.id,uid:e.uid,type:e.type,nr:e.nr||'',prosjekt:e.prosjekt||'',ue:e.ue||'',sted:e.ue?'UE '+e.ue:(e.prosjekt||''),ut:e.dato,kom:e.kom||'',pos:e.pos||'',retur:!!e.retur,tid:e.tid,inn:null};
+    else if(e.h==='inn'&&O[e.ref]&&!O[e.ref].inn)O[e.ref].inn={dato:e.dato,valg:e.valg,tipp:e.tipp||'',til:e.til,ue:e.ue||'',nyttProsjekt:e.nyttProsjekt,kom:e.kom||'',uid:e.uid,id:e.id};
   }
   return Object.values(O);
 }
 const dogn=(fra,til)=>Math.max(1,Math.round((parse(til||iso(new Date()))-parse(fra))/864e5)+1);
 const C_FRIST=5;
 const dagerUte=o=>Math.round((parse(iso(new Date()))-parse(o.ut))/864e5);
-const forsinket=o=>!o.inn&&o.ut&&dagerUte(o)>C_FRIST;
+const forsinket=o=>!o.inn&&!o.ue&&o.ut&&dagerUte(o)>C_FRIST;
+const ueNavn=()=>[...new Set(['Kongsberg Ferdigbetong','Retura Iris, Bodø',...opphold().map(o=>o.ue).filter(Boolean)])].sort();
 const cNavn=o=>`${o.type||'Container'}${o.nr?' '+o.nr:''}`;
 function oppdaterContVarsel(){
   const sen=opphold().filter(forsinket);
@@ -2407,14 +2412,14 @@ function oppdaterContVarsel(){
 }
 $('cVarsel').addEventListener('click',()=>{fane('cont');$('cSok').value='';tegnCont()});
 function tegnCont(){
-  oppdaterContVarsel();
+  oppdaterContVarsel();try{$('ueListe').innerHTML=ueNavn().map(n=>`<option value="${esc(n)}">`).join('')}catch{}
   if($('vCont').hidden)return;
   const O=opphold(),q=$('cSok').value.trim().toLowerCase();
-  const ute=O.filter(o=>!o.inn&&(!q||`${o.type} ${o.nr} ${o.prosjekt} ${adrTekst(o.prosjekt)}`.toLowerCase().includes(q))).sort((a,b)=>(forsinket(b)-forsinket(a))||(a.ut||'').localeCompare(b.ut||''));
+  const ute=O.filter(o=>!o.inn&&(!q||`${o.type} ${o.nr} ${o.prosjekt} ${o.ue} ${adrTekst(o.prosjekt)}`.toLowerCase().includes(q))).sort((a,b)=>(forsinket(b)-forsinket(a))||(a.ut||'').localeCompare(b.ut||''));
   $('cUteT').textContent=`Out now (${ute.length})`;
-  $('cUte').innerHTML=ute.length?ute.map(o=>`<div class="ckort${forsinket(o)?' sen':''}"><span class="nv">${esc(cNavn(o))} · ${esc(o.prosjekt)}${forsinket(o)?`<span class="sent">Not picked up – ${dagerUte(o)} days</span>`:''}</span><small>${adrTekst(o.prosjekt)?esc(adrTekst(o.prosjekt))+kartKnapp(o.prosjekt)+' · ':''}Out since ${esc(kort(o.ut))} · <span class="dg">${dogn(o.ut)} day${dogn(o.ut)===1?'':'s'}</span> · set out by ${esc(navnPa(o.uid))}${o.kom?' · '+esc(o.kom):''}${o.pos&&kartLenkeKoord(o.pos)?` · <a class="lenke" href="${esc(kartLenkeKoord(o.pos))}" target="_blank" rel="noopener">Exact position</a>`:''}</small><span class="ak"><button type="button" class="primar" data-chent="${esc(o.id)}">Pick up</button>${o.uid===meg||eier?`<button type="button" class="lite" data-cangre="${esc(o.id)}">Undo</button>`:''}</span></div>`).join(''):'<p class="tom">No containers out.</p>';
-  const hent=O.filter(o=>o.inn&&(!q||`${o.type} ${o.nr} ${o.prosjekt}`.toLowerCase().includes(q))).sort((a,b)=>(b.inn.dato||'').localeCompare(a.inn.dato||'')).slice(0,25);
-  $('cHist').innerHTML=hent.length?hent.map(o=>`<tr><td>${esc(cNavn(o))}</td><td>${esc(o.prosjekt)}</td><td class="n">${esc(kort(o.ut))}</td><td class="n">${esc(kort(o.inn.dato))}</td><td class="n">${dogn(o.ut,o.inn.dato)}</td><td>${esc(innTekst(o.inn))}${o.inn.kom?' · '+esc(o.inn.kom):''}</td></tr>`).join(''):'<tr><td colspan="6" class="k">Nothing picked up yet.</td></tr>';
+  $('cUte').innerHTML=ute.length?ute.map(o=>`<div class="ckort${forsinket(o)?' sen':''}"><span class="nv">${esc(cNavn(o))} · ${o.ue?'<span class="stat">UE</span> '+esc(o.ue):esc(o.prosjekt)}${forsinket(o)?`<span class="sent">Not picked up – ${dagerUte(o)} days</span>`:''}</span><small>${adrTekst(o.prosjekt)?esc(adrTekst(o.prosjekt))+kartKnapp(o.prosjekt)+' · ':''}Out since ${esc(kort(o.ut))} · <span class="dg">${dogn(o.ut)} day${dogn(o.ut)===1?'':'s'}</span> · set out by ${esc(navnPa(o.uid))}${o.kom?' · '+esc(o.kom):''}${o.pos&&kartLenkeKoord(o.pos)?` · <a class="lenke" href="${esc(kartLenkeKoord(o.pos))}" target="_blank" rel="noopener">Exact position</a>`:''}</small><span class="ak"><button type="button" class="primar" data-chent="${esc(o.id)}">Pick up</button>${o.uid===meg||eier?`<button type="button" class="lite" data-cangre="${esc(o.id)}">Undo</button>`:''}</span></div>`).join(''):'<p class="tom">No containers out.</p>';
+  const hent=O.filter(o=>o.inn&&(!q||`${o.type} ${o.nr} ${o.sted}`.toLowerCase().includes(q))).sort((a,b)=>(b.inn.dato||'').localeCompare(a.inn.dato||'')).slice(0,25);
+  $('cHist').innerHTML=hent.length?hent.map(o=>`<tr><td>${esc(cNavn(o))}</td><td>${esc(o.sted)}</td><td class="n">${esc(kort(o.ut))}</td><td class="n">${esc(kort(o.inn.dato))}</td><td class="n">${dogn(o.ut,o.inn.dato)}</td><td>${esc(innTekst(o.inn))}${o.inn.kom?' · '+esc(o.inn.kom):''}</td></tr>`).join(''):'<tr><td colspan="6" class="k">Nothing picked up yet.</td></tr>';
   hentNavnFor(O.map(o=>o.uid));
 }
 $('cSok').addEventListener('input',tegnCont);
@@ -2429,22 +2434,24 @@ $('cPosVelg').addEventListener('click',async()=>{const p=$('cPro').value.trim();
 $('cForm').addEventListener('submit',async e=>{
   e.preventDefault();if(!db||!meg){status('You must be signed in.');return}
   const d={h:'ut',dato:$('cDato').value,type:$('cType').value,nr:$('cNr').value.trim(),prosjekt:$('cPro').value.trim(),kom:$('cKom').value.trim(),pos:$('cPos').value.trim()};
-  if(!d.dato||!d.type||!d.prosjekt){status('Fill in date, container and project.');return}
-  if(!sjekkNyttProsjekt(d.prosjekt,'cont'))return;
+  const hvorUe=document.querySelector('input[name="cHvor"]:checked')?.value==='ue';if(hvorUe){d.prosjekt='';d.ue=$('cUe').value.trim()}
+  if(!d.dato||!d.type||(!hvorUe&&!d.prosjekt)){status('Fill in date, container and project.');return}
+  if(hvorUe&&!d.ue){status('Enter the subcontractor (UE).');$('cUe').focus();return}
+  if(!hvorUe&&!sjekkNyttProsjekt(d.prosjekt,'cont'))return;
   const dobbel=d.nr&&opphold().find(o=>!o.inn&&o.nr&&o.nr.toLowerCase()===d.nr.toLowerCase()&&o.type===d.type);
-  if(dobbel){status(`${cNavn(dobbel)} is already out on ${dobbel.prosjekt}. Pick it up there first.`);return}
+  if(dobbel){status(`${cNavn(dobbel)} is already out on ${dobbel.sted}. Pick it up there first.`);return}
   $('cLagre').disabled=true;
   const ovF=(()=>{try{const px=prosjektData()[proKey(d.prosjekt)];const z=px&&contOver(px).find(z=>z.type===d.type);return z&&z.brukt>=z.kalk?z:null}catch{return null}})();
-  try{await contEvent(d);status(`${cNavn(d)} set out on ${d.prosjekt}.`+(ovF?` This is more than calculated (${ovF.kalk}) – the office will send a change order.`:''));$('cNr').value='';$('cKom').value='';$('cPos').value=''}catch(err){status('Could not save. ('+(err?.message||err)+')')}
+  try{await contEvent(d);status(`${cNavn(d)} set out on ${d.ue?'UE '+d.ue:d.prosjekt}.`+(ovF?` This is more than calculated (${ovF.kalk}) – the office will send a change order.`:''));$('cNr').value='';$('cKom').value='';$('cPos').value=''}catch(err){status('Could not save. ('+(err?.message||err)+')')}
   $('cLagre').disabled=false;
 });
 let cAktiv=null;
 document.addEventListener('click',async e=>{
   const h=e.target.closest('[data-chent]');
-  if(h){const o=opphold().find(x=>x.id===h.dataset.chent);if(!o)return;cAktiv=o;$('ciInfo').textContent=`${cNavn(o)} on ${o.prosjekt}, out since ${kort(o.ut)}`;$('ciDato').value=iso(new Date());$('ciKom').value='';$('ciNy').value='';$('ciNyL').hidden=true;document.querySelector('input[name="ciValg"][value="tomt"]').checked=true;document.querySelector('input[name="ciTipp"][value="Drøbak"]').checked=true;$('ciTippA').value='';$('ciTippAL').hidden=true;$('ciTippB').hidden=false;document.querySelector('input[name="ciTil"][value="lager"]').checked=true;$('dlgCInn').hidden=false;return}
+  if(h){const o=opphold().find(x=>x.id===h.dataset.chent);if(!o)return;cAktiv=o;$('ciInfo').textContent=`${cNavn(o)} on ${o.sted}, out since ${kort(o.ut)}`;$('ciUe').value='';$('ciUeL').hidden=true;$('ueListe').innerHTML=ueNavn().map(n=>`<option value="${esc(n)}">`).join('');$('ciDato').value=iso(new Date());$('ciKom').value='';$('ciNy').value='';$('ciNyL').hidden=true;document.querySelector('input[name="ciValg"][value="tomt"]').checked=true;document.querySelector('input[name="ciTipp"][value="Drøbak"]').checked=true;$('ciTippA').value='';$('ciTippAL').hidden=true;$('ciTippB').hidden=false;document.querySelector('input[name="ciTil"][value="lager"]').checked=true;$('dlgCInn').hidden=false;return}
   const u=e.target.closest('[data-cangre]');
   if(u){const o=opphold().find(x=>x.id===u.dataset.cangre);if(!o)return;
-    bekreft(u,'Tap again to undo',async()=>{try{await db.doc(`contlogg/${o.uid}/rader/${o.id}`).delete();status(`Removed: ${cNavn(o)} on ${o.prosjekt}.`)}catch{status('Could not undo. Only the person who set it out or the owner can.')}});}
+    bekreft(u,'Tap again to undo',async()=>{try{await db.doc(`contlogg/${o.uid}/rader/${o.id}`).delete();status(`Removed: ${cNavn(o)} on ${o.sted}.`)}catch{status('Could not undo. Only the person who set it out or the owner can.')}});}
 });
 $('cInnForm').addEventListener('submit',async e=>{
   e.preventDefault();if(!cAktiv)return;
@@ -2454,12 +2461,14 @@ $('cInnForm').addEventListener('submit',async e=>{
   const tv=document.querySelector('input[name="ciTipp"]:checked')?.value,tipp=valg!=='tomt'?'':tv==='annet'?$('ciTippA').value.trim():tv;
   if(valg==='tomt'&&!tipp){status('Enter the tipping place.');$('ciTippA').focus();return}
   if(til==='prosjekt'&&!ny){status('Enter the new project.');$('ciNy').focus();return}
+  const ue=$('ciUe').value.trim();if(til==='ue'&&!ue){status('Enter the subcontractor (UE).');$('ciUe').focus();return}
   if(til==='prosjekt'&&proKey(ny)===proKey(cAktiv.prosjekt)){status('The new project is the same as the current one.');$('ciNy').focus();return}
   try{
-    await contEvent({h:'inn',ref:cAktiv.id,dato,valg,tipp,til,nyttProsjekt:til==='prosjekt'?ny:'',kom:$('ciKom').value.trim()});
-    if(til==='prosjekt')await contEvent({h:'ut',dato,type:cAktiv.type,nr:cAktiv.nr||'',prosjekt:ny,kom:`Moved from ${cAktiv.prosjekt}`});
-    if(til==='samme')await contEvent({h:'ut',dato,type:cAktiv.type,nr:cAktiv.nr||'',prosjekt:cAktiv.prosjekt,pos:cAktiv.pos||'',retur:true,kom:valg==='tomt'?'Emptied and returned':'Returned'});
-    $('dlgCInn').hidden=true;status(`${cNavn(cAktiv)} picked up from ${cAktiv.prosjekt} after ${dogn(cAktiv.ut,dato)} days: ${valg==='tomt'?'emptied':'not emptied'}, ${til==='prosjekt'?'set out on '+ny:til==='samme'?'back on '+cAktiv.prosjekt:'to storage'}.`);cAktiv=null}
+    await contEvent({h:'inn',ref:cAktiv.id,dato,valg,tipp,til,ue:til==='ue'?ue:'',nyttProsjekt:til==='prosjekt'?ny:'',kom:$('ciKom').value.trim()});
+    if(til==='prosjekt')await contEvent({h:'ut',dato,type:cAktiv.type,nr:cAktiv.nr||'',prosjekt:ny,kom:`Moved from ${cAktiv.sted}`});
+    if(til==='ue')await contEvent({h:'ut',dato,type:cAktiv.type,nr:cAktiv.nr||'',prosjekt:'',ue,kom:`From ${cAktiv.sted}`});
+    if(til==='samme')await contEvent({h:'ut',dato,type:cAktiv.type,nr:cAktiv.nr||'',prosjekt:cAktiv.prosjekt,ue:cAktiv.ue||'',pos:cAktiv.pos||'',retur:!cAktiv.ue,kom:valg==='tomt'?'Emptied and returned':'Returned'});
+    $('dlgCInn').hidden=true;status(`${cNavn(cAktiv)} picked up from ${cAktiv.sted} after ${dogn(cAktiv.ut,dato)} days: ${valg==='tomt'?'emptied':'not emptied'}, ${til==='prosjekt'?'set out on '+ny:til==='samme'?'back on '+cAktiv.sted:til==='ue'?'now at UE '+ue:'back to Rototec'}.`);cAktiv=null}
   catch(err){status('Could not save. ('+(err?.message||err)+')')}
 });
 // ================= Containere mot kalkyle + endringsmelding =================
