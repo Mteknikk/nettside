@@ -71,3 +71,10 @@ header h1 .mt-firmalogo{height:.9em;width:auto;vertical-align:-0.1em;margin-righ
 .mt-stotte{background:#2b3a55!important;color:#fff}.mt-stotte a{color:#ffb547;font-weight:600;margin-left:12px}
 .mt-sprak{width:auto!important;flex:0 0 auto!important;min-width:0!important;padding:6px 10px!important;font-size:14px!important;height:auto!important;margin:0!important;border-radius:8px}
 .mt-bar .mt-sprak{order:99}
+
+.mt-dialog{max-height:calc(100dvh - 24px);overflow-y:auto;overscroll-behavior:contain}
+.mt-dialog>.mt-x{position:sticky;top:10px;float:right;z-index:2;width:40px;height:40px;min-height:40px;padding:0;border-radius:50%;font-size:18px;line-height:1;margin:10px 10px 0 8px;background:var(--panel,#1d2024);border:1px solid var(--line,#2f3338);color:inherit;cursor:pointer}
+.mt-dialog>.mt-skjema{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 24px)}
+@media (max-width:700px){.mt-dialog>.mt-skjema{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 90px)}}
+.dlg>div{max-height:calc(100dvh - 24px);overflow-y:auto}
+@media (max-width:700px){.dlg>div{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 90px)!important}}

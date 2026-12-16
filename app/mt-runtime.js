@@ -196,7 +196,7 @@
   async function godkjennDialog() {
     const liste = await oppdaterGodkj();
     const { data: alleFirma } = await sb.from('companies').select('id,name').order('name');
-    const firmaValg = (alleFirma || []).map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('');
+    const firmaValg = '<option value="">Choose company …</option>' + (alleFirma || []).map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('');
     const d = dialog(`<div class="mt-skjema">
       <h2>New users waiting for approval</h2>
       <p class="mt-hint">Nobody gets access to a company until you approve them here.</p>
@@ -217,6 +217,7 @@
     d.querySelectorAll('[data-nei]').forEach(b => b.onclick = () => beslutt(b.dataset.nei, false));
     d.querySelectorAll('[data-tildel]').forEach(b => b.onclick = async () => {
       const u = b.dataset.tildel;
+      if (!d.querySelector(`[data-firma="${u}"]`).value) { d.querySelector('#mtGodkjMeld').textContent = 'Choose which company the person belongs to.'; return; }
       const { error } = await sb.rpc('assign_user', { p_user: u, p_company: d.querySelector(`[data-firma="${u}"]`).value, p_role: d.querySelector(`[data-urolle="${u}"]`).value });
       if (error) { d.querySelector('#mtGodkjMeld').textContent = 'Error: ' + error.message; return; }
       d.close(); godkjennDialog();
@@ -229,7 +230,7 @@
   }
 
   function dialog(html) {
-    const d = document.createElement('dialog'); d.className = 'mt-dialog'; d.innerHTML = html;
+    const d = document.createElement('dialog'); d.className = 'mt-dialog'; d.innerHTML = '<button type="button" class="mt-x" aria-label="Close">✕</button>' + html; d.querySelector('.mt-x').onclick = () => d.close();
     document.body.appendChild(d); d.showModal();
     d.addEventListener('close', () => d.remove());
     return d;
