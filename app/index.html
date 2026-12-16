@@ -23,14 +23,14 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
-<script src="supabase.js?v=1797419095"></script>
-<link rel="stylesheet" href="mt-runtime.css?v=1797419095">
-<script src="mt-sprak.js?v=1797419095"></script>
-<script src="mt-runtime.js?v=1797419095"></script>
-<script src="mt-les.js?v=1797419095"></script>
+<script src="supabase.js?v=1797420122"></script>
+<link rel="stylesheet" href="mt-runtime.css?v=1797420122">
+<script src="mt-sprak.js?v=1797420122"></script>
+<script src="mt-runtime.js?v=1797420122"></script>
+<script src="mt-les.js?v=1797420122"></script>
 <link rel="stylesheet" href="leaflet/leaflet.css">
 <script src="leaflet/leaflet.js"></script>
-<script src="mt-kart.js?v=1797419095"></script>
+<script src="mt-kart.js?v=1797420122"></script>
 
 <style>
 header{padding:28px 0 8px}
@@ -3543,6 +3543,66 @@ table{width:100%;border-collapse:collapse;font-size:8.6pt}table.kort td{white-sp
   finally{if(knapp)knapp.disabled=false}
 }
 
+// ================= Trykkfall og strømning (kollektor + samlerør) =================
+const PE_VEGG={17:{32:2.0,40:2.4,45:2.6,50:3.0,63:3.8,75:4.5,90:5.4,110:6.6},11:{32:2.9,40:3.7,45:4.1,50:4.6,63:5.8,75:6.8,90:8.2,110:10.0}};
+const VISK20={0:1.002,10:1.538,20:2.183,30:2.71,40:2.909,50:2.87};   // mPa·s ved 20 °C, etanol vekt-% (CRC)
+const TETT20={0:998.2,10:981.9,20:968.6,30:953.8,40:935.2,50:913.9}; // kg/m³ ved 20 °C
+const VANN_VISK={'-5':2.15,0:1.792,5:1.519,10:1.307,15:1.138,20:1.002,25:0.890,30:0.797};
+const interp=(tab,x)=>{const k=Object.keys(tab).map(Number).sort((a,b)=>a-b);if(x<=k[0])return tab[k[0]];if(x>=k[k.length-1])return tab[k[k.length-1]];for(let i=1;i<k.length;i++)if(x<=k[i]){const a=k[i-1],b=k[i];return tab[a]+(tab[b]-tab[a])*(x-a)/(b-a)}};
+function vaeskeEgensk(etanol,T,manuellVisk){
+  const c=Math.max(0,Math.min(50,+etanol||0));
+  const mu=manuellVisk>0?manuellVisk:interp(VISK20,c)*Math.pow(interp(VANN_VISK,T)/1.002,1+0.02*c);
+  const rho=interp(TETT20,c)+0.25*(20-T)*(1+c/60);
+  return {mu:mu/1000,rho,muMpas:mu};
+}
+function roerFall({od,sdr,id,lengde,flow,etanol,T,visk,k=0,tillegg=0}){
+  const di=(id>0?id:(od-2*(PE_VEGG[sdr]?.[od]??od/sdr)))/1000;
+  const {mu,rho,muMpas}=vaeskeEgensk(etanol,T,visk);
+  const A=Math.PI*di*di/4,v=flow/1000/A,Re=rho*v*di/mu;
+  const eps=0.0000015;
+  const fT=Re=>0.25/Math.pow(Math.log10(eps/(3.7*di)+5.74/Math.pow(Re,0.9)),2);
+  const f=Re<=0?0:Re<2300?64/Re:Re>4000?fT(Re):(64/2300)+(fT(4000)-64/2300)*(Re-2300)/1700;
+  const dp=(f*lengde/di+k)*rho*v*v/2*(1+(+tillegg||0)/100);
+  return {di:di*1000,v,Re,f,dp:dp/1000,rho,muMpas,reFor3000:3000*mu*A/(rho*di)*1000};
+}
+const reTekst=Re=>Re<2300?'<span class="bad">laminær</span>':Re<3000?'<span class="bad">overgang</span>':'<span style="color:#3ecf8e">turbulent</span>';
+let tkApen=false;const tk={n:1,dybde:250,od:40,sdr:17,type:'standard',tillegg:0,etanol:24,T:0,flow:0.6,flowPer:'bronn',k:2,visk:'',hOd:63,hSdr:17,hLengde:0};
+function trykkHtml(){
+  const per=tk.flowPer==='bronn'?+tk.flow:(+tk.flow)/(+tk.n||1),tot=per*(+tk.n||1);
+  const b=roerFall({od:+tk.od,sdr:+tk.sdr,lengde:2*(+tk.dybde||0),flow:per,etanol:tk.etanol,T:+tk.T,visk:+tk.visk,k:+tk.k,tillegg:tk.type==='turbo'?(+tk.tillegg||0):0});
+  const h=+tk.hLengde>0?roerFall({od:+tk.hOd,sdr:+tk.hSdr,lengde:+tk.hLengde,flow:tot,etanol:tk.etanol,T:+tk.T,visk:+tk.visk,k:0}):null;
+  const sum=b.dp+(h?h.dp:0);
+  const f=(id,l,v,extra='')=>`<label>${l}<input data-tk="${id}" value="${esc(v??'')}" inputmode="decimal" autocomplete="off"${extra}></label>`;
+  const sel=(id,l,opts)=>`<label>${l}<select data-tk="${id}">${opts.map(([v,t])=>`<option value="${v}"${String(tk[id])===String(v)?' selected':''}>${t}</option>`).join('')}</select></label>`;
+  const dims=[32,40,45,50,63,75,90,110].map(d=>[d,'Ø'+d]);
+  const rad=(a,b2,c='')=>`<tr><td>${a}</td><td class="n"><b>${b2}</b></td><td>${c}</td></tr>`;
+  return `<div class="ansform">
+   ${f('n','Antall brønner',tk.n)}${f('dybde','Kollektordyp per brønn [m]',tk.dybde)}
+   ${sel('od','Kollektordimensjon',dims.slice(0,5))}${sel('sdr','Trykklasse',[[17,'SDR17 (PN10)'],[11,'SDR11 (PN16)']])}
+   ${sel('type','Kollektortype',[['standard','Standard / glatt'],['turbo','Turbo / riflet']])}${tk.type==='turbo'?f('tillegg','Tillegg trykkfall turbo [%]',tk.tillegg,' placeholder="Fra produsentens datablad"'):''}
+   ${f('flow','Strømning [l/s]',tk.flow)}${sel('flowPer','Strømningen gjelder',[['bronn','Per brønn'],['total','Totalt for alle brønner']])}
+   ${f('etanol','Etanol [vekt-%]',tk.etanol)}${f('T','Væsketemperatur [°C]',tk.T)}
+   ${f('k','Enkelttap per brønn (U-bend, koblinger) [K]',tk.k)}${f('visk','Viskositet manuelt [mPa·s]',tk.visk,' placeholder="Beregnes"')}
+   ${sel('hOd','Samlerør dimensjon',dims.slice(2))}${sel('hSdr','Samlerør trykklasse',[[17,'SDR17'],[11,'SDR11']])}
+   ${f('hLengde','Samlerør tur + retur [m]',tk.hLengde,' placeholder="0 = ikke med"')}
+  </div>
+  <div class="scroll" style="margin-top:10px"><table class="stack" style="max-width:720px"><tbody>
+   ${rad('Strømning per brønn',nf(per,2)+' l/s',`${nf(per*3.6,2)} m³/h · totalt ${nf(tot,2)} l/s (${nf(tot*3.6,1)} m³/h)`)}
+   ${rad('Innvendig diameter kollektor',nf(b.di,1)+' mm',`rørlengde ${nf(2*(+tk.dybde||0),0)} m per brønn`)}
+   ${rad('Hastighet',nf(b.v,2)+' m/s','')}
+   ${rad('Reynoldstall',nf(b.Re,0),reTekst(b.Re)+(b.Re<3000?` – trenger minst ${nf(b.reFor3000,2)} l/s per brønn for Re 3000`:''))}
+   ${rad('Trykkfall per brønn',nf(b.dp,1)+' kPa',`${nf(b.dp/9.81,2)} mVS · ${nf(b.dp/100,2)} bar`)}
+   ${h?rad('Trykkfall samlerør',nf(h.dp,1)+' kPa',`Ø${tk.hOd} · v ${nf(h.v,2)} m/s · Re ${nf(h.Re,0)}`):''}
+   ${rad('Totalt trykkfall',nf(sum,1)+' kPa',`${nf(sum/9.81,2)} mVS`)}
+   ${rad('Hydraulisk pumpeeffekt',nf(sum*tot,0)+' W','uten pumpevirkningsgrad')}
+   ${rad('Væske',`ρ ${nf(b.rho,0)} kg/m³ · μ ${nf(b.muMpas,2)} mPa·s`,tk.visk?'manuell viskositet':'beregnet (tilnærmet)')}
+  </tbody></table></div>
+  <p class="k" style="margin-top:6px">Darcy–Weisbach med Swamee–Jain (glatt PE-rør). Brønnene regnes som parallelle, med samme strømning i hver. Viskositeten for etanol/vann er beregnet ut fra tabellverdier ved 20 °C og vannets temperaturavhengighet. Bruk produsentens datablad i «Viskositet manuelt» for nøyaktige tall, og for tillegget ved turbo-/riflet kollektor.</p>`;
+}
+document.addEventListener('click',e=>{if(e.target.id==='trtTrykkBtn'){tkApen=!tkApen;const b=$('trtTrykk');if(b){b.hidden=!tkApen;if(tkApen)b.innerHTML=trykkHtml()}}});
+document.addEventListener('input',e=>{const id=e.target.dataset?.tk;if(!id)return;tk[id]=e.target.value.replace(',','.');const r=e.target.closest('#trtTrykk');if(r&&e.target.tagName!=='SELECT'){const pos=e.target.selectionStart,fokus=id;r.innerHTML=trykkHtml();const ny=r.querySelector(`[data-tk="${fokus}"]`);if(ny){ny.focus();try{ny.setSelectionRange(pos,pos)}catch{}}}});
+document.addEventListener('change',e=>{const id=e.target.dataset?.tk;if(!id||e.target.tagName!=='SELECT')return;tk[id]=e.target.value;const r=e.target.closest('#trtTrykk');if(r)r.innerHTML=trykkHtml()});
+
 // ================= TRT / EED =================
 // Termisk responstest: Intab-fil inn → analyse (linjekilde) → rapport (PDF).
 const trtDocs={};let trtRef=null,trtAktiv=null,trtData=null,trtRes=null;
@@ -3714,7 +3774,8 @@ function tegnTrt(){
   if(trtAktiv){tegnTrtSkjema();return}
   const L=Object.values(trtDocs).sort((a,b)=>(b.endret||0)-(a.endret||0));
   const ref=trtRef?`${(trtRef.NO||[]).length} i Norge, ${(trtRef.SE||[]).length} i Sverige og ${(trtRef.FI||[]).length} i Finland`:'ingen';
-  el.innerHTML=`<div class="tabhode"><h2 style="margin:0">TRT / EED</h2><span class="knapper" style="margin:0"><button type="button" class="primar" id="trtNy">Ny TRT</button>${admin?'<button type="button" id="trtRefBtn">Importer TRT-liste (Excel)</button>':''}</span></div>
+  el.innerHTML=`<div class="tabhode"><h2 style="margin:0">TRT / EED</h2><span class="knapper" style="margin:0"><button type="button" class="primar" id="trtNy">Ny TRT</button><button type="button" id="trtTrykkBtn">Trykkfall / strømning</button>${admin?'<button type="button" id="trtRefBtn">Importer TRT-liste (Excel)</button>':''}</span></div>
+  <div class="lseksjon" id="trtTrykk" style="margin:10px 0"${tkApen?'':' hidden'}>${tkApen?trykkHtml():''}</div>
   <p class="k">Last opp filen fra Intab (CSV eller Excel), så kjøres analysen automatisk og rapporten lages klar til utsending. Sammenligningsgrunnlag: ${ref} tidligere TRT-er.</p>
   ${L.length?`<div class="scroll"><table class="stack"><thead><tr><th>Prosjekt</th><th>Test</th><th>λ [W/mK]</th><th>Rb [mK/W]</th><th>T0 [°C]</th><th>Boks</th><th>Sist endret</th></tr></thead><tbody>${L.map(d=>`<tr data-trtapne="${esc(d.id)}" style="cursor:pointer"><td><b>${esc(d.navn||'(uten navn)')}</b><br><small class="k">${esc([d.adresse,d.sted].filter(Boolean).join(', '))}</small></td><td>${d.res?esc(kort(iso(new Date(d.res.paa))))+' – '+esc(kort(iso(new Date(d.res.slutt)))):'<span class="k">Ikke analysert</span>'}</td><td class="n">${d.res?nf(d.res.lam,2):''}</td><td class="n">${d.res?nf(d.res.Rb,4):''}</td><td class="n">${d.res?nf(d.res.T0,2):''}</td><td>${esc((TRT_BOKS[d.boks]||{}).navn||'')}</td><td>${d.endret?esc(nar(d.endret)):''}</td></tr>`).join('')}</tbody></table></div>`:'<p class="tom">Ingen TRT-er ennå. Trykk «Ny TRT».</p>'}
   <input type="file" id="trtRefFil" accept=".xlsx,.xls" hidden>
@@ -3756,7 +3817,7 @@ function tegnTrtSkjema(){
   ${pro.length?`<div class="rk" style="margin-bottom:8px"><label style="flex:1 1 200px">Hent fra brønn i appen<select id="trtBronnPro"><option value="">Velg prosjekt …</option>${pro.map(p=>`<option>${esc(p.toUpperCase())}</option>`).join('')}</select></label><label style="flex:0 1 140px">Brønn<select id="trtBronnNr"></select></label><button type="button" id="trtHentBronn">Hent</button></div>`:''}
   <div class="ansform">
    ${trtFelt('dybde','Borehullsdybde [m]',s.dybde,'number')}${trtFelt('kollektordyp','Kollektordyp [m]',s.kollektordyp,'number')}${trtFelt('grunnvann','Grunnvannsnivå [m]',s.grunnvann,'number')}${trtFelt('jorddyp','Jorddyp til berg [m]',s.jorddyp,'number')}
-   ${trtFelt('foring','Dyp foringsrør [m]',s.foring,'number')}${trtFelt('diameter','Borehullsdiameter [mm]',s.diameter||114,'number')}${trtFelt('kollektor','Kollektortype',s.kollektor,'text','F.eks. Standard 45 mm')}${trtFelt('vaeske','Kjølebærervæske',s.vaeske||'Bioetanol')}
+   ${trtFelt('foring','Dyp foringsrør [m]',s.foring,'number')}${trtFelt('diameter','Borehullsdiameter [mm]',s.diameter||114,'number')}${trtFelt('kollektor','Kollektortype',s.kollektor,'text','F.eks. Standard 45 mm')}${trtFelt('vaeske','Kjølebærervæske',s.vaeske||'Bioetanol')}${trtFelt('etanol','Etanolinnhold [vekt-%]',s.etanol??24,'number')}
    ${trtFelt('boredato','Boring ferdig',s.boredato,'date')}
    <label>Boreplan / plassering (bilde)<input type="file" id="trtPlanFil" accept="image/*"></label>
    ${s.plan?.url?`<img src="${esc(s.plan.url)}" alt="" style="max-width:260px;border-radius:8px;grid-column:1/-1">`:''}
@@ -3784,6 +3845,7 @@ function trtResHtml(s,r){
    ${rad('Uforstyrret middeltemperatur T0',nf(r.T0,2),'°C')}${rad('Gjennomsnittlig varmelast',nf(r.Q/1000,2),'kW')}${rad('Spesifikk varmelast',nf(r.q,1),'W/m')}
    ${rad('Gjennomstrømning',nf(r.flow,2),'l/s')}${rad('Temperaturdifferanse',nf(r.dT,2),'°C')}${rad('Aktivt dyp',nf(r.Ha,0),'m')}
    ${rad('Varme på / av',esc(nar(r.paa))+' / '+esc(nar(r.av)),nf(r.varighet,1)+' h')}${rad('Analysevindu',nf(r.fraH,1)+' – '+nf(r.tilH,1),'h (min. start 5rb²/a = '+nf(r.tMin,1)+' h)')}
+   ${(()=>{const m=String(s.kollektor||'').match(/(32|40|45|50)/);if(!m)return '';const sl=String(s.slange||'').match(/x\s*([\d.,]+)/);const od=+m[1];const id=sl?od-2*parseFloat(sl[1].replace(',','.')):0;const tm=r.pkt.length?r.pkt.reduce((a,p)=>a+p.T,0)/r.pkt.length:10;const rf=roerFall({od,sdr:17,id,lengde:2*(+s.kollektordyp||+s.dybde||0),flow:r.flow,etanol:s.etanol??24,T:tm,k:2});return rad('Reynoldstall under testen',nf(rf.Re,0),reTekst(rf.Re)+` · Ø${od} · væsketemp. ${nf(tm,1)} °C`)+rad('Trykkfall kollektor under testen',nf(rf.dp,1)+' kPa',nf(rf.dp/9.81,2)+' mVS')})()}
    ${rad('Forklaringsgrad R²',nf(r.r2,3),r.r2<0.9?'<span class="bad">Lav – sjekk analysevinduet</span>':'')}
    ${sm?rad('Sammenlignet med Norge',`median ${nf(sm.med,1)}`,`${sm.n} TRT-er · λ høyere enn ${sm.pct} %`):''}
   </tbody></table></div>
@@ -4032,6 +4094,6 @@ async function hentNavn(){
 })();
 }
 </script>
-<script>(function(){var V="1797419095",vist=false;function sjekk(){if(vist)return;fetch("versjon.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(t&&t!==V){vist=true;var b=document.createElement("div");b.className="mt-banner";b.style.cssText="position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9999;background:#F37A0A;color:#141619;padding:10px 16px;border-radius:10px;font-weight:600;display:flex;gap:12px;align-items:center;box-shadow:0 4px 18px rgba(0,0,0,.4)";b.innerHTML="<span>"+(window.mtSprak==="no"?"Ny versjon av appen er klar.":"A new version of the app is ready.")+"</span>";var k=document.createElement("button");k.textContent=window.mtSprak==="no"?"Oppdater":"Update";k.style.cssText="background:#141619;color:#fff;border:0;border-radius:8px;padding:6px 12px;cursor:pointer";k.onclick=function(){location.reload()};b.appendChild(k);document.body.appendChild(b)}}).catch(function(){})}sjekk();setInterval(sjekk,180000);document.addEventListener("visibilitychange",function(){if(!document.hidden)sjekk()})})();</script>
+<script>(function(){var V="1797420122",vist=false;function sjekk(){if(vist)return;fetch("versjon.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(t&&t!==V){vist=true;var b=document.createElement("div");b.className="mt-banner";b.style.cssText="position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9999;background:#F37A0A;color:#141619;padding:10px 16px;border-radius:10px;font-weight:600;display:flex;gap:12px;align-items:center;box-shadow:0 4px 18px rgba(0,0,0,.4)";b.innerHTML="<span>"+(window.mtSprak==="no"?"Ny versjon av appen er klar.":"A new version of the app is ready.")+"</span>";var k=document.createElement("button");k.textContent=window.mtSprak==="no"?"Oppdater":"Update";k.style.cssText="background:#141619;color:#fff;border:0;border-radius:8px;padding:6px 12px;cursor:pointer";k.onclick=function(){location.reload()};b.appendChild(k);document.body.appendChild(b)}}).catch(function(){})}sjekk();setInterval(sjekk,180000);document.addEventListener("visibilitychange",function(){if(!document.hidden)sjekk()})})();</script>
 </body>
 </html>
