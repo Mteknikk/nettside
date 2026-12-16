@@ -33,8 +33,18 @@
         <label>Email<input id="mtlEpost" type="email" autocomplete="username" required></label>
         <label>Password<input id="mtlPass" type="password" autocomplete="current-password"></label>
         <button class="mtl-primar" type="submit">Log in</button>
-        <button class="mtl-lenke" type="button" id="mtlLink">First time or forgot password? Get a login code by email</button>
+        <button class="mtl-lenke" type="button" id="mtlMidl">First time or forgot password? Get a temporary password by email</button>
       </form>
+      <form id="mtlMidlF" class="mtl-kode" novalidate hidden>
+        <label>Email or phone number<input id="mtlKontakt" autocomplete="username"></label>
+        <div id="mtlMer" hidden>
+          <p class="mtl-tekst" id="mtlMerTekst">You are not registered yet. Fill in your name to ask for access.</p>
+          <label>Your name<input id="mtlNavn" autocomplete="name"></label>
+          <label id="mtlEpost2L" hidden>Your email<input id="mtlEpost2" type="email" autocomplete="email"></label>
+        </div>
+        <button class="mtl-primar" type="submit" id="mtlMidlKnapp">Send temporary password</button>
+      </form>
+      <button class="mtl-lenke" type="button" id="mtlLink">Log in with a code by email instead</button>
       <p class="mtl-melding" role="status" id="mtlMeld">${esc(melding || '')}</p>
       <a class="mtl-tilbake" href="/">← Back to mteknikk.com</a>`);
     const meld = t => { el.querySelector('#mtlMeld').textContent = t; };
@@ -46,6 +56,32 @@
       meld('Logging in …');
       const { error } = await sb.auth.signInWithPassword({ email, password });
       if (error) meld(error.message === 'Invalid login credentials' ? 'Wrong email or password.' : 'Could not log in: ' + error.message);
+    });
+    const mf = el.querySelector('#mtlMidlF');
+    el.querySelector('#mtlMidl').addEventListener('click', () => {
+      mf.hidden = false; const k = el.querySelector('#mtlKontakt'); if (!k.value) k.value = el.querySelector('#mtlEpost').value.trim(); k.focus();
+    });
+    mf.addEventListener('submit', async e => {
+      e.preventDefault();
+      const kontakt = el.querySelector('#mtlKontakt').value.trim();
+      if (!kontakt) return meld('Enter your email or phone number.');
+      const mer = !el.querySelector('#mtlMer').hidden;
+      const body = { action: 'passord', kontakt, navn: mer ? el.querySelector('#mtlNavn').value.trim() : '', epost: mer ? el.querySelector('#mtlEpost2').value.trim() : '' };
+      if (mer && !body.navn) return meld('Enter your name.');
+      if (mer && !kontakt.includes('@') && !body.epost) return meld('Enter your email.');
+      meld('Sending …'); el.querySelector('#mtlMidlKnapp').disabled = true;
+      let d = null;
+      try { const r = await sb.functions.invoke('tilgang', { body }); d = r.data || (await r.error?.context?.json?.().catch(() => null)); } catch { }
+      el.querySelector('#mtlMidlKnapp').disabled = false;
+      const st = d?.status;
+      if (st === 'sendt') { if (kontakt.includes('@')) el.querySelector('#mtlEpost').value = kontakt; mf.hidden = true; el.querySelector('#mtlPass').value = ''; el.querySelector('#mtlPass').focus(); return meld(`We sent a temporary password to ${d.til}. Log in with your email and that password above.`); }
+      if (st === 'vent') return meld(`A temporary password was sent to ${d.til} a few minutes ago. Check your inbox (and spam), or try again in 5 minutes.`);
+      if (st === 'mangler_epost') return meld('Your phone number is registered, but without an email address. Ask your manager to add your email, then try again.');
+      if (st === 'trenger_info') { el.querySelector('#mtlMer').hidden = false; el.querySelector('#mtlEpost2L').hidden = !!d.erEpost; el.querySelector('#mtlMidlKnapp').textContent = 'Ask for access'; el.querySelector('#mtlNavn').focus(); return meld(''); }
+      if (st === 'forespurt') { mf.hidden = true; return meld('Your request has been sent to the administrator. When it is approved, you get a temporary password by email.'); }
+      if (st === 'ugyldig') return meld('Check the email address or phone number.');
+      if (st === 'ikke_satt_opp') { el.querySelector('#mtlEpost').value = kontakt.includes('@') ? kontakt : el.querySelector('#mtlEpost').value; return el.querySelector('#mtlLink').click(); }
+      meld('Could not send: ' + (d?.error || 'no answer from the server'));
     });
     el.querySelector('#mtlLink').addEventListener('click', async () => {
       const email = el.querySelector('#mtlEpost').value.trim();
@@ -199,11 +235,17 @@
       <p class="mt-meld" id="mtGodkjMeld" role="status"></p>
       <div class="mt-knapper"><button type="button" id="mtGodkjLukk">Close</button></div></div>`);
     d.querySelector('#mtGodkjLukk').onclick = () => d.close();
+    const sendNy = async (email, navn) => {
+      try { const r = await sb.functions.invoke('tilgang', { body: { action: 'send_ny', email, navn } }); return r.data?.status === 'sendt'; } catch { return false; }
+    };
     const beslutt = async (v, ja) => {
       const [c, u] = v.split('|');
       const { error } = await sb.rpc('decide_member', { p_company: c, p_user: u, p_approve: ja });
       if (error) { d.querySelector('#mtGodkjMeld').textContent = 'Error: ' + error.message; return; }
-      d.close(); godkjennDialog();
+      const m = liste.find(x => x.company_id === c && x.user_id === u);
+      const ok = ja && m?.email ? await sendNy(m.email, m.name || '') : false;
+      d.close(); await godkjennDialog();
+      if (ja) { const ml = document.querySelector('#mtGodkjMeld'); if (ml) ml.textContent = ok ? `Approved. A temporary password was sent to ${m.email}.` : 'Approved. They can log in with "Get a temporary password by email".'; }
     };
     d.querySelectorAll('[data-ja]').forEach(b => b.onclick = () => beslutt(b.dataset.ja, true));
     d.querySelectorAll('[data-nei]').forEach(b => b.onclick = () => beslutt(b.dataset.nei, false));
@@ -211,7 +253,10 @@
       const u = b.dataset.tildel;
       const { error } = await sb.rpc('assign_user', { p_user: u, p_company: d.querySelector(`[data-firma="${u}"]`).value, p_role: d.querySelector(`[data-urolle="${u}"]`).value });
       if (error) { d.querySelector('#mtGodkjMeld').textContent = 'Error: ' + error.message; return; }
-      d.close(); godkjennDialog();
+      const uu = MT.utenFirma.find(x => x.user_id === u);
+      const ok = uu?.email ? await sendNy(uu.email, '') : false;
+      d.close(); await godkjennDialog();
+      const ml = document.querySelector('#mtGodkjMeld'); if (ml) ml.textContent = ok ? `Approved. A temporary password was sent to ${uu.email}.` : 'Approved. They can log in with "Get a temporary password by email".';
     });
     d.querySelectorAll('[data-avvis]').forEach(b => b.onclick = async () => {
       const { error } = await sb.rpc('dismiss_user', { p_user: b.dataset.avvis });
