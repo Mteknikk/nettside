@@ -23,14 +23,14 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
-<script src="supabase.js?v=1797414890"></script>
-<link rel="stylesheet" href="mt-runtime.css?v=1797414890">
-<script src="mt-sprak.js?v=1797414890"></script>
-<script src="mt-runtime.js?v=1797414890"></script>
-<script src="mt-les.js?v=1797414890"></script>
+<script src="supabase.js?v=1797415527"></script>
+<link rel="stylesheet" href="mt-runtime.css?v=1797415527">
+<script src="mt-sprak.js?v=1797415527"></script>
+<script src="mt-runtime.js?v=1797415527"></script>
+<script src="mt-les.js?v=1797415527"></script>
 <link rel="stylesheet" href="leaflet/leaflet.css">
 <script src="leaflet/leaflet.js"></script>
-<script src="mt-kart.js?v=1797414890"></script>
+<script src="mt-kart.js?v=1797415527"></script>
 
 <style>
 header{padding:28px 0 8px}
@@ -353,6 +353,7 @@ td .knapper{gap:6px}
     <div class="knapper"><button class="primar" type="submit" id="cLagre">Set out</button></div>
   </form>
   <div class="lseksjon"><div class="tabhode"><h2 id="cUteT">Out now</h2><label style="flex:0 1 260px">Find<input type="search" id="cSok" placeholder="Project, street, type or no." autocomplete="off"></label></div><div id="cUte"><p class="tom">No containers out.</p></div></div>
+  <div class="lseksjon" id="cUeS" hidden><h2 id="cUeT">In storage at subcontractors (UE)</h2><div id="cUeListe"></div></div>
   <div class="lseksjon"><h2>Recently picked up</h2><div class="scroll"><table class="stack chist"><thead><tr><th>Container</th><th>Project</th><th>Out</th><th>Picked up</th><th>Days</th><th>Result</th></tr></thead><tbody id="cHist"></tbody></table></div></div>
 </div></section>
 
@@ -2415,7 +2416,10 @@ function tegnCont(){
   oppdaterContVarsel();try{$('ueListe').innerHTML=ueNavn().map(n=>`<option value="${esc(n)}">`).join('')}catch{}
   if($('vCont').hidden)return;
   const O=opphold(),q=$('cSok').value.trim().toLowerCase();
-  const ute=O.filter(o=>!o.inn&&(!q||`${o.type} ${o.nr} ${o.prosjekt} ${o.ue} ${adrTekst(o.prosjekt)}`.toLowerCase().includes(q))).sort((a,b)=>(forsinket(b)-forsinket(a))||(a.ut||'').localeCompare(b.ut||''));
+  const hosUe=O.filter(o=>!o.inn&&o.ue&&(!q||`${o.type} ${o.nr} ${o.ue}`.toLowerCase().includes(q))).sort((a,b)=>(a.ue||'').localeCompare(b.ue||'')||(a.ut||'').localeCompare(b.ut||''));
+  $('cUeS').hidden=!hosUe.length;$('cUeT').textContent=`In storage at subcontractors (UE) (${hosUe.length})`;
+  $('cUeListe').innerHTML=hosUe.map(o=>`<div class="ckort"><span class="nv">${esc(cNavn(o))} · ${esc(o.ue)}</span><small>In storage since ${esc(kort(o.ut))} · <span>${dogn(o.ut)} day${dogn(o.ut)===1?'':'s'}</span> · registered by ${esc(navnPa(o.uid))}${o.kom?' · '+esc(o.kom):''}</small><span class="ak"><button type="button" class="primar" data-chent="${esc(o.id)}">Pick up</button>${o.uid===meg||eier?`<button type="button" class="lite" data-cangre="${esc(o.id)}">Undo</button>`:''}</span></div>`).join('');
+  const ute=O.filter(o=>!o.inn&&!o.ue&&(!q||`${o.type} ${o.nr} ${o.prosjekt} ${o.ue} ${adrTekst(o.prosjekt)}`.toLowerCase().includes(q))).sort((a,b)=>(forsinket(b)-forsinket(a))||(a.ut||'').localeCompare(b.ut||''));
   $('cUteT').textContent=`Out now (${ute.length})`;
   $('cUte').innerHTML=ute.length?ute.map(o=>`<div class="ckort${forsinket(o)?' sen':''}"><span class="nv">${esc(cNavn(o))} · ${o.ue?'<span class="stat">UE</span> '+esc(o.ue):esc(o.prosjekt)}${forsinket(o)?`<span class="sent">Not picked up – ${dagerUte(o)} days</span>`:''}</span><small>${adrTekst(o.prosjekt)?esc(adrTekst(o.prosjekt))+kartKnapp(o.prosjekt)+' · ':''}Out since ${esc(kort(o.ut))} · <span class="dg">${dogn(o.ut)} day${dogn(o.ut)===1?'':'s'}</span> · set out by ${esc(navnPa(o.uid))}${o.kom?' · '+esc(o.kom):''}${o.pos&&kartLenkeKoord(o.pos)?` · <a class="lenke" href="${esc(kartLenkeKoord(o.pos))}" target="_blank" rel="noopener">Exact position</a>`:''}</small><span class="ak"><button type="button" class="primar" data-chent="${esc(o.id)}">Pick up</button>${o.uid===meg||eier?`<button type="button" class="lite" data-cangre="${esc(o.id)}">Undo</button>`:''}</span></div>`).join(''):'<p class="tom">No containers out.</p>';
   const hent=O.filter(o=>o.inn&&(!q||`${o.type} ${o.nr} ${o.sted}`.toLowerCase().includes(q))).sort((a,b)=>(b.inn.dato||'').localeCompare(a.inn.dato||'')).slice(0,25);
