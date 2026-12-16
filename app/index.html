@@ -23,14 +23,14 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
-<script src="supabase.js?v=1797415783"></script>
-<link rel="stylesheet" href="mt-runtime.css?v=1797415783">
-<script src="mt-sprak.js?v=1797415783"></script>
-<script src="mt-runtime.js?v=1797415783"></script>
-<script src="mt-les.js?v=1797415783"></script>
+<script src="supabase.js?v=1797418072"></script>
+<link rel="stylesheet" href="mt-runtime.css?v=1797418072">
+<script src="mt-sprak.js?v=1797418072"></script>
+<script src="mt-runtime.js?v=1797418072"></script>
+<script src="mt-les.js?v=1797418072"></script>
 <link rel="stylesheet" href="leaflet/leaflet.css">
 <script src="leaflet/leaflet.js"></script>
-<script src="mt-kart.js?v=1797415783"></script>
+<script src="mt-kart.js?v=1797418072"></script>
 
 <style>
 header{padding:28px 0 8px}
@@ -43,7 +43,7 @@ nav button[aria-pressed=true]{background:var(--rose);color:#141619;border-color:
 </style>
 <header><div class="wrap">
   <div><h1></h1><p id="hei"></p></div>
-  <nav id="faner" hidden><button id="tFor" aria-pressed="true">Log hours</button><button id="tCont" aria-pressed="false">Containers</button><button id="tUe" aria-pressed="false">UE</button><button id="tBronn" aria-pressed="false">Wells &amp; reports</button><button id="tLager" aria-pressed="false">Warehouse</button><button id="tPro" aria-pressed="false" hidden>Projects</button><button id="tOver" aria-pressed="false" hidden>Overview (admin)</button><button id="tAns" aria-pressed="false" hidden>Employees</button></nav>
+  <nav id="faner" hidden><button id="tFor" aria-pressed="true">Log hours</button><button id="tCont" aria-pressed="false">Containers</button><button id="tBronn" aria-pressed="false">Wells &amp; reports</button><button id="tLager" aria-pressed="false">Warehouse</button><button id="tTrt" aria-pressed="false" hidden>TRT/EED</button><button id="tPro" aria-pressed="false" hidden>Projects</button><button id="tOver" aria-pressed="false" hidden>Overview (admin)</button><button id="tAns" aria-pressed="false" hidden>Employees</button></nav>
 </div><div class="wrap"><p id="status" role="status">Connecting …</p><button type="button" id="cVarsel" class="cvarsel" hidden></button><button type="button" id="rVarsel" class="cvarsel rv" hidden></button><button type="button" id="oVarsel" class="cvarsel rv" hidden></button><input type="file" id="rFil" accept="application/pdf,image/*" hidden><input type="file" id="bFotoFil" accept="image/*" capture="environment" hidden><input type="file" id="pDokFil" accept="application/pdf,image/*" hidden></div></header>
 
 <style>
@@ -339,8 +339,9 @@ td .knapper{gap:6px}
 .ckort .dg{font-family:"Inter Tight";font-weight:600;color:var(--rose)}
 .chist{font-size:14px}
 </style>
-<section id="vUe" hidden><div class="wrap"><div class="lseksjon"><div class="tabhode"><h2 id="ueT">Subcontractors (UE)</h2></div><p class="k">Places where containers are stored at a subcontractor. Tap a UE to see the containers there.</p><div id="ueListe2"></div></div></div></section>
-<section id="vCont" hidden><div class="wrap">
+<section id="vTrt" hidden><div class="wrap"><div class="lseksjon" id="trtInnhold"></div></div></section>
+<section id="vUe" hidden><div class="wrap"><div class="knapper cvis" style="margin:0 0 12px"><button type="button" data-cvis="cont">Containers</button><button type="button" data-cvis="ue" class="primar">UE</button></div><div class="lseksjon"><div class="tabhode"><h2 id="ueT">Subcontractors (UE)</h2></div><div id="ueListe2"></div></div></div></section>
+<section id="vCont" hidden><div class="wrap"><div class="knapper cvis" style="margin:0 0 12px"><button type="button" data-cvis="cont" class="primar">Containers</button><button type="button" data-cvis="ue">UE</button></div>
   <form class="cform" id="cForm" novalidate>
     <h2>Set out a container</h2>
     <label>Date<input type="date" id="cDato"></label>
@@ -1007,24 +1008,38 @@ $('reqForm').addEventListener('submit',async e=>{
 // Faner
 function fane(n){
   if(n===true)n='over';if(n===false)n='for';
-  const F={for:['vFor','tFor'],cont:['vCont','tCont'],ue:['vUe','tUe'],bronn:['vBronn','tBronn'],lager:['vLager','tLager'],pro:['vPro','tPro'],over:['vOver','tOver'],ans:['vAns','tAns']};
-  for(const[k,[v,t]]of Object.entries(F)){$(v).hidden=k!==n;$(t).setAttribute('aria-pressed',k===n)}
-  if(n==='over')visOversikt();if(n==='lager')tegnLager();if(n==='pro')tegnProsjekter();if(n==='cont')tegnCont();if(n==='ue')tegnUe();if(n==='bronn')tegnBronner(true);if(n==='ans')tegnAnsatte();
+  const F={for:['vFor','tFor'],cont:['vCont','tCont'],ue:['vUe','tCont'],trt:['vTrt','tTrt'],bronn:['vBronn','tBronn'],lager:['vLager','tLager'],pro:['vPro','tPro'],over:['vOver','tOver'],ans:['vAns','tAns']};
+  for(const[k,[v,t]]of Object.entries(F)){$(v).hidden=k!==n;$(t).setAttribute('aria-pressed',k===n)}if(n==='ue')$('tCont').setAttribute('aria-pressed',true);
+  if(n==='over')visOversikt();if(n==='lager')tegnLager();if(n==='pro')tegnProsjekter();if(n==='cont')tegnCont();if(n==='ue')tegnUe();if(n==='trt')tegnTrt();if(n==='bronn')tegnBronner(true);if(n==='ans')tegnAnsatte();
 }
 $('tFor').addEventListener('click',()=>fane('for'));
 $('tLager').addEventListener('click',()=>fane('lager'));
 $('tCont').addEventListener('click',()=>fane('cont'));
-$('tUe').addEventListener('click',()=>fane('ue'));
-new MutationObserver(()=>{$('tUe').hidden=$('tCont').hidden}).observe($('tCont'),{attributes:true,attributeFilter:['hidden']});$('tUe').hidden=$('tCont').hidden;
-let ueApen=null;
+document.addEventListener('click',e=>{const v=e.target.closest('[data-cvis]');if(v)fane(v.dataset.cvis)});
+$('tTrt').addEventListener('click',()=>fane('trt'));
+// ================= UE (underentreprenører) med navn, adresse og containere =================
+const ueReg={};
+function startUe(){db.collection('ue').onSnapshot(s=>{for(const k of Object.keys(ueReg))delete ueReg[k];s.docs.forEach(d=>{ueReg[d.id]={...d.data(),id:d.id}});tegnCont()},()=>{})}
+const ueOppslag=n=>{const k=String(n||'').trim().toLowerCase();return Object.values(ueReg).find(u=>String(u.navn||'').toLowerCase()===k||(u.alias||[]).some(a=>String(a).toLowerCase()===k))||null};
+const ueKanon=n=>ueOppslag(n)?.navn||n;
+let ueApen=null,ueRed=null;
 function tegnUe(){
   if($('vUe').hidden)return;
-  const O=opphold();const navn=[...new Set(O.map(o=>o.ue).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'nb'));
+  const O=opphold();const navn=[...new Set([...O.map(o=>o.ue).filter(Boolean).map(ueKanon),...Object.values(ueReg).map(u=>u.navn)])].sort((a,b)=>a.localeCompare(b,'nb'));
   $('ueT').textContent=`Subcontractors (UE) (${navn.length})`;
-  $('ueListe2').innerHTML=navn.length?navn.map(n=>{const her=O.filter(o=>o.ue===n&&!o.inn),tidl=O.filter(o=>o.ue===n&&o.inn);const pr={};her.forEach(o=>pr[o.type]=(pr[o.type]||0)+1);const apen=ueApen===n;
-    return `<div class="ckort" style="cursor:pointer" data-ueapne="${esc(n)}"><span class="nv">${esc(n)} <span class="stat">${her.length} container${her.length===1?'':'s'}</span></span><small>${her.length?Object.entries(pr).map(([t,k])=>`${k} × ${esc(t)}`).join(' · '):'No containers there now'}${tidl.length?` · ${tidl.length} picked up earlier`:''}</small><span class="ak"><button type="button" class="lite" data-ueapne="${esc(n)}">${apen?'Hide':'Show'}</button></span></div>`+(apen?`<div class="scroll" style="margin:0 0 14px"><table class="stack chist"><thead><tr><th>Container</th><th>In storage since</th><th>Picked up</th><th>Days</th><th>Result</th></tr></thead><tbody>${[...her,...tidl].sort((a,b)=>(!!a.inn-!!b.inn)||(b.ut||'').localeCompare(a.ut||'')).map(o=>`<tr><td>${esc(cNavn(o))}</td><td class="n">${esc(kort(o.ut))}</td><td class="n">${o.inn?esc(kort(o.inn.dato)):'<b>Still there</b>'}</td><td class="n">${dogn(o.ut,o.inn?.dato)}</td><td>${o.inn?esc(innTekst(o.inn)):`<button type="button" class="primar" data-chent="${esc(o.id)}">Pick up</button>`}</td></tr>`).join('')}</tbody></table></div>`:'')}).join(''):'<p class="tom">No subcontractors yet. Register one under Containers: «At a subcontractor (UE)» when setting out, or «Stays at a subcontractor (UE)» when picking up.</p>';
+  $('ueListe2').innerHTML=navn.length?navn.map(n=>{const reg=ueOppslag(n);const her=O.filter(o=>o.ue&&ueKanon(o.ue)===n&&!o.inn),tidl=O.filter(o=>o.ue&&ueKanon(o.ue)===n&&o.inn);const pr={};her.forEach(o=>pr[o.type]=(pr[o.type]||0)+1);const apen=ueApen===n;
+    const red=ueRed===n?`<div class="ansform" style="margin:0 0 12px;padding:12px;border:1px solid var(--line);border-radius:10px"><label>Name<input id="ueNyNavn" value="${esc(n)}" autocomplete="off"></label><label>Address<input id="ueNyAdr" value="${esc(reg?.adresse||'')}" placeholder="E.g. Bodøveien 1345, 8030 Bodø" autocomplete="off"></label><div class="knapper"><button type="button" class="primar" data-uelagre="${esc(n)}">Save</button><button type="button" data-ueavbryt>Cancel</button></div></div>`:'';
+    return `<div class="ckort"><span class="nv" style="cursor:pointer" data-ueapne="${esc(n)}">${esc(n)} <span class="stat">${her.length} container${her.length===1?'':'s'}</span></span><small style="cursor:pointer" data-ueapne="${esc(n)}">${reg?.adresse?esc(reg.adresse)+'<br>':''}${her.length?Object.entries(pr).map(([t,k])=>`${k} × ${esc(t)}`).join(' · '):'No containers there now'}${tidl.length?` · ${tidl.length} picked up earlier`:''}</small><span class="ak"><button type="button" class="lite" data-ueendre="${esc(n)}">Edit</button><button type="button" class="lite" data-ueapne="${esc(n)}">${apen?'Hide':'Show'}</button></span></div>${red}`+(apen?`<div class="scroll" style="margin:0 0 14px"><table class="stack chist"><thead><tr><th>Container</th><th>In storage since</th><th>Picked up</th><th>Days</th><th>Result</th></tr></thead><tbody>${[...her,...tidl].sort((a,b)=>(!!a.inn-!!b.inn)||(b.ut||'').localeCompare(a.ut||'')).map(o=>`<tr><td>${esc(cNavn(o))}</td><td class="n">${esc(kort(o.ut))}</td><td class="n">${o.inn?esc(kort(o.inn.dato)):'<b>Still there</b>'}</td><td class="n">${dogn(o.ut,o.inn?.dato)}</td><td>${o.inn?esc(innTekst(o.inn)):`<button type="button" class="primar" data-chent="${esc(o.id)}">Pick up</button>`}</td></tr>`).join('')}</tbody></table></div>`:'')}).join(''):'<p class="tom">No subcontractors yet. Register one under Containers: «At a subcontractor (UE)» when setting out, or «Stays at a subcontractor (UE)» when picking up.</p>';
 }
-document.addEventListener('click',e=>{const u=e.target.closest('[data-ueapne]');if(u&&!e.target.closest('[data-chent]')){ueApen=ueApen===u.dataset.ueapne?null:u.dataset.ueapne;tegnUe()}});
+document.addEventListener('click',async e=>{
+  const en=e.target.closest('[data-ueendre]');if(en){ueRed=ueRed===en.dataset.ueendre?null:en.dataset.ueendre;tegnUe();return}
+  if(e.target.closest('[data-ueavbryt]')){ueRed=null;tegnUe();return}
+  const l=e.target.closest('[data-uelagre]');if(l){const gml=l.dataset.uelagre,navn=$('ueNyNavn').value.trim(),adresse=$('ueNyAdr').value.trim();if(!navn){status('Enter the name.');return}
+    const reg=ueOppslag(gml);const alias=[...new Set([...(reg?.alias||[]),...(gml!==navn?[gml]:[]),...(reg&&reg.navn!==navn?[reg.navn]:[])])].filter(a=>a.toLowerCase()!==navn.toLowerCase());
+    try{await db.doc(`ue/${reg?.id||nyId()}`).set({navn,adresse,alias,endret:Date.now()});ueRed=null;status(`Saved: ${navn}.`)}catch(err){status('Could not save. ('+(err?.message||err)+')')}return}
+  const u=e.target.closest('[data-ueapne]');if(u&&!e.target.closest('[data-chent]')){ueApen=ueApen===u.dataset.ueapne?null:u.dataset.ueapne;tegnUe()}
+});
+
 $('tBronn').addEventListener('click',()=>fane('bronn'));
 $('tOver').addEventListener('click',()=>fane('over'));
 $('tPro').addEventListener('click',()=>fane('pro'));
@@ -2405,7 +2420,7 @@ function opphold(){
   const ev=Object.entries(contLogg).flatMap(([u,o])=>Object.values(o).map(e=>({...e,uid:u}))).sort((a,b)=>(a.tid||0)-(b.tid||0));
   const O={};
   for(const e of ev){
-    if(e.h==='ut')O[e.id]={id:e.id,uid:e.uid,type:e.type,nr:e.nr||'',prosjekt:e.prosjekt||'',ue:e.ue||'',sted:e.ue?'UE '+e.ue:(e.prosjekt||''),ut:e.dato,kom:e.kom||'',pos:e.pos||'',retur:!!e.retur,tid:e.tid,inn:null};
+    if(e.h==='ut')O[e.id]={id:e.id,uid:e.uid,type:e.type,nr:e.nr||'',prosjekt:e.prosjekt||'',ue:e.ue||'',sted:e.ue?'UE '+ueKanon(e.ue):(e.prosjekt||''),ut:e.dato,kom:e.kom||'',pos:e.pos||'',retur:!!e.retur,tid:e.tid,inn:null};
     else if(e.h==='inn'&&O[e.ref]&&!O[e.ref].inn)O[e.ref].inn={dato:e.dato,valg:e.valg,tipp:e.tipp||'',til:e.til,ue:e.ue||'',nyttProsjekt:e.nyttProsjekt,kom:e.kom||'',uid:e.uid,id:e.id};
   }
   return Object.values(O);
@@ -2414,7 +2429,7 @@ const dogn=(fra,til)=>Math.max(1,Math.round((parse(til||iso(new Date()))-parse(f
 const C_FRIST=5;
 const dagerUte=o=>Math.round((parse(iso(new Date()))-parse(o.ut))/864e5);
 const forsinket=o=>!o.inn&&!o.ue&&o.ut&&dagerUte(o)>C_FRIST;
-const ueNavn=()=>[...new Set(['Kongsberg Ferdigbetong','Retura Iris, Bodø',...opphold().map(o=>o.ue).filter(Boolean)])].sort();
+const ueNavn=()=>[...new Set([...Object.values(ueReg).map(u=>u.navn),'Kongsberg Ferdigbetong',...opphold().map(o=>o.ue).filter(Boolean).map(ueKanon)])].sort();
 const cNavn=o=>`${o.type||'Container'}${o.nr?' '+o.nr:''}`;
 function oppdaterContVarsel(){
   const sen=opphold().filter(forsinket);
@@ -2430,7 +2445,7 @@ function tegnCont(){
   const O=opphold(),q=$('cSok').value.trim().toLowerCase();
   const hosUe=O.filter(o=>!o.inn&&o.ue&&(!q||`${o.type} ${o.nr} ${o.ue}`.toLowerCase().includes(q))).sort((a,b)=>(a.ue||'').localeCompare(b.ue||'')||(a.ut||'').localeCompare(b.ut||''));
   $('cUeS').hidden=!hosUe.length;$('cUeT').textContent=`In storage at subcontractors (UE) (${hosUe.length})`;
-  $('cUeListe').innerHTML=hosUe.map(o=>`<div class="ckort"><span class="nv">${esc(cNavn(o))} · ${esc(o.ue)}</span><small>In storage since ${esc(kort(o.ut))} · <span>${dogn(o.ut)} day${dogn(o.ut)===1?'':'s'}</span> · registered by ${esc(navnPa(o.uid))}${o.kom?' · '+esc(o.kom):''}</small><span class="ak"><button type="button" class="primar" data-chent="${esc(o.id)}">Pick up</button>${o.uid===meg||eier?`<button type="button" class="lite" data-cangre="${esc(o.id)}">Undo</button>`:''}</span></div>`).join('');
+  $('cUeListe').innerHTML=hosUe.map(o=>`<div class="ckort"><span class="nv">${esc(cNavn(o))} · ${esc(ueKanon(o.ue))}</span><small>In storage since ${esc(kort(o.ut))} · <span>${dogn(o.ut)} day${dogn(o.ut)===1?'':'s'}</span> · registered by ${esc(navnPa(o.uid))}${o.kom?' · '+esc(o.kom):''}</small><span class="ak"><button type="button" class="primar" data-chent="${esc(o.id)}">Pick up</button>${o.uid===meg||eier?`<button type="button" class="lite" data-cangre="${esc(o.id)}">Undo</button>`:''}</span></div>`).join('');
   const ute=O.filter(o=>!o.inn&&!o.ue&&(!q||`${o.type} ${o.nr} ${o.prosjekt} ${o.ue} ${adrTekst(o.prosjekt)}`.toLowerCase().includes(q))).sort((a,b)=>(forsinket(b)-forsinket(a))||(a.ut||'').localeCompare(b.ut||''));
   $('cUteT').textContent=`Out now (${ute.length})`;
   $('cUte').innerHTML=ute.length?ute.map(o=>`<div class="ckort${forsinket(o)?' sen':''}"><span class="nv">${esc(cNavn(o))} · ${o.ue?'<span class="stat">UE</span> '+esc(o.ue):esc(o.prosjekt)}${forsinket(o)?`<span class="sent">Not picked up – ${dagerUte(o)} days</span>`:''}</span><small>${adrTekst(o.prosjekt)?esc(adrTekst(o.prosjekt))+kartKnapp(o.prosjekt)+' · ':''}Out since ${esc(kort(o.ut))} · <span class="dg">${dogn(o.ut)} day${dogn(o.ut)===1?'':'s'}</span> · set out by ${esc(navnPa(o.uid))}${o.kom?' · '+esc(o.kom):''}${o.pos&&kartLenkeKoord(o.pos)?` · <a class="lenke" href="${esc(kartLenkeKoord(o.pos))}" target="_blank" rel="noopener">Exact position</a>`:''}</small><span class="ak"><button type="button" class="primar" data-chent="${esc(o.id)}">Pick up</button>${o.uid===meg||eier?`<button type="button" class="lite" data-cangre="${esc(o.id)}">Undo</button>`:''}</span></div>`).join(''):'<p class="tom">No containers out.</p>';
@@ -3528,6 +3543,391 @@ table{width:100%;border-collapse:collapse;font-size:8.6pt}table.kort td{white-sp
   finally{if(knapp)knapp.disabled=false}
 }
 
+// ================= TRT / EED =================
+// Termisk responstest: Intab-fil inn → analyse (linjekilde) → rapport (PDF).
+const trtDocs={};let trtRef=null,trtAktiv=null,trtData=null,trtRes=null;
+const TRT_BOKS={'15':{navn:'15 kW',kwhPuls:0.1,lPuls:10},'7.5':{navn:'7,5 kW',kwhPuls:0.005,lPuls:10}};
+const nf=(v,d=2)=>v===null||v===undefined||!isFinite(v)?'–':Number(v).toFixed(d).replace('.',',');
+const tall2=v=>{const n=parseFloat(String(v??'').replace(/\s/g,'').replace(',','.'));return isFinite(n)?n:null};
+function startTrt(){
+  db.collection('trt').onSnapshot(s=>{for(const k of Object.keys(trtDocs))delete trtDocs[k];s.docs.forEach(d=>{trtDocs[d.id]={...d.data(),id:d.id}});if(!$('vTrt').hidden&&!trtAktiv)tegnTrt()},()=>{});
+  db.doc('trtref/alle').get().then(d=>{trtRef=d.exists?d.data():null}).catch(()=>{});
+}
+
+// ---------- Innlesing av Intab-fil (CSV eller Excel) ----------
+async function trtLesFil(fil){
+  let tekst;
+  if(/\.xlsx?$/i.test(fil.name)||/sheet|excel/i.test(fil.type)){
+    const XLSX=await lastSkript('lib/xlsx.full.min.js','XLSX');
+    const wb=XLSX.read(await fil.arrayBuffer(),{type:'array',cellDates:true});
+    tekst=XLSX.utils.sheet_to_csv(wb.Sheets[wb.SheetNames[0]],{FS:';',dateNF:'dd.mm.yyyy',rawNumbers:true});
+  }else tekst=new TextDecoder('windows-1252').decode(await fil.arrayBuffer());
+  return trtParse(tekst);
+}
+function trtParse(tekst){
+  const linjer=tekst.split(/\r?\n/).map(l=>l.split(';').map(c=>c.trim()));
+  const navnRad=linjer.find(c=>c.some(z=>/sensor name/i.test(z)))||linjer.find(c=>c.some(z=>/flow/i.test(z)));
+  if(!navnRad)throw new Error('Fant ikke kolonnenavnene (Flow, Power, Inlet, Outlet) i filen.');
+  const fi=(re,ikke)=>navnRad.findIndex(z=>re.test(z)&&!(ikke&&ikke.test(z)));
+  const iF=fi(/flow|strøm/i),iP=fi(/power|effekt|pulse/i,/flow/i),iI=fi(/inlet|inn/i),iU=fi(/outlet|ut\b/i);
+  if(iF<0||iP<0||iI<0||iU<0)throw new Error('Fant ikke alle kanalene (Flow, Power, Inlet, Outlet).');
+  const dato=s=>{let m=String(s).match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);if(m)return [+m[1],+m[2],+m[3]];m=String(s).match(/^(\d{1,2})[./](\d{1,2})[./](\d{2,4})/);if(m)return [m[3].length===2?2000+ +m[3]:+m[3],+m[2],+m[1]];return null};
+  const tid=s=>{const m=String(s).match(/(\d{1,2}):(\d{2})(?::(\d{2}))?/);return m?[+m[1],+m[2],+(m[3]||0)]:null};
+  const ut=[];
+  for(const c of linjer){
+    if(c.length<5)continue;const d=dato(c[0]);if(!d)continue;
+    let t=tid(c[1]);if(!t){t=tid(c[0].split(/\s+/)[1]||'')}if(!t)continue;
+    const n=i=>{const v=parseFloat(String(c[i]||'').replace(/\s/g,'').replace(',','.'));return isFinite(v)?v:0};
+    ut.push({t:new Date(d[0],d[1]-1,d[2],t[0],t[1],t[2]).getTime(),fl:n(iF),pw:n(iP),ti:n(iI),tu:n(iU)});
+  }
+  if(ut.length<20)throw new Error('Fant for få måleverdier i filen.');
+  ut.sort((a,b)=>a.t-b.t);
+  return ut;
+}
+
+// ---------- Analyse ----------
+const median=a=>{const b=a.filter(v=>isFinite(v)).sort((x,y)=>x-y);return b.length?b[Math.floor(b.length/2)]:NaN};
+function trtAnalyser(rader,s){
+  const boks=TRT_BOKS[s.boks||'15']||TRT_BOKS['15'];
+  const kwh=+s.kwhPuls||boks.kwhPuls,lpp=+s.lPuls||boks.lPuls;
+  const R=rader.filter(r=>!(r.ti===0&&r.tu===0));
+  const n=R.length;const dF=[NaN],dP=[NaN],dt=[NaN];
+  for(let i=1;i<n;i++){dt.push((R[i].t-R[i-1].t)/1000);dF.push(R[i].fl-R[i-1].fl);dP.push(R[i].pw-R[i-1].pw)}
+  const mF=median(dF.filter(v=>v>0)),mP=median(dP.filter(v=>v>0));
+  const ok=(v,m)=>isFinite(v)&&v>=0&&(!isFinite(m)||v<=m*8);
+  const P=R.map((_,i)=>i&&ok(dP[i],mP)&&dt[i]>0?dP[i]*kwh*3600/dt[i]:NaN);
+  const F=R.map((_,i)=>i&&ok(dF[i],mF)&&dt[i]>0?dF[i]*lpp/dt[i]:NaN);
+  const mPkW=median(P.filter(v=>v>0));
+  let i0=-1;for(let i=1;i<n-3;i++){if(P[i]>0.3*mPkW&&P[i+1]>0.3*mPkW&&P[i+2]>0.3*mPkW){i0=i;break}}
+  if(i0<0)throw new Error('Fant ikke når varmen ble slått på (ingen økning i effekt-pulser).');
+  let i1=n-1;while(i1>i0&&!(P[i1]>0.3*mPkW))i1--;
+  // hvilken føler er inn i brønnen (varmest under oppvarming)
+  let si=0,su=0;for(let i=i0;i<=i1;i++){si+=R[i].ti;su+=R[i].tu}
+  const innErTi=si>=su;const inn=r=>innErTi?r.ti:r.tu,fra=r=>innErTi?r.tu:r.ti;
+  // uforstyrret temperatur
+  const tStart=R[0].t;let T0=+s.t0Manuell||null,t0n=0;
+  if(!T0){let sum=0;const a=+s.t0FraMin||0,b=s.t0TilMin?+s.t0TilMin:Infinity;
+    for(let i=0;i<i0;i++){const m=(R[i].t-tStart)/60000;if(m<a||m>b)continue;if(!(F[i]>0)&&i>0)continue;sum+=R[i].ti+R[i].tu;t0n+=2}
+    if(!t0n){for(let i=0;i<i0;i++){sum+=R[i].ti+R[i].tu;t0n+=2}}
+    T0=sum/t0n}
+  const snitt=a=>{const b=a.filter(v=>isFinite(v));return b.length?b.reduce((x,y)=>x+y,0)/b.length:NaN};
+  const Q=snitt(P.slice(i0,i1+1))*1000,flow=snitt(F.slice(i0,i1+1));
+  const dT=snitt(R.slice(i0,i1+1).map(r=>inn(r)-fra(r)));
+  const H=+s.kollektordyp||+s.dybde,gw=+s.grunnvann||0;const Ha=H-gw-1;
+  if(!(Ha>0))throw new Error('Fyll inn kollektordyp (og grunnvannsnivå).');
+  const q=Q/Ha,rb=(+s.diameter||114)/2000,C=(+s.vhk||2)*1e6;
+  const pkt=[];for(let i=i0+1;i<=i1;i++){const ts=(R[i].t-R[i0].t)/1000;if(ts>0)pkt.push({ts,h:ts/3600,T:(inn(R[i])+fra(R[i]))/2,ti:inn(R[i]),tu:fra(R[i])})}
+  const varighet=pkt.length?pkt[pkt.length-1].h:0;
+  const fit=(fraH,tilH)=>{const v=pkt.filter(p=>p.h>=fraH&&p.h<=tilH);if(v.length<10)return null;
+    const xs=v.map(p=>Math.log(p.ts)),ys=v.map(p=>p.T),N=v.length,mx=snitt(xs),my=snitt(ys);
+    let sxy=0,sxx=0,syy=0;for(let k=0;k<N;k++){sxy+=(xs[k]-mx)*(ys[k]-my);sxx+=(xs[k]-mx)**2;syy+=(ys[k]-my)**2}
+    const k=sxy/sxx,lam=q/(4*Math.PI*k),a=lam/C;
+    const Rb=snitt(v.map((p,j)=>(ys[j]-T0)/q-1/(4*Math.PI*lam)*(xs[j]+Math.log(4*a/rb**2)-0.5772)));
+    return {k,lam,Rb,a,r2:sxy*sxy/(sxx*syy),N,intercept:my-k*mx}};
+  let fraH=s.fraH!==''&&s.fraH!=null?+s.fraH:3,tilH=s.tilH!==''&&s.tilH!=null?+s.tilH:varighet;
+  let f=fit(fraH,tilH);if(!f)throw new Error('For få målepunkter i analysevinduet. Sjekk «Analyse fra/til».');
+  const tMin=5*rb**2/f.a/3600;
+  const konv=[];for(let e=Math.min(fraH+10,tilH);e<=tilH+0.01;e+=Math.max(1,(tilH-fraH)/40)){const g=fit(fraH,e);if(g)konv.push({h:e,lam:g.lam,Rb:g.Rb})}
+  return {R,P,F,i0,i1,innErTi,T0,t0n,Q,flow,dT,H,Ha,q,rb,C,pkt,fraH,tilH,varighet,tMin,konv,...f,
+    start:R[0].t,slutt:R[n-1].t,paa:R[i0].t,av:R[i1].t,kwh,lpp};
+}
+
+// ---------- Grafer ----------
+function trtGraf({serier,xNavn,yNavn,y2Navn,xLog,tittel,b=1500,h=760,yMin,yMax}){
+  const c=document.createElement('canvas');c.width=b;c.height=h;const g=c.getContext('2d');
+  g.fillStyle='#fff';g.fillRect(0,0,b,h);
+  const L=110,Rm=y2Navn?110:40,T=tittel?70:30,B=120,W=b-L-Rm,Hh=h-T-B;
+  const fx=v=>xLog?Math.log10(v):v;
+  const alleX=serier.flatMap(s=>s.x.filter((v,i)=>isFinite(s.y[i])&&(!xLog||v>0)).map(fx));
+  let x0=Math.min(...alleX),x1=Math.max(...alleX);if(xLog){x0=Math.floor(x0*2)/2;x1=Math.ceil(x1*2)/2}
+  const rng=(ak)=>{const v=serier.filter(s=>(s.akse||'v')===ak).flatMap(s=>s.y.filter(isFinite));if(!v.length)return [0,1];let a=Math.min(...v),z=Math.max(...v);if(ak==='v'&&yMin!=null)a=yMin;if(ak==='v'&&yMax!=null)z=yMax;const p=(z-a)*0.08||1;return [a-p,z+p]};
+  const [ya,yz]=rng('v'),[y2a,y2z]=rng('h');
+  const X=v=>L+(fx(v)-x0)/(x1-x0)*W,Y=(v,ak)=>ak==='h'?T+Hh-(v-y2a)/(y2z-y2a)*Hh:T+Hh-(v-ya)/(yz-ya)*Hh;
+  const pent=(a,z,n)=>{const r=(z-a)/n,p=Math.pow(10,Math.floor(Math.log10(r))),s=[1,2,2.5,5,10].map(m=>m*p).find(m=>m>=r);const ut=[];for(let v=Math.ceil(a/s)*s;v<=z+1e-9;v+=s)ut.push(+v.toFixed(6));return ut};
+  g.strokeStyle='#ddd';g.lineWidth=1;g.font='22px Arial';g.fillStyle='#333';g.textAlign='right';g.textBaseline='middle';
+  for(const v of pent(ya,yz,6)){const y=Y(v);g.beginPath();g.moveTo(L,y);g.lineTo(L+W,y);g.stroke();g.fillText(String(v).replace('.',','),L-10,y)}
+  if(y2Navn){g.textAlign='left';for(const v of pent(y2a,y2z,6)){g.fillText(String(v).replace('.',','),L+W+10,Y(v,'h'))}}
+  g.textAlign='center';g.textBaseline='top';
+  const xt=xLog?[0.1,0.2,0.5,1,2,5,10,20,50,100,200].filter(v=>fx(v)>=x0-1e-9&&fx(v)<=x1+1e-9):pent(x0,x1,10);
+  for(const v of xt){const x=X(v);g.beginPath();g.moveTo(x,T);g.lineTo(x,T+Hh);g.stroke();g.fillText(String(v).replace('.',','),x,T+Hh+10)}
+  g.strokeStyle='#888';g.strokeRect(L,T,W,Hh);
+  g.font='24px Arial';g.fillText(xNavn,L+W/2,T+Hh+44);
+  g.save();g.translate(30,T+Hh/2);g.rotate(-Math.PI/2);g.fillText(yNavn,0,0);g.restore();
+  if(y2Navn){g.save();g.translate(b-22,T+Hh/2);g.rotate(Math.PI/2);g.fillText(y2Navn,0,0);g.restore()}
+  if(tittel){g.font='bold 28px Arial';g.fillText(tittel,b/2,18)}
+  g.save();g.beginPath();g.rect(L,T,W,Hh);g.clip();
+  for(const s of serier){const ak=s.akse||'v';g.strokeStyle=s.farge;g.fillStyle=s.farge;g.lineWidth=s.bredde||3;g.setLineDash(s.strek?[14,10]:[]);
+    if(s.prikk){for(let i=0;i<s.x.length;i++){if(!isFinite(s.y[i])||(xLog&&!(s.x[i]>0)))continue;g.beginPath();g.arc(X(s.x[i]),Y(s.y[i],ak),2.6,0,7);g.fill()}continue}
+    g.beginPath();let ny=true;for(let i=0;i<s.x.length;i++){if(!isFinite(s.y[i])||(xLog&&!(s.x[i]>0))){ny=true;continue}const x=X(s.x[i]),y=Y(s.y[i],ak);if(ny){g.moveTo(x,y);ny=false}else g.lineTo(x,y)}g.stroke()}
+  g.restore();g.setLineDash([]);
+  // forklaring
+  g.font='22px Arial';g.textAlign='left';g.textBaseline='middle';let lx=L;const ly=h-30;
+  for(const s of serier){if(!s.navn)continue;g.strokeStyle=s.farge;g.fillStyle=s.farge;g.lineWidth=4;g.setLineDash(s.strek?[10,6]:[]);
+    if(s.prikk){g.beginPath();g.arc(lx+18,ly,6,0,7);g.fill()}else{g.beginPath();g.moveTo(lx,ly);g.lineTo(lx+36,ly);g.stroke()}
+    g.setLineDash([]);g.fillStyle='#333';g.fillText(s.navn,lx+44,ly);lx+=60+g.measureText(s.navn).width+30}
+  return c.toDataURL('image/png');
+}
+function trtFigurer(r,s){
+  const tH=r.R.map(x=>(x.t-r.paa)/3600000);
+  const ned=(arr)=>arr; // full oppløsning
+  const f2=trtGraf({serier:[{x:tH,y:ned(r.F),farge:'#1f6fd1',navn:'Gjennomstrømning [l/s]'},{x:tH,y:ned(r.P),farge:'#d1461f',navn:'Varmelast [kW]',akse:'h'}],xNavn:'Tid fra varmen ble slått på [h]',yNavn:'Gjennomstrømning [l/s]',y2Navn:'Varmelast [kW]',yMin:0});
+  const tinn=r.R.map(x=>r.innErTi?x.ti:x.tu),tfra=r.R.map(x=>r.innErTi?x.tu:x.ti);
+  const f3=trtGraf({serier:[{x:tH,y:tinn,farge:'#d1461f',navn:'Temperatur inn i brønn [°C]'},{x:tH,y:tfra,farge:'#1f6fd1',navn:'Temperatur fra brønn [°C]'},{x:[tH[0],tH[tH.length-1]],y:[r.T0,r.T0],farge:'#777',strek:true,navn:'Uforstyrret temperatur'}],xNavn:'Tid fra varmen ble slått på [h]',yNavn:'Temperatur [°C]'});
+  const ph=r.pkt.map(p=>p.h),pT=r.pkt.map(p=>p.T);
+  const modell=(lam,Rb)=>{const a=lam/r.C;return r.pkt.map(p=>r.T0+r.q/(4*Math.PI*lam)*(Math.log(4*a*p.ts/r.rb**2)-0.5772)+r.q*Rb)};
+  const modellA=(lam,Rb)=>{return r.pkt.map(p=>r.T0+r.q/(4*Math.PI*lam)*(Math.log(4*r.a*p.ts/r.rb**2)-0.5772)+r.q*Rb)};
+  const f4=trtGraf({serier:[{x:ph,y:pT,farge:'#222',prikk:true,navn:'Målt middeltemperatur'},{x:ph,y:modell(r.lam,r.Rb),farge:'#d1461f',navn:`Beregnet, Rb = ${nf(r.Rb,4)}`},{x:ph,y:modell(r.lam,r.Rb+0.005),farge:'#1f6fd1',strek:true,navn:`Rb = ${nf(r.Rb+0.005,4)}`},{x:ph,y:modell(r.lam,r.Rb-0.005),farge:'#2a9d4b',strek:true,navn:`Rb = ${nf(r.Rb-0.005,4)}`}],xNavn:'Tid [h] (logaritmisk)',yNavn:'Temperatur [°C]',xLog:true});
+  const l1=Math.round((r.lam-0.5)*10)/10,l2=Math.round((r.lam+0.5)*10)/10;
+  const f5=trtGraf({serier:[{x:ph,y:pT,farge:'#222',prikk:true,navn:'Målt middeltemperatur'},{x:ph,y:modellA(r.lam,r.Rb),farge:'#d1461f',navn:`λ = ${nf(r.lam,2)} W/mK`},{x:ph,y:modellA(l1,r.Rb),farge:'#1f6fd1',strek:true,navn:`λ = ${nf(l1,1)} W/mK`},{x:ph,y:modellA(l2,r.Rb),farge:'#2a9d4b',strek:true,navn:`λ = ${nf(l2,1)} W/mK`}],xNavn:'Tid [h] (logaritmisk)',yNavn:'Temperatur [°C]',xLog:true});
+  const f6=r.konv.length>2?trtGraf({serier:[{x:r.konv.map(k=>k.h),y:r.konv.map(k=>k.lam),farge:'#d1461f',navn:'λ [W/mK]'},{x:r.konv.map(k=>k.h),y:r.konv.map(k=>k.Rb),farge:'#1f6fd1',navn:'Rb [mK/W]',akse:'h'}],xNavn:'Slutt på analysevinduet [h]',yNavn:'λ [W/mK]',y2Navn:'Rb [mK/W]',h:620}):null;
+  return {f2,f3,f4,f5,f6,l1,l2};
+}
+
+// ---------- Sammenligning med tidligere TRT-er ----------
+function trtSammenlign(lam,sted){
+  if(!trtRef)return null;const L=(trtRef.NO||[]).filter(x=>x[5]>0),alle=L.map(x=>x[5]).sort((a,b)=>a-b);if(!alle.length)return null;
+  const med=alle[Math.floor(alle.length/2)],under=alle.filter(v=>v<lam).length/alle.length;
+  const st=String(sted||'').toLowerCase().replace(/\d/g,'').trim();
+  const lokal=st?L.filter(x=>String(x[1]).toLowerCase().includes(st)||st.includes(String(x[1]).toLowerCase().trim()||'@@')):[];
+  return {n:alle.length,med,pct:Math.round(under*100),lokal,lokMed:lokal.length?lokal.map(x=>x[5]).sort((a,b)=>a-b)[Math.floor(lokal.length/2)]:null,
+    se:(trtRef.SE||[]).filter(x=>x[5]>0).length,fi:(trtRef.FI||[]).filter(x=>x[5]>0).length};
+}
+
+// ---------- Tekster til rapporten ----------
+function trtTekster(s,r){
+  const sm=trtSammenlign(r.lam,s.sted);
+  const kol=s.kollektor||'kollektoren';
+  const t1=`Den analyserte borehullsmotstanden på ${nf(r.Rb,4)} mK/W gjelder for ${kol}. Ved dimensjonering for varmeuttak anbefales det å vurdere et tillegg på 0,02–0,03 mK/W til den analyserte borehullsmotstanden, da varmeoverføringsforholdene kan være forskjellige ved varmeuttak og varmetilførsel.`;
+  let t2=`Den effektive termiske konduktiviteten (λ-verdi eller varmeledningsevne) beskriver berggrunnens evne til å lede varme og representerer en gjennomsnittsverdi for hele det aktive borehullet.`;
+  if(s.berggrunn)t2+=` Berggrunnen i området består av ${s.berggrunn}.`;
+  if(sm){const rel=Math.abs(r.lam-sm.med)<0.15?'på nivå med':r.lam>sm.med?'over':'under';
+    t2+=` Den analyserte verdien på ${nf(r.lam,2)} W/mK ligger ${rel} medianverdien på ${nf(sm.med,1)} W/mK for ${sm.n} termiske responstester utført i Norge`+(sm.lokal.length>=2?`, og sammenlignes med ${sm.lokal.length} tidligere tester i ${s.sted.replace(/^\d+\s*/,'')} med median ${nf(sm.lokMed,1)} W/mK.`:'.');}
+  if(r.r2<0.9)t2+=` Kurvetilpasningen har en forklaringsgrad (R²) på ${nf(r.r2,2)}. Variasjoner i målingene utgjør en usikkerhet som bør tas i betraktning ved videre dimensjonering.`;
+  const t3=`På bakgrunn av den gjennomførte analysen rapporteres en effektiv termisk konduktivitet på ${nf(r.lam,2)} W/mK og en effektiv borehullsmotstand på ${nf(r.Rb,4)} mK/W.`;
+  return {t1,t2,t3};
+}
+
+// ---------- Visning ----------
+function tegnTrt(){
+  if($('vTrt').hidden)return;
+  const el=$('trtInnhold');
+  if(trtAktiv){tegnTrtSkjema();return}
+  const L=Object.values(trtDocs).sort((a,b)=>(b.endret||0)-(a.endret||0));
+  const ref=trtRef?`${(trtRef.NO||[]).length} i Norge, ${(trtRef.SE||[]).length} i Sverige og ${(trtRef.FI||[]).length} i Finland`:'ingen';
+  el.innerHTML=`<div class="tabhode"><h2 style="margin:0">TRT / EED</h2><span class="knapper" style="margin:0"><button type="button" class="primar" id="trtNy">Ny TRT</button>${admin?'<button type="button" id="trtRefBtn">Importer TRT-liste (Excel)</button>':''}</span></div>
+  <p class="k">Last opp filen fra Intab (CSV eller Excel), så kjøres analysen automatisk og rapporten lages klar til utsending. Sammenligningsgrunnlag: ${ref} tidligere TRT-er.</p>
+  ${L.length?`<div class="scroll"><table class="stack"><thead><tr><th>Prosjekt</th><th>Test</th><th>λ [W/mK]</th><th>Rb [mK/W]</th><th>T0 [°C]</th><th>Boks</th><th>Sist endret</th></tr></thead><tbody>${L.map(d=>`<tr data-trtapne="${esc(d.id)}" style="cursor:pointer"><td><b>${esc(d.navn||'(uten navn)')}</b><br><small class="k">${esc([d.adresse,d.sted].filter(Boolean).join(', '))}</small></td><td>${d.res?esc(kort(iso(new Date(d.res.paa))))+' – '+esc(kort(iso(new Date(d.res.slutt)))):'<span class="k">Ikke analysert</span>'}</td><td class="n">${d.res?nf(d.res.lam,2):''}</td><td class="n">${d.res?nf(d.res.Rb,4):''}</td><td class="n">${d.res?nf(d.res.T0,2):''}</td><td>${esc((TRT_BOKS[d.boks]||{}).navn||'')}</td><td>${d.endret?esc(nar(d.endret)):''}</td></tr>`).join('')}</tbody></table></div>`:'<p class="tom">Ingen TRT-er ennå. Trykk «Ny TRT».</p>'}
+  <input type="file" id="trtRefFil" accept=".xlsx,.xls" hidden>`;
+}
+function trtFelt(id,lbl,v,type='text',ph=''){return `<label>${lbl}<input data-trt="${id}" type="${type}" ${type==='number'?'step="any"':''} value="${esc(v??'')}" placeholder="${esc(ph)}" autocomplete="off"></label>`}
+function tegnTrtSkjema(){
+  const s=trtAktiv,el=$('trtInnhold');const r=trtRes;
+  const pro=Object.keys(bronnPro||{}).map(k=>k.replace(/^p_/,''));
+  el.innerHTML=`<div class="tabhode"><h2 style="margin:0">TRT · ${esc(s.navn||'Ny')}</h2><span class="knapper" style="margin:0"><button type="button" id="trtTilbake">← Alle TRT-er</button><button type="button" class="primar" id="trtLagre">Lagre</button>${s.id&&trtDocs[s.id]?'<button type="button" class="lite" id="trtSlett">Slett</button>':''}</span></div>
+  <h3>1. Prosjekt</h3><div class="ansform">
+   ${trtFelt('navn','Prosjektnavn',s.navn,'text','F.eks. Skogmo')}${trtFelt('adresse','Adresse',s.adresse,'text','F.eks. Jøssingveien 33')}${trtFelt('sted','Postnr. og sted',s.sted,'text','F.eks. 1359 Bærum')}${trtFelt('kunde','Kunde / oppdragsgiver',s.kunde)}
+   ${trtFelt('konsulent','Konsulent (valgfritt)',s.konsulent)}${trtFelt('utfortAv','Utført av',s.utfortAv)}${trtFelt('epost','E-post',s.epost)}${trtFelt('rapportdato','Rapportdato',s.rapportdato||iso(new Date()),'date')}
+   ${trtFelt('berggrunn','Berggrunn (fra NGU-kart)',s.berggrunn,'text','F.eks. granittisk gneis')}
+   <label>TRT-utstyr<select data-trt="boks">${Object.entries(TRT_BOKS).map(([k,b])=>`<option value="${k}"${(s.boks||'15')===k?' selected':''}>${b.navn}</option>`).join('')}</select></label>
+  </div>
+  <h3>2. Brønn</h3>
+  ${pro.length?`<div class="rk" style="margin-bottom:8px"><label style="flex:1 1 200px">Hent fra brønn i appen<select id="trtBronnPro"><option value="">Velg prosjekt …</option>${pro.map(p=>`<option>${esc(p.toUpperCase())}</option>`).join('')}</select></label><label style="flex:0 1 140px">Brønn<select id="trtBronnNr"></select></label><button type="button" id="trtHentBronn">Hent</button></div>`:''}
+  <div class="ansform">
+   ${trtFelt('dybde','Borehullsdybde [m]',s.dybde,'number')}${trtFelt('kollektordyp','Kollektordyp [m]',s.kollektordyp,'number')}${trtFelt('grunnvann','Grunnvannsnivå [m]',s.grunnvann,'number')}${trtFelt('jorddyp','Jorddyp til berg [m]',s.jorddyp,'number')}
+   ${trtFelt('foring','Dyp foringsrør [m]',s.foring,'number')}${trtFelt('diameter','Borehullsdiameter [mm]',s.diameter||114,'number')}${trtFelt('kollektor','Kollektortype',s.kollektor,'text','F.eks. Standard 45 mm')}${trtFelt('vaeske','Kjølebærervæske',s.vaeske||'Bioetanol')}
+   ${trtFelt('boredato','Boring ferdig',s.boredato,'date')}
+   <label>Boreplan / plassering (bilde)<input type="file" id="trtPlanFil" accept="image/*"></label>
+   ${s.plan?.url?`<img src="${esc(s.plan.url)}" alt="" style="max-width:260px;border-radius:8px;grid-column:1/-1">`:''}
+  </div>
+  <h3>3. Måledata fra Intab</h3>
+  <div class="rk"><label style="flex:1 1 260px">Fil fra Intab (CSV eller Excel)<input type="file" id="trtFil" accept=".csv,.txt,.xlsx,.xls"></label>${s.fil?.navn?`<span class="k">Lastet opp: <a class="lenke" href="${esc(s.fil.url)}" target="_blank" rel="noopener">${esc(s.fil.navn)}</a></span>`:''}</div>
+  ${trtData?`<p class="k">${trtData.length} målinger fra ${esc(nar(trtData[0].t))} til ${esc(nar(trtData[trtData.length-1].t))}.</p>`:''}
+  <details style="margin-top:8px"${s.fraH!=null&&s.fraH!==''?' open':''}><summary>Analyseinnstillinger</summary><div class="ansform" style="margin-top:8px">
+   ${trtFelt('fraH','Analyse fra [h etter varme på]',s.fraH,'number','3')}${trtFelt('tilH','Analyse til [h]',s.tilH,'number','Slutt')}
+   ${trtFelt('t0FraMin','Uforstyrret temp. fra [min]',s.t0FraMin,'number','0')}${trtFelt('t0TilMin','… til [min]',s.t0TilMin,'number','Varme på')}
+   ${trtFelt('t0Manuell','Uforstyrret temp. manuelt [°C]',s.t0Manuell,'number','Beregnes')}${trtFelt('vhk','Volumetrisk varmekapasitet [MJ/m³K]',s.vhk||2,'number')}
+   ${trtFelt('kwhPuls','kWh per effektpuls',s.kwhPuls,'number',String((TRT_BOKS[s.boks||'15']||TRT_BOKS['15']).kwhPuls))}${trtFelt('lPuls','Liter per strømningspuls',s.lPuls,'number','10')}
+   <div class="knapper"><button type="button" id="trtKjor">Kjør analysen på nytt</button></div></div></details>
+  <div id="trtResultat">${r?trtResHtml(s,r):s.fil?'<p class="k">Henter og analyserer filen …</p>':''}</div>`;
+  const bp=$('trtBronnPro');if(bp)bp.onchange=()=>{const B=bronnerFor(proKey(bp.value));$('trtBronnNr').innerHTML=B?B.liste.map((b,i)=>`<option value="${i}">${bNavn(i+1)}${b?.dybde?' – '+b.dybde+' m':''}</option>`).join(''):''};
+}
+function trtResHtml(s,r){
+  const fig=trtFigurer(r,s);trtRes.fig=fig;
+  const tx=s.tekster||trtTekster(s,r);if(!s.tekster)s.tekster=tx;
+  const sm=trtSammenlign(r.lam,s.sted);
+  const rad=(a,b,c='')=>`<tr><td>${a}</td><td class="n"><b>${b}</b></td><td>${c}</td></tr>`;
+  return `<h3>4. Resultat</h3>
+  <div class="scroll"><table class="stack" style="max-width:720px"><tbody>
+   ${rad('Effektiv termisk konduktivitet λ',nf(r.lam,2),'W/mK')}${rad('Effektiv borehullsmotstand Rb (varmetilførsel)',nf(r.Rb,4),'mK/W')}${rad('Rb for varmeuttak (+0,02–0,03)',nf(r.Rb+0.02,3)+' – '+nf(r.Rb+0.03,3),'mK/W')}
+   ${rad('Uforstyrret middeltemperatur T0',nf(r.T0,2),'°C')}${rad('Gjennomsnittlig varmelast',nf(r.Q/1000,2),'kW')}${rad('Spesifikk varmelast',nf(r.q,1),'W/m')}
+   ${rad('Gjennomstrømning',nf(r.flow,2),'l/s')}${rad('Temperaturdifferanse',nf(r.dT,2),'°C')}${rad('Aktivt dyp',nf(r.Ha,0),'m')}
+   ${rad('Varme på / av',esc(nar(r.paa))+' / '+esc(nar(r.av)),nf(r.varighet,1)+' h')}${rad('Analysevindu',nf(r.fraH,1)+' – '+nf(r.tilH,1),'h (min. start 5rb²/a = '+nf(r.tMin,1)+' h)')}
+   ${rad('Forklaringsgrad R²',nf(r.r2,3),r.r2<0.9?'<span class="bad">Lav – sjekk analysevinduet</span>':'')}
+   ${sm?rad('Sammenlignet med Norge',`median ${nf(sm.med,1)}`,`${sm.n} TRT-er · λ høyere enn ${sm.pct} %`):''}
+  </tbody></table></div>
+  ${r.fraH<r.tMin?`<p class="bad">Analysen starter før 5rb²/a (${nf(r.tMin,1)} h). Vurder å flytte starten.</p>`:''}
+  <details open style="margin-top:10px"><summary>Grafer</summary>
+   <p class="k">Figur 2 – gjennomstrømning og varmelast</p><img src="${fig.f2}" style="width:100%;max-width:900px;border:1px solid var(--line);border-radius:8px">
+   <p class="k">Figur 3 – temperaturer</p><img src="${fig.f3}" style="width:100%;max-width:900px;border:1px solid var(--line);border-radius:8px">
+   <p class="k">Figur 4 – borehullsmotstand</p><img src="${fig.f4}" style="width:100%;max-width:900px;border:1px solid var(--line);border-radius:8px">
+   <p class="k">Figur 5 – termisk konduktivitet</p><img src="${fig.f5}" style="width:100%;max-width:900px;border:1px solid var(--line);border-radius:8px">
+   ${fig.f6?`<p class="k">Konvergensanalyse – resultatet skal stabilisere seg mot slutten</p><img src="${fig.f6}" style="width:100%;max-width:900px;border:1px solid var(--line);border-radius:8px">`:''}
+  </details>
+  <h3>5. Rapport</h3><p class="k">Teksten er laget automatisk. Rett den gjerne før du lager rapporten.</p>
+  <label style="display:block">Borehullsmotstand<textarea data-trtt="t1" rows="3" style="width:100%">${esc(tx.t1)}</textarea></label>
+  <label style="display:block">Termisk konduktivitet<textarea data-trtt="t2" rows="4" style="width:100%">${esc(tx.t2)}</textarea></label>
+  <label style="display:block">Merknader (f.eks. vær, strømbrudd, avvik)<textarea data-trtt="merk" rows="3" style="width:100%">${esc(tx.merk||'')}</textarea></label>
+  <label style="display:block">Konklusjon<textarea data-trtt="t3" rows="2" style="width:100%">${esc(tx.t3)}</textarea></label>
+  <div class="knapper" style="margin-top:10px"><button type="button" id="trtTekstNy">Lag tekstene på nytt</button><button type="button" class="primar" id="trtRapport">Lag rapport (PDF)</button><button type="button" id="trtEed">EED-verdier</button></div>
+  ${s.rapport?.url?`<p class="k" style="margin-top:6px">Siste rapport: <a class="lenke" href="${esc(s.rapport.url)}" target="_blank" rel="noopener">${esc(s.rapport.navn)}</a> (${esc(nar(s.rapport.tid))})</p>`:''}`;
+}
+function trtLesSkjema(){
+  const s=trtAktiv;document.querySelectorAll('[data-trt]').forEach(i=>{s[i.dataset.trt]=i.value.trim()});
+  s.tekster=s.tekster||{};document.querySelectorAll('[data-trtt]').forEach(i=>{s.tekster[i.dataset.trtt]=i.value});
+}
+async function trtKjor(){
+  trtLesSkjema();
+  if(!trtData){$('trtResultat').innerHTML='';return}
+  try{trtRes=trtAnalyser(trtData,trtAktiv);
+    if(trtAktiv.tekster?.auto!==false){const m=trtAktiv.tekster?.merk||'';trtAktiv.tekster={...trtTekster(trtAktiv,trtRes),merk:m}}
+    $('trtResultat').innerHTML=trtResHtml(trtAktiv,trtRes)}
+  catch(err){trtRes=null;$('trtResultat').innerHTML=`<p class="bad">${esc(err.message||err)}</p>`}
+}
+async function trtLagre(stille){
+  trtLesSkjema();const s=trtAktiv;if(!s.id)s.id=nyId();
+  const r=trtRes;const d={...s};delete d.id;
+  d.res=r?{lam:r.lam,Rb:r.Rb,T0:r.T0,Q:r.Q,q:r.q,flow:r.flow,dT:r.dT,r2:r.r2,fraH:r.fraH,tilH:r.tilH,paa:r.paa,av:r.av,slutt:r.slutt,start:r.start,Ha:r.Ha}:null;
+  d.endret=Date.now();d.uid=meg;
+  try{await db.doc(`trt/${s.id}`).set(d);if(!stille)status('TRT lagret.')}catch(err){status('Kunne ikke lagre: '+(err?.message||err))}
+}
+async function trtApne(id){
+  trtAktiv=id?{...trtDocs[id]}:{boks:'15',vaeske:'Bioetanol',diameter:114,rapportdato:iso(new Date()),utfortAv:navnPa(meg)!==meg?navnPa(meg):'',epost:MT.epost||''};
+  if(id)trtAktiv.id=id;trtData=null;trtRes=null;tegnTrtSkjema();
+  if(trtAktiv.fil?.url){try{const f=await fetch(trtAktiv.fil.url);const b=await f.blob();trtData=await trtLesFil(new File([b],trtAktiv.fil.navn,{type:b.type}));tegnTrtSkjema();await trtKjor()}catch(err){$('trtResultat').innerHTML=`<p class="bad">Kunne ikke lese filen: ${esc(err.message||err)}</p>`}}
+}
+document.addEventListener('click',async e=>{
+  const t=e.target;
+  if(t.id==='trtNy'){trtApne(null);return}
+  const a=t.closest('[data-trtapne]');if(a){trtApne(a.dataset.trtapne);return}
+  if(t.id==='trtTilbake'){trtAktiv=null;trtData=null;trtRes=null;tegnTrt();return}
+  if(t.id==='trtLagre'){await trtLagre();tegnTrtSkjema();if(trtRes)$('trtResultat').innerHTML=trtResHtml(trtAktiv,trtRes);return}
+  if(t.id==='trtSlett'){bekreft(t,'Trykk igjen for å slette',async()=>{try{await db.doc(`trt/${trtAktiv.id}`).delete();trtAktiv=null;tegnTrt();status('TRT slettet.')}catch{status('Kunne ikke slette.')}});return}
+  if(t.id==='trtKjor'){await trtKjor();return}
+  if(t.id==='trtTekstNy'){trtLesSkjema();const m=trtAktiv.tekster?.merk||'';trtAktiv.tekster={...trtTekster(trtAktiv,trtRes),merk:m};$('trtResultat').innerHTML=trtResHtml(trtAktiv,trtRes);return}
+  if(t.id==='trtHentBronn'){const p=$('trtBronnPro').value,i=+$('trtBronnNr').value;const B=bronnerFor(proKey(p));const b=B?.liste?.[i];if(!b){status('Velg prosjekt og brønn.');return}
+    trtLesSkjema();const s=trtAktiv,bs=B.s||{};const jord=(b.lag||[]).find(l=>!/leire|sand|grus|morene|matjord|fyll|jord/i.test(l.mat||''));
+    Object.assign(s,{dybde:b.dybde??s.dybde,kollektordyp:b.kolDybde||(b.slangeLengde?b.slangeLengde/2:b.dybde)||s.kollektordyp,grunnvann:b.vannstand??s.grunnvann,jorddyp:jord?jord.fra:(b.fjell||s.jorddyp),foring:b.fores??s.foring,diameter:b.hullDia||s.diameter,vaeske:b.vaeske||s.vaeske,boredato:b.boredato||s.boredato,
+      kollektor:s.kollektor||(bs.kollektor?String(bs.kollektor).split(' – ')[0]:''),adresse:s.adresse||bs.adresse||'',sted:s.sted||bs.sted||'',kunde:s.kunde||bs.kunde||'',navn:s.navn||p,berggrunn:s.berggrunn||((b.lag||[]).slice(-1)[0]?.mat||'')});
+    tegnTrtSkjema();if(trtData)await trtKjor();status(`Hentet data fra ${bNavn(i+1)} på ${p}.`);return}
+  if(t.id==='trtRapport'){trtLesSkjema();if(trtAktiv.tekster)trtAktiv.tekster.auto=false;await trtRapport(t);return}
+  if(t.id==='trtEed'){if(!trtRes)return;const r=trtRes,s=trtAktiv;const tekst=`EED – inndata fra TRT ${s.navn||''}\nTermisk konduktivitet: ${nf(r.lam,2)} W/mK\nVolumetrisk varmekapasitet: ${nf(r.C/1e6,2)} MJ/m³K\nUforstyrret grunntemperatur: ${nf(r.T0,2)} °C\nBorehullsmotstand (varmetilførsel): ${nf(r.Rb,4)} mK/W\nBorehullsmotstand (varmeuttak, +0,02–0,03): ${nf(r.Rb+0.02,3)}–${nf(r.Rb+0.03,3)} mK/W\nAktivt dyp: ${nf(r.Ha,0)} m · Borehullsdiameter: ${s.diameter||114} mm`;
+    try{await navigator.clipboard.writeText(tekst);status('EED-verdiene er kopiert. Lim dem inn der du trenger dem.')}catch{alert(tekst)}return}
+  if(t.id==='trtRefBtn'){$('trtRefFil').click();return}
+});
+document.addEventListener('input',e=>{if(e.target.dataset?.trtt&&trtAktiv){trtAktiv.tekster=trtAktiv.tekster||{};trtAktiv.tekster[e.target.dataset.trtt]=e.target.value;trtAktiv.tekster.auto=false}});
+document.addEventListener('change',async e=>{
+  const t=e.target;
+  if(t.id==='trtFil'&&t.files[0]){const fil=t.files[0];status('Leser Intab-filen …');
+    try{trtData=await trtLesFil(fil)}catch(err){status('Kunne ikke lese filen: '+(err.message||err));return}
+    try{const assets=await claude.use('assets');const a=await assets.upload(fil);trtLesSkjema();trtAktiv.fil={id:a.id,url:a.url,navn:fil.name}}catch{status('Filen ble lest, men kunne ikke lagres.')}
+    trtAktiv.tekster=null;tegnTrtSkjema();await trtKjor();if(trtRes){await trtLagre(true);status(`Analysert: λ = ${nf(trtRes.lam,2)} W/mK, Rb = ${nf(trtRes.Rb,4)} mK/W. Lagret.`)}return}
+  if(t.id==='trtPlanFil'&&t.files[0]){try{const assets=await claude.use('assets');const a=await assets.upload(t.files[0]);trtLesSkjema();trtAktiv.plan={id:a.id,url:a.url,navn:t.files[0].name};tegnTrtSkjema();if(trtRes)$('trtResultat').innerHTML=trtResHtml(trtAktiv,trtRes);status('Boreplanen er lagt til.')}catch{status('Kunne ikke laste opp bildet.')}return}
+  if(t.dataset?.trt==='boks'&&trtData){await trtKjor();return}
+  if(t.id==='trtRefFil'&&t.files[0]){try{status('Leser TRT-listen …');const XLSX=await lastSkript('lib/xlsx.full.min.js','XLSX');const wb=XLSX.read(await t.files[0].arrayBuffer(),{type:'array'});
+      const num=v=>{const f=parseFloat(String(v??'').replace(',','.'));return isFinite(f)?f:null};const ut={};
+      for(const [land,re] of [['NO',/norway|norge/i],['SE',/sweden|sverige/i],['FI',/finland/i]]){const nm=wb.SheetNames.find(n=>re.test(n)&&/all/i.test(n))||wb.SheetNames.find(n=>re.test(n));if(!nm)continue;
+        const rows=XLSX.utils.sheet_to_json(wb.Sheets[nm],{header:1,raw:true,defval:null});const L=[];
+        for(const row of rows.slice(2)){let lam=num(row[14]),rb=num(row[15]),tt=num(row[13]);if(lam==null&&tt==null)continue;if(lam!=null&&!(lam>0.5&&lam<9))lam=null;if(rb!=null&&!(rb>0.01&&rb<0.5))rb=null;
+          L.push([String(row[0]??'').trim().slice(0,60),String(row[3]??'').trim().slice(0,40),parseInt(row[4])||0,num(row[6]),tt,lam,rb,String(row[10]??'').trim().slice(0,10),String(row[11]??'').trim().slice(0,15)])}
+        ut[land]=L}
+      await db.doc('trtref/alle').set(ut);trtRef=ut;tegnTrt();status(`TRT-listen er importert: ${(ut.NO||[]).length} i Norge, ${(ut.SE||[]).length} i Sverige, ${(ut.FI||[]).length} i Finland.`)}
+    catch(err){status('Kunne ikke importere: '+(err?.message||err))}t.value='';return}
+});
+
+// ---------- Rapport (PDF) ----------
+async function trtRapport(knapp){
+  const s=trtAktiv,r=trtRes;if(!r){status('Last opp måledata først.');return}
+  knapp.disabled=true;
+  try{
+    status('Lager rapport …');
+    const PDFLib=await lastSkript('lib/pdf-lib.min.js','PDFLib');
+    const fig=r.fig||trtFigurer(r,s),tx=s.tekster||trtTekster(s,r),firma=MT.firma||{};
+    const fot=[firma.name,firma.address,firma.email].filter(Boolean).join(' | ');
+    const tittelSted=[s.adresse,s.sted].filter(Boolean).join(', ')||s.navn||'';
+    const d1=iso(new Date(r.paa)),d2=iso(new Date(r.slutt));
+    const kolDyp=+s.kollektordyp||+s.dybde;
+    const CSS=`*{box-sizing:border-box}body{margin:0;font-family:Arial,Helvetica,sans-serif;color:#111;font-size:10.5pt;line-height:1.45}
+.side{width:210mm;height:297mm;padding:16mm 18mm 20mm;position:relative;overflow:hidden;background:#fff}
+.fot{position:absolute;left:18mm;right:18mm;bottom:9mm;border-top:1px solid #bbb;padding-top:2mm;font-size:8pt;color:#666;text-align:center}
+.logo{position:absolute;right:18mm;top:12mm;max-height:16mm;max-width:60mm}
+h1{font-size:24pt;margin:0 0 4mm}h2{font-size:14pt;margin:6mm 0 2mm;color:#222}h3{font-size:11.5pt;margin:5mm 0 1.5mm}p{margin:0 0 2.6mm;text-align:justify}
+table.v{border-collapse:collapse;width:100%;font-size:9.2pt}table.v td{padding:0.85mm 2mm;border-bottom:1px solid #ddd}table.v td.n{text-align:right;white-space:nowrap}table.v td.e{color:#666;width:20mm}
+.res{background:#fff4e6;border:1.5px solid #F37A0A;border-radius:2mm;padding:2mm 4mm;margin:2mm 0}
+.fig{width:100%;display:block;margin:2mm 0 1mm;border:1px solid #ccc}.cap{font-size:9pt;color:#444;font-style:italic;margin-bottom:4mm}
+.plan{max-width:100%;max-height:62mm;display:block;margin:2mm auto;border:1px solid #ccc}`;
+    const fotHtml=`<div class="fot">${esc(fot)}</div>`;
+    const logo=firma.logo_url?`<img class="logo" src="${esc(firma.logo_url)}" crossorigin="anonymous">`:'';
+    const nr=(txt)=>esc(txt||'').replace(/\n/g,'<br>');
+    const tabell=`<table class="v">
+      <tr><td>Effektiv termisk konduktivitet</td><td class="n"><b>${nf(r.lam,2)}</b></td><td class="e">[W/mK]</td></tr>
+      <tr><td>Effektiv termisk borehullsmotstand</td><td class="n"><b>${nf(r.Rb,3)}</b></td><td class="e">[mK/W]</td></tr>
+      <tr><td>Bergets uforstyrrede middeltemperatur</td><td class="n"><b>${nf(r.T0,1)}</b></td><td class="e">[°C]</td></tr>
+      <tr><td>Borehullsdybde fra mark</td><td class="n">${nf(+s.dybde,0)}</td><td class="e">[m]</td></tr>
+      <tr><td>Grunnvannsnivå</td><td class="n">${nf(+s.grunnvann,0)}</td><td class="e">[m]</td></tr>
+      <tr><td>Jorddyp til berg</td><td class="n">${nf(+s.jorddyp,0)}</td><td class="e">[m]</td></tr>
+      <tr><td>Dyp foringsrør</td><td class="n">${nf(+s.foring,0)}</td><td class="e">[m]</td></tr>
+      <tr><td>Kollektordyp</td><td class="n">${nf(kolDyp,0)}</td><td class="e">[m]</td></tr>
+      <tr><td>Aktivt dyp</td><td class="n">${nf(r.Ha,0)}</td><td class="e">[m]</td></tr>
+      <tr><td>Type kollektor</td><td class="n">${esc(s.kollektor||'')}</td><td class="e"></td></tr>
+      <tr><td>Borehullets bunndiameter</td><td class="n">${nf(+s.diameter||114,0)}</td><td class="e">[mm]</td></tr>
+      <tr><td>Gjennomsnittlig varmelast</td><td class="n">${nf(r.Q/1000,2)}</td><td class="e">[kW]</td></tr>
+      <tr><td>Kjølebærervæske</td><td class="n">${esc(s.vaeske||'')}</td><td class="e"></td></tr>
+      <tr><td>Gjennomstrømning kjølebærervæske</td><td class="n">${nf(r.flow,2)}</td><td class="e">[l/s]</td></tr>
+      <tr><td>Temperaturdifferanse</td><td class="n">${nf(r.dT,2)}</td><td class="e">[°C]</td></tr></table>`;
+    const sider=[
+`<section class="side">${logo}<div style="margin-top:70mm"><h1>Termisk Responstest – TRT</h1><div style="font-size:15pt;color:#444">Rapport – ${esc(tittelSted)}</div></div>
+<div style="position:absolute;left:18mm;bottom:40mm;font-size:11pt;line-height:1.6"><b>${esc(firma.name||'')}</b><br>Utført av: ${esc(s.utfortAv||'')}<br>${esc(s.epost||'')}<br>${esc(s.rapportdato||iso(new Date()))}${s.kunde?`<br>Oppdragsgiver: ${esc(s.kunde)}`:''}${s.konsulent?`<br>Konsulent: ${esc(s.konsulent)}`:''}</div>${fotHtml}</section>`,
+`<section class="side">${logo}<h2 style="margin-top:0">Data – boreprotokoll</h2><p><b>Prosjekt:</b> ${esc(tittelSted)}. <b>Dato:</b> ${d1} til ${d2}</p>
+<h3>Oversikt</h3><p>Denne rapporten presenterer egenskapene til prøveborehullet som ble boret for å utføre en termisk responstest (TRT), samt utførelsen og analysen av testen.</p>
+<p>Prøveborehullet ble boret med en borerigg som benytter Down-The-Hole (DTH)-boring.${s.boredato?` Borearbeidet ble fullført ${esc(s.boredato)}`:''}${s.plan?.url?', og plasseringen av borehullet er vist på boreplanen i figur 1.':'.'}</p>
+${s.plan?.url?`<img class="plan" src="${esc(s.plan.url)}" crossorigin="anonymous"><div class="cap">Figur 1. Plassering av borehull og TRT.</div>`:''}
+<h3>Resultat – termisk responstest</h3><div class="res">${tabell}</div>${fotHtml}</section>`,
+`<section class="side">${logo}<h2 style="margin-top:0">Borehull og måling</h2>
+<p>Foringsrøret ble boret til en dybde på ${nf(+s.foring,0)} meter, med minst 2 meter inn i fast fjell, i henhold til Normbrønn-16. Tetningen mellom foringsrør og fjell ble utført ved sementering. Avstanden til fast fjell var ${nf(+s.jorddyp,0)} meter. Bergboringen ble utført fra ${nf(+s.jorddyp,0)} meter til ${nf(+s.dybde,0)} meters dybde, og borehullsdiameteren var ca. ${nf(+s.diameter||114,0)} mm ved bunnen.</p>
+<h3>Målte verdier – feltmåling</h3><p><b>Kjølebærervæskens strømning og varmelast.</b> Figur 2 viser de målte verdiene for kjølebærervæskens strømning og tilført varmelast under den termiske responstesten. Gjennomsnittlig strømning var ${nf(r.flow,2)} l/s og gjennomsnittlig varmelast ${nf(r.Q/1000,2)} kW. Med et aktivt borehull på ${nf(r.Ha,0)} meter tilsvarer dette en spesifikk varmelast på ca. ${nf(r.q,0)} W/m.</p>
+<img class="fig" src="${fig.f2}"><div class="cap">Figur 2. Målt gjennomstrømning av kjølebærervæske og tilført varmelast under den termiske responstesten.</div>
+<p><b>Temperatur.</b> Figur 3 viser de målte temperaturene ved kollektorens inn- og utløp. Før varmeelementet slås på, måles fjellets uforstyrrede temperatur, som i dette tilfellet har en gjennomsnittsverdi på ${nf(r.T0,1)} °C langs hele borehullet. Når varmelasten aktiveres, stiger kjølebærervæskens temperatur raskt før den stabiliseres etter hvert som varmen absorberes av fjellet. Gjennomsnittlig temperaturdifferanse mellom kollektorens inn- og utløp er ${nf(r.dT,2)} °C.</p>${fotHtml}</section>`,
+`<section class="side">${logo}<img class="fig" src="${fig.f3}" style="margin-top:0"><div class="cap">Figur 3. Temperaturutvikling under den termiske responstesten.</div>
+<h2>Analyse av TRT-måling, resultat og diskusjon</h2><p>Analyser av TRT-målinger kan utføres med ulike metoder. I denne analysen ble linjekildetilnærmingen brukt for å finne en teoretisk beregnet kurve som best samsvarer med den målte temperaturutviklingen etter at varmelasten ble slått på. Metoden er beskrevet i «Riktlinjer för termisk responstest (TRT)» fra Svenskt Geoenergicentrum.</p>
+<p>Analysen gir følgende verdier for den beregnede gjennomsnittstemperaturkurven som best samsvarer med målingene: effektiv termisk borehullsmotstand <b>${nf(r.Rb,4)} mK/W</b> og effektiv termisk konduktivitet <b>${nf(r.lam,2)} W/mK</b>.</p>
+<img class="fig" src="${fig.f4}"><div class="cap">Figur 4. Målt og beregnet temperatur med borehullsmotstand ${nf(r.Rb,4)}, ${nf(r.Rb+0.005,4)} og ${nf(r.Rb-0.005,4)} mK/W.</div>${fotHtml}</section>`,
+`<section class="side">${logo}<img class="fig" src="${fig.f5}" style="margin-top:0"><div class="cap">Figur 5. Målt og beregnet temperatur med termisk konduktivitet ${nf(r.lam,2)}, ${nf(fig.l1,1)} og ${nf(fig.l2,1)} W/mK.</div>
+<p>Kurvetilpasningen indikerer en effektiv termisk konduktivitet på ca. ${nf(r.lam,2)} W/mK. Sammenligningskurvene på ${nf(fig.l1,1)} og ${nf(fig.l2,1)} W/mK illustrerer henholdsvis lavere og høyere varmeledningsevne enn den beregnede verdien.</p>
+<p>Analysemetoden bygger på en linjekildetilnærming, der temperaturutviklingen analyseres etter at den innledende perioden med ustabile varmeforhold er passert. Hvor lang tid dette tar, avhenger blant annet av borehullets og berggrunnens termiske egenskaper. I denne analysen er de første ${nf(r.fraH,1).replace(/,0$/,'')} timene etter oppstart av varmelasten utelatt.</p>
+<p>${nr(tx.t1)}</p><p>${nr(tx.t2)}</p>${tx.merk?`<p>${nr(tx.merk)}</p>`:''}<p>${nr(tx.t3)}</p>${fotHtml}</section>`];
+    if(fig.f6)sider.push(`<section class="side">${logo}<h2 style="margin-top:0">Vedlegg – konvergensanalyse</h2><p>Figuren viser beregnet termisk konduktivitet og borehullsmotstand når slutten av analysevinduet flyttes. Resultatet anses som pålitelig når verdiene har stabilisert seg mot slutten av testen.</p><img class="fig" src="${fig.f6}"><table class="v" style="margin-top:4mm"><tr><td>Analysevindu</td><td class="n">${nf(r.fraH,1)} – ${nf(r.tilH,1)} h</td></tr><tr><td>Antall målepunkter i analysen</td><td class="n">${r.N}</td></tr><tr><td>Forklaringsgrad R²</td><td class="n">${nf(r.r2,3)}</td></tr><tr><td>Volumetrisk varmekapasitet (antatt)</td><td class="n">${nf(r.C/1e6,1)} MJ/m³K</td></tr><tr><td>Minste starttid 5r<sub>b</sub>²/a</td><td class="n">${nf(r.tMin,1)} h</td></tr></table>${fotHtml}</section>`);
+    // render
+    const ramme=document.createElement('iframe');ramme.style.cssText='position:fixed;left:-12000px;top:0;width:900px;height:1300px;border:0';document.body.appendChild(ramme);
+    await new Promise(ok=>{ramme.onload=ok;ramme.srcdoc=`<!DOCTYPE html><html lang="no"><head><meta charset="utf-8"><style>${CSS}</style></head><body>${sider.join('')}</body></html>`});
+    const w=ramme.contentWindow,doc=ramme.contentDocument;
+    await new Promise((ok,feil)=>{const sc=doc.createElement('script');sc.src=new URL('lib/html2canvas.min.js',location.href).href;sc.onload=ok;sc.onerror=()=>feil(new Error('html2canvas'));doc.head.appendChild(sc)});
+    await Promise.all([...doc.images].map(im=>im.complete?0:new Promise(ok=>{im.onload=im.onerror=ok})));
+    const ut=await PDFLib.PDFDocument.create();ut.setTitle(`TRT – ${tittelSted}`);ut.setAuthor(firma.name||'');
+    let i=0;for(const el of doc.querySelectorAll('.side')){i++;status(`Lager rapport … side ${i} av ${sider.length}`);
+      const c=await w.html2canvas(el,{scale:1.8,backgroundColor:'#ffffff',useCORS:true,logging:false});
+      const im=await ut.embedJpg(Uint8Array.from(atob(c.toDataURL('image/jpeg',0.88).split(',')[1]),z=>z.charCodeAt(0)));
+      const p=ut.addPage([595.28,841.89]);p.drawImage(im,{x:0,y:0,width:595.28,height:841.89})}
+    ramme.remove();
+    const bytes=await ut.save(),blob=new Blob([bytes],{type:'application/pdf'});
+    const navn=`TRT_${(s.navn||tittelSted).replace(/[^A-Za-z0-9ÆØÅæøå _-]+/g,'').replace(/\s+/g,'_')}_${(s.rapportdato||iso(new Date())).replace(/-/g,'')}.pdf`;
+    const dl=await claude.use('downloads');await dl.save({filename:navn,data:blob});
+    try{const assets=await claude.use('assets');const a=await assets.upload(new File([blob],navn,{type:'application/pdf'}));trtAktiv.rapport={id:a.id,url:a.url,navn,tid:Date.now()};await trtLagre(true)}catch{}
+    status('Rapporten er laget og lastet ned.');
+    $('trtResultat').innerHTML=trtResHtml(trtAktiv,trtRes);
+  }catch(err){status('Kunne ikke lage rapporten: '+(err?.message||err))}
+  finally{knapp.disabled=false}
+}
+
 // Tilkobling
 const fersk=s=>!(s.metadata&&s.metadata.fromCache);
 let rvT=null;
@@ -3587,7 +3987,7 @@ async function hentNavn(){
   try{eier=!!(await user.isOwner())}catch{}
   try{fyllForHvem()}catch{}
   $('faner').hidden=false;$('tOver').hidden=!admin;$('tPro').hidden=!admin;$('tAns').hidden=!admin;setTimeout(()=>window.mtFaner&&mtFaner());$('ansForm').hidden=!admin;$('lAdmin').hidden=!eier;$('pLastOpp').hidden=!eier;$('pNy').hidden=!eier;
-  startLager();lesHash();registrerBruker();startOrdre();startPlan();startCont();startContKalk();startBronner();startAdr();startSkjult();startRapporter();startProdukter();startFdv();
+  startLager();lesHash();registrerBruker();startOrdre();startPlan();startCont();startContKalk();startUe();if(window.mtTrtTilgang)startTrt();startBronner();startAdr();startSkjult();startRapporter();startProdukter();startFdv();
   if(!admin){clearTimeout(tid);status('');return}
   startProsjekter();startAnsatte();startKalk();
   settPreset(2);

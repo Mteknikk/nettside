@@ -126,6 +126,7 @@
     MT.minUid = m.legacy_uid || session.user.id;
     MT.faner = m.role === 'owner' ? null : (m.tabs || null);
     MT.epost = session.user.email;
+    window.mtTrtTilgang = trtLov();
     MT.session = session;
     skjulLogin();
     tegnTopp();
@@ -323,9 +324,10 @@
   }
 
   /* ---------- Hva hver bruker ser (faner) ---------- */
-  const FANER = [['tFor', 'Log hours'], ['tCont', 'Containers'], ['tBronn', 'Wells & reports'], ['tLager', 'Warehouse'], ['tPro', 'Projects', 1], ['tOver', 'Overview', 1], ['tAns', 'Employees', 1]];
+  const FANER = [['tFor', 'Log hours'], ['tCont', 'Containers'], ['tBronn', 'Wells & reports'], ['tLager', 'Warehouse'], ['tTrt', 'TRT/EED', 1], ['tPro', 'Projects', 1], ['tOver', 'Overview', 1], ['tAns', 'Employees', 1]];
   const MODULER = FANER.filter(x => x[0] !== 'tAns');
-  const firmaHar = (c, id) => id === 'tAns' || !c?.modules || c.modules.includes(id);
+  const firmaHar = (c, id) => id === 'tAns' || (id === 'tTrt' ? !!c?.modules?.includes('tTrt') : (!c?.modules || c.modules.includes(id)));
+  const trtLov = () => !MT.stotte && firmaHar(MT.firma, 'tTrt') && (MT.faner ? MT.faner.includes('tTrt') : MT.nivaa >= 4);
   function chipHtml(id, navn) { return `<span class="mt-chip" draggable="true" data-fane="${id}" tabindex="0" role="button" title="Drag, or click to move">${esc(navn)}</span>`; }
   function soneHtml(ja, nei, jaTekst, neiTekst) {
     return `<div class="mt-sone" data-sone="ja"><em>${jaTekst}</em>${ja.map(x => chipHtml(x[0], x[1])).join('')}</div>
@@ -352,7 +354,8 @@
 
   window.mtFaner = function () {
     const nav = document.getElementById('faner'); if (!nav) return;
-    const lov = id0 => { const id = id0 === 'tUe' ? 'tCont' : id0; return firmaHar(MT.firma, id) && (!MT.faner || MT.faner.includes(id)); };
+    const tt = document.getElementById('tTrt'); if (tt) tt.hidden = !trtLov();
+    const lov = id0 => { const id = id0 === 'tUe' ? 'tCont' : id0; if (id === 'tTrt') return trtLov(); return firmaHar(MT.firma, id) && (!MT.faner || MT.faner.includes(id)); };
     if (!MT.faner && !MT.firma?.modules) return;
     let aktivSkjult = false;
     nav.querySelectorAll('button[id]').forEach(b => {
@@ -452,7 +455,7 @@
     d.querySelector('#mtRed').addEventListener('submit', async e => {
       e.preventDefault(); const f = new FormData(e.target); const meld = t => { d.querySelector('#mtRedMeld').textContent = t; };
       const upd = { name: f.get('name'), orgnr: f.get('orgnr') || null, address: f.get('address') || null, phone: f.get('phone') || null, email: f.get('email') || null };
-      if (d.querySelector('#mtMod')) { const v = valgte(d.querySelector('#mtMod')); upd.modules = v.length === MODULER.length ? null : v; }
+      if (d.querySelector('#mtMod')) { const v = valgte(d.querySelector('#mtMod')); upd.modules = v; }
       try {
         const fil = f.get('logo'); if (fil && fil.size) { meld('Uploading logo …'); upd.logo_url = await lastOppLogo(c.id, fil); }
         const { error } = await sb.from('companies').update(upd).eq('id', c.id);
