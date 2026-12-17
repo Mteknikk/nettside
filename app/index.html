@@ -23,14 +23,14 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
-<script src="supabase.js?v=1797485690"></script>
-<link rel="stylesheet" href="mt-runtime.css?v=1797485690">
-<script src="mt-sprak.js?v=1797485690"></script>
-<script src="mt-runtime.js?v=1797485690"></script>
-<script src="mt-les.js?v=1797485690"></script>
+<script src="supabase.js?v=1797486117"></script>
+<link rel="stylesheet" href="mt-runtime.css?v=1797486117">
+<script src="mt-sprak.js?v=1797486117"></script>
+<script src="mt-runtime.js?v=1797486117"></script>
+<script src="mt-les.js?v=1797486117"></script>
 <link rel="stylesheet" href="leaflet/leaflet.css">
 <script src="leaflet/leaflet.js"></script>
-<script src="mt-kart.js?v=1797485690"></script>
+<script src="mt-kart.js?v=1797486117"></script>
 
 <style>
 header{padding:28px 0 8px}
@@ -1449,8 +1449,8 @@ function prislisteHtml(q,A,st){
   if(!admin||!PRISV.length||!q.trim())return '';
   const L=sokPrisliste(q,A,st);sistePrisTreff=L;if(!L.length)return `<h2 style="margin-top:18px">Buy (supplier price lists)</h2><p class="tom">No match in the price lists.</p>`;
   const kr2=v=>Math.round(v).toLocaleString('nb-NO')+' kr';
-  return `<h2 style="margin-top:18px">Buy (supplier price lists)</h2><p class="k">Cheapest supplier first. Debe prices ${debeKilde==='Solbergelva'?'include +10 % (Solbergelva)':'from Sweden (no markup)'}.</p>
-  <div class="scroll"><table class="stack"><thead><tr><th>Item</th><th>Cheapest</th><th>Other supplier</th><th>Our stock</th><th></th></tr></thead><tbody>${L.map((x,i)=>`<tr><td><b>${esc(x.best.v.navn)}</b>${x.best.v.nr?`<br><small class="k">${esc(x.best.v.nr)}</small>`:''}</td><td><b>${esc(LEVNAVN[x.best.v.lev])}</b><br>${kr2(x.best.pris)} / ${esc(x.best.v.enhet)}</td><td>${x.andre.map(o=>`${esc(LEVNAVN[o.v.lev])} ${kr2(o.pris)}<br><small class="k">+${kr2(o.pris-x.best.pris)} (${Math.round((o.pris/x.best.pris-1)*100)} %)</small>`).join('')||'<span class="k">Only this supplier</span>'}</td><td>${x.lager.sum>0?`<span style="color:#3ecf8e"><b>${visTall(x.lager.sum)}</b> in stock</span><br><small class="k">${esc(x.lager.navn.slice(0,3).join(', '))}</small>`:'<span class="bad">Not in stock</span>'}</td><td><button type="button" class="${x.lager.sum>0?'lite':'primar'}" data-kjop="${i}">${kurv.some(k=>k.key===kjopKey(x))?'✓ Added':'Order'}</button></td></tr>`).join('')}</tbody></table></div>`;
+  return `<h2 style="margin-top:18px">Buy (supplier price lists)</h2><p class="k">Cheapest supplier first. Geotech: list price. Debe: ${debeKilde==='Solbergelva'?'list price + 10 % (delivery from Solbergelva)':'list price, delivery from Sweden (no markup)'}.</p>
+  <div class="scroll"><table class="stack"><thead><tr><th>Item</th><th>Cheapest</th><th>Other supplier</th><th>Our stock</th><th></th></tr></thead><tbody>${L.map((x,i)=>`<tr><td><b>${esc(x.best.v.navn)}</b>${x.best.v.nr?`<br><small class="k">${esc(x.best.v.nr)}</small>`:''}</td><td><b>${esc(LEVNAVN[x.best.v.lev])}</b><br>${kr2(x.best.pris)} / ${esc(x.best.v.enhet)}</td><td>${x.andre.map(o=>`${esc(LEVNAVN[o.v.lev])} ${kr2(o.pris)}<br><small class="k">${kr2(o.pris-x.best.pris)} / ${Math.round((o.pris/x.best.pris-1)*100)} % more expensive</small>`).join('')||'<span class="k">Only this supplier</span>'}</td><td>${x.lager.sum>0?`<span style="color:#3ecf8e"><b>${visTall(x.lager.sum)}</b> in stock</span><br><small class="k">${esc(x.lager.navn.slice(0,3).join(', '))}</small>`:'<span class="bad">Not in stock</span>'}</td><td><button type="button" class="${x.lager.sum>0?'lite':'primar'}" data-kjop="${i}">${kurv.some(k=>k.key===kjopKey(x))?'✓ Added':'Order'}</button></td></tr>`).join('')}</tbody></table></div>`;
 }
 
 // ---------- Handlekurv: bestill direkte fra lagersøket ----------
@@ -1463,7 +1463,7 @@ function kurvHtml(){
   const kr2=v=>Math.round(v).toLocaleString('nb-NO')+' kr';
   return `<div class="lseksjon" style="border:1.5px solid var(--accent,#F37A0A);border-radius:12px;padding:12px;margin-top:14px"><div class="tabhode"><h2 style="margin:0">Order (${kurv.length} item${kurv.length===1?'':'s'})</h2><button type="button" class="lite" id="kurvTom">Empty</button></div>
   <div class="scroll"><table class="stack"><thead><tr><th>Item</th><th>Supplier</th><th>Quantity</th><th>Sum</th><th></th></tr></thead><tbody>${kurv.map((k,i)=>{const a=k.alt.find(x=>x.lev===k.lev)||k.alt[0],min=Math.min(...k.alt.map(x=>x.pris));
-    return `<tr><td><b>${esc(a.navn)}</b>${a.nr?`<br><small class="k">${esc(a.nr)}</small>`:''}</td><td><select data-kurvlev="${i}">${k.alt.map(x=>`<option value="${x.lev}"${x.lev===k.lev?' selected':''}>${esc(LEVNAVN[x.lev])} – ${kr2(x.pris)}${x.pris>min?` (+${Math.round((x.pris/min-1)*100)} %)`:' (cheapest)'}</option>`).join('')}</select></td><td><input type="number" min="1" step="any" data-kurvq="${i}" value="${k.q}" style="width:90px"> ${esc(a.enhet)}</td><td class="n">${kr2(a.pris*k.q)}</td><td><button type="button" class="lite" data-kurvfjern="${i}">Remove</button></td></tr>`}).join('')}</tbody></table></div>
+    return `<tr><td><b>${esc(a.navn)}</b>${a.nr?`<br><small class="k">${esc(a.nr)}</small>`:''}</td><td><select data-kurvlev="${i}">${k.alt.map(x=>`<option value="${x.lev}"${x.lev===k.lev?' selected':''}>${esc(LEVNAVN[x.lev])} – ${kr2(x.pris)}${x.pris>min?` (${Math.round((x.pris/min-1)*100)} % more expensive)`:' (cheapest)'}</option>`).join('')}</select></td><td><input type="number" min="1" step="any" data-kurvq="${i}" value="${k.q}" style="width:90px"> ${esc(a.enhet)}</td><td class="n">${kr2(a.pris*k.q)}</td><td><button type="button" class="lite" data-kurvfjern="${i}">Remove</button></td></tr>`}).join('')}</tbody></table></div>
   <div class="ansform" style="margin-top:8px"><label>Project (optional – gives delivery address)<input id="kurvPro" list="prosjektliste" value="${esc(kurvPro)}" placeholder="E.g. x32xxxx, or empty for our warehouse" autocomplete="off"></label></div>
   <div class="knapper" style="margin-top:8px">${levs.map(l=>`<button type="button" class="primar" data-kurvbestill="${l}">Make order to ${esc(LEVNAVN[l])} (${kurv.filter(k=>k.lev===l).length})</button>`).join('')}</div>
   <p class="k" style="margin-top:6px">Choose the supplier per line – for example the one that can deliver right away, even if it is not the cheapest. One order is made per supplier.</p></div>`;
@@ -4187,6 +4187,6 @@ async function hentNavn(){
 })();
 }
 </script>
-<script>(function(){var V="1797485690",vist=false;function sjekk(){if(vist)return;fetch("versjon.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(t&&t!==V){vist=true;var b=document.createElement("div");b.className="mt-banner";b.style.cssText="position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9999;background:#F37A0A;color:#141619;padding:10px 16px;border-radius:10px;font-weight:600;display:flex;gap:12px;align-items:center;box-shadow:0 4px 18px rgba(0,0,0,.4)";b.innerHTML="<span>"+(window.mtSprak==="no"?"Ny versjon av appen er klar.":"A new version of the app is ready.")+"</span>";var k=document.createElement("button");k.textContent=window.mtSprak==="no"?"Oppdater":"Update";k.style.cssText="background:#141619;color:#fff;border:0;border-radius:8px;padding:6px 12px;cursor:pointer";k.onclick=function(){location.reload()};b.appendChild(k);document.body.appendChild(b)}}).catch(function(){})}sjekk();setInterval(sjekk,180000);document.addEventListener("visibilitychange",function(){if(!document.hidden)sjekk()})})();</script>
+<script>(function(){var V="1797486117",vist=false;function sjekk(){if(vist)return;fetch("versjon.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(t&&t!==V){vist=true;var b=document.createElement("div");b.className="mt-banner";b.style.cssText="position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9999;background:#F37A0A;color:#141619;padding:10px 16px;border-radius:10px;font-weight:600;display:flex;gap:12px;align-items:center;box-shadow:0 4px 18px rgba(0,0,0,.4)";b.innerHTML="<span>"+(window.mtSprak==="no"?"Ny versjon av appen er klar.":"A new version of the app is ready.")+"</span>";var k=document.createElement("button");k.textContent=window.mtSprak==="no"?"Oppdater":"Update";k.style.cssText="background:#141619;color:#fff;border:0;border-radius:8px;padding:6px 12px;cursor:pointer";k.onclick=function(){location.reload()};b.appendChild(k);document.body.appendChild(b)}}).catch(function(){})}sjekk();setInterval(sjekk,180000);document.addEventListener("visibilitychange",function(){if(!document.hidden)sjekk()})})();</script>
 </body>
 </html>
