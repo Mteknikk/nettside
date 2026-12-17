@@ -23,14 +23,14 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
-<script src="supabase.js?v=1797437436"></script>
-<link rel="stylesheet" href="mt-runtime.css?v=1797437436">
-<script src="mt-sprak.js?v=1797437436"></script>
-<script src="mt-runtime.js?v=1797437436"></script>
-<script src="mt-les.js?v=1797437436"></script>
+<script src="supabase.js?v=1797485151"></script>
+<link rel="stylesheet" href="mt-runtime.css?v=1797485151">
+<script src="mt-sprak.js?v=1797485151"></script>
+<script src="mt-runtime.js?v=1797485151"></script>
+<script src="mt-les.js?v=1797485151"></script>
 <link rel="stylesheet" href="leaflet/leaflet.css">
 <script src="leaflet/leaflet.js"></script>
-<script src="mt-kart.js?v=1797437436"></script>
+<script src="mt-kart.js?v=1797485151"></script>
 
 <style>
 header{padding:28px 0 8px}
@@ -1403,6 +1403,56 @@ function fyllValgLager(A){
   $('enhListe').innerHTML=enh.map(x=>`<option value="${esc(x)}">`).join('');
 }
 let sisteTreff=[];
+// ================= Smartere søk (lager og prisliste) =================
+const SOK_SYN=[['kollektor','collector','kol','kollektorer'],['lodd','weight','vekt','lod','vekter'],['energihatt','hatt','bronnlokk','brønnlokk','lokk','cap','lid','topplokk'],['ror','rør','pipe','tube','trykkror','trykkrør','pem','pe100'],['slange','hose','markslange'],['bend','boy','bøy','elbow','albue','vinkel'],['muffe','coupling','sleeve','kobling','skjot','skjøt'],['tee','tstykke','trør','tror','branch','grenror','grenrør'],['reduksjon','reducer','red','overgang'],['kum','samlekum','chamber','manifold','samlestokk','fordeler','stokk','fordelingsstokk'],['ventil','valve','kran'],['endekappe','endcap','endekapp','plugg','plug'],['vaeske','væske','fluid','etanol','ethanol','sprit','bioetanol','kollektorvaeske','kollektorvæske'],['gysemasse','grout','sement','cement','masse','thermocem'],['foringsror','foringsrør','casing','steel','stal','stål','steelpipe'],['preisolert','preinsulated','isolert','insulated'],['krage','collar','stubend','flens','flange'],['el','ef','electrofusion','elektro','elmuffe','elbend'],['riflet','turbo','riffel','grooved','riffled','riflete'],['kabel','cable'],['skrue','screw','bolt'],['tape','teip'],['filter','sil','strainer'],['manometer','gauge','trykkmaler','trykkmåler'],['termometer','thermometer']];
+const SOK_GRP=(()=>{const m={};SOK_SYN.forEach((g,i)=>g.forEach(w=>{m[w]=i}));return m})();
+function sokTok(s){
+  return String(s||'').toLowerCase().replace(/ø(?=\d)/g,' ').replace(/[^\p{L}\p{N}]+/gu,' ')
+    .replace(/(\d)(\p{L})/gu,'$1 $2').replace(/(\p{L})(\d)/gu,'$1 $2').split(' ').filter(t=>t&&t!=='mm');
+}
+function lev1(a,b){if(Math.abs(a.length-b.length)>1)return false;let i=0,j=0,f=0;while(i<a.length&&j<b.length){if(a[i]===b[j]){i++;j++;continue}if(++f>1)return false;if(a.length>b.length)i++;else if(b.length>a.length)j++;else{i++;j++}}return f+(a.length-i)+(b.length-j)<=1}
+function sokTreff(q,t){
+  if(t===q)return 3;
+  const gq=SOK_GRP[q],gt=SOK_GRP[t];if(gq!==undefined&&gq===gt)return 2.5;
+  const tall=/^\d+$/.test(q);
+  if(!tall&&q.length>=2&&t.startsWith(q))return 2;
+  if(tall&&q.length>=4&&t.startsWith(q))return 2;
+  if(!tall&&gq===undefined){for(const w of Object.keys(SOK_GRP))if(w.startsWith(q)&&q.length>=3&&SOK_GRP[w]===gt)return 1.8}
+  if(!tall&&q.length>=5&&lev1(q,t))return 1;
+  if(!tall&&q.length>=5&&gt!==undefined){for(const w of SOK_SYN[gt])if(lev1(q,w))return 1}
+  return 0;
+}
+// Returnerer poeng (0 = ikke treff). minst = hvor mange søkeord som må treffe
+function sokPoeng(qt,tekst,minst){
+  const tt=sokTok(tekst);if(!qt.length)return 1;let sum=0,n=0;
+  for(const q of qt){let best=0;for(const t of tt){const p=sokTreff(q,t);if(p>best)best=p;if(best===3)break}if(best>0){sum+=best;n++}}
+  return n>=(minst??qt.length)?sum+n*2:0;
+}
+function sokArtikler(liste,q,tekstAv){
+  const qt=sokTok(q);if(!qt.length)return liste.map(a=>({a,p:1}));
+  const ql=q.trim().toLowerCase();
+  let ut=liste.map(a=>{let p=sokPoeng(qt,tekstAv(a));const nr=String(a.nr||'').toLowerCase();if(nr&&ql){if(nr===ql)p+=50;else if(nr.startsWith(ql))p+=20}return {a,p}}).filter(x=>x.p>0);
+  if(!ut.length&&qt.length>1)ut=liste.map(a=>({a,p:sokPoeng(qt,tekstAv(a),qt.length-1)})).filter(x=>x.p>0);
+  return ut.sort((x,y)=>y.p-x.p);
+}
+// Prisliste: grupper like varer på tvers av leverandører og finn billigste
+function sokPrisliste(q,A,st){
+  if(!PRISV.length||!q.trim())return [];
+  const treff=sokArtikler(PRISV,q,v=>`${v.navn} ${prisNavn(v)} ${v.nr} ${LEVNAVN[v.lev]||''}`).slice(0,300);
+  const grp=new Map();
+  for(const {a:v,p} of treff){const k=[v.kat,v.d,v.d2||'',v.len||'',/^(kum|ror)$/.test(v.kat)||/ef/.test(v.var)?v.var:''].join('|');
+    const g=grp.get(k)||{k,p:0,lev:{}};g.p=Math.max(g.p,p);const pr=prisFor(v);if(!g.lev[v.lev]||pr<g.lev[v.lev].pris)g.lev[v.lev]={v,pris:pr};grp.set(k,g)}
+  const lagerFor=g=>{const v=Object.values(g.lev)[0].v;let sum=0,navn=[];for(const a of Object.values(A)){let t=null;try{t=vareTrekk(a.navn,{})}catch{}if(t&&t.kat===v.kat&&(!v.d||+t.d===+v.d)&&(!v.len||!t.len||+t.len===+v.len)){const s=st[a.nr];if(s&&s.paa>0){sum+=s.paa;navn.push(a.nr)}}}return {sum,navn}};
+  return [...grp.values()].sort((a,b)=>b.p-a.p).slice(0,25).map(g=>{const l=Object.values(g.lev).sort((a,b)=>a.pris-b.pris);return {best:l[0],andre:l.slice(1),lager:lagerFor(g)}});
+}
+function prislisteHtml(q,A,st){
+  if(!admin||!PRISV.length||!q.trim())return '';
+  const L=sokPrisliste(q,A,st);if(!L.length)return `<h2 style="margin-top:18px">Buy (supplier price lists)</h2><p class="tom">No match in the price lists.</p>`;
+  const kr2=v=>Math.round(v).toLocaleString('nb-NO')+' kr';
+  return `<h2 style="margin-top:18px">Buy (supplier price lists)</h2><p class="k">Cheapest supplier first. Debe prices ${debeKilde==='Solbergelva'?'include +10 % (Solbergelva)':'from Sweden (no markup)'}.</p>
+  <div class="scroll"><table class="stack"><thead><tr><th>Item</th><th>Cheapest</th><th>Other supplier</th><th>Our stock</th></tr></thead><tbody>${L.map(x=>`<tr><td><b>${esc(x.best.v.navn)}</b>${x.best.v.nr?`<br><small class="k">${esc(x.best.v.nr)}</small>`:''}</td><td><b>${esc(LEVNAVN[x.best.v.lev])}</b><br>${kr2(x.best.pris)} / ${esc(x.best.v.enhet)}</td><td>${x.andre.map(o=>`${esc(LEVNAVN[o.v.lev])} ${kr2(o.pris)}<br><small class="k">+${kr2(o.pris-x.best.pris)} (${Math.round((o.pris/x.best.pris-1)*100)} %)</small>`).join('')||'<span class="k">Only this supplier</span>'}</td><td>${x.lager.sum>0?`<span style="color:#3ecf8e"><b>${visTall(x.lager.sum)}</b> in stock</span><br><small class="k">${esc(x.lager.navn.slice(0,3).join(', '))}</small>`:'<span class="bad">Not in stock</span>'}</td></tr>`).join('')}</tbody></table></div>`;
+}
+
 function tegnLager(){
   if(!artLastet)return;
   const B=beholdning(),A=B.A;
@@ -1425,14 +1475,15 @@ function tegnLager(){
     const s=B.st[a.nr];
     if(kat&&a.kat!==kat)return false;if(lok&&a.lok!==lok)return false;
     if(vis==='lager'&&!(s.paa>0))return false;if(vis==='ute'&&!(s.ute>0))return false;if(vis==='lav'&&!(a.min>0&&s.paa<=a.min))return false;
-    if(ord.length){const t=(a.nr+' '+a.navn+' '+a.kat+' '+a.lok+' '+(a.beskr||'')).toLowerCase();return ord.every(o=>t.includes(o))}
     return true;
-  }).sort((x,y)=>{if(ord.length===1&&x.nr.startsWith(ord[0])!==y.nr.startsWith(ord[0]))return x.nr.startsWith(ord[0])?-1:1;return x.nr.localeCompare(y.nr)});
+  });
+  if(ord.length){sisteTreff=sokArtikler(sisteTreff,q,a=>a.nr+' '+a.navn+' '+a.kat+' '+a.lok+' '+(a.beskr||'')).map(x=>x.a)}else sisteTreff.sort((x,y)=>x.nr.localeCompare(y.nr));
   $('lTreff').textContent=`Articles (${sisteTreff.length})`;
   $('lListe').innerHTML=sisteTreff.length?sisteTreff.slice(0,visAnt).map(a=>{const s=B.st[a.nr],lav=a.min>0&&s.paa<=a.min;
     if(velgModus)return `<label class="lrad velg"><input type="checkbox" data-velg="${esc(a.nr)}"${valgt.has(a.nr)?' checked':''}><span class="nv">${esc(a.navn||a.nr)}</span><span class="mt">${esc(a.nr)}${a.kat?' · '+esc(a.kat):''}${a.lok?' · '+esc(a.lok):''}${s.ute>0?` · ${visTall(s.ute)} in use`:''}</span><span class="bh ${s.paa<=0?'null':''}"><b>${visTall(s.paa)}</b><small>${esc(a.enhet||'pc')} in stock</small></span></label>`;
     return `<button type="button" class="lrad" data-apne="${esc(a.nr)}"><span class="nv">${esc(a.navn||a.nr)}</span><span class="mt">${esc(a.nr)}${a.kat?' · '+esc(a.kat):''}${a.lok?' · '+esc(a.lok):''}${s.ute>0?` · ${visTall(s.ute)} in use`:''}</span><span class="bh ${s.paa<=0?'null':lav?'lav':''}"><b>${visTall(s.paa)}</b><small>${esc(a.enhet||'pc')} in stock${lav?' · low':''}</small></span></button>`}).join(''):'<p class="tom">No articles match.</p>';
   $('lMer').hidden=sisteTreff.length<=visAnt;
+  {let pl=$('lPris');if(!pl){pl=document.createElement('div');pl.id='lPris';$('lMer').after(pl)}try{pl.innerHTML=velgModus?'':prislisteHtml(q,A,B.st)}catch(e){pl.innerHTML=''}}
   $('lVelgBar').hidden=!velgModus;$('lValgt').textContent=`${valgt.size} selected`;$('lSlettValgt').disabled=!valgt.size;
   if(!$('lRap').hidden)tegnRapport(B);
   tegnProsjekter();
@@ -4101,6 +4152,6 @@ async function hentNavn(){
 })();
 }
 </script>
-<script>(function(){var V="1797437436",vist=false;function sjekk(){if(vist)return;fetch("versjon.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(t&&t!==V){vist=true;var b=document.createElement("div");b.className="mt-banner";b.style.cssText="position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9999;background:#F37A0A;color:#141619;padding:10px 16px;border-radius:10px;font-weight:600;display:flex;gap:12px;align-items:center;box-shadow:0 4px 18px rgba(0,0,0,.4)";b.innerHTML="<span>"+(window.mtSprak==="no"?"Ny versjon av appen er klar.":"A new version of the app is ready.")+"</span>";var k=document.createElement("button");k.textContent=window.mtSprak==="no"?"Oppdater":"Update";k.style.cssText="background:#141619;color:#fff;border:0;border-radius:8px;padding:6px 12px;cursor:pointer";k.onclick=function(){location.reload()};b.appendChild(k);document.body.appendChild(b)}}).catch(function(){})}sjekk();setInterval(sjekk,180000);document.addEventListener("visibilitychange",function(){if(!document.hidden)sjekk()})})();</script>
+<script>(function(){var V="1797485151",vist=false;function sjekk(){if(vist)return;fetch("versjon.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(t&&t!==V){vist=true;var b=document.createElement("div");b.className="mt-banner";b.style.cssText="position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9999;background:#F37A0A;color:#141619;padding:10px 16px;border-radius:10px;font-weight:600;display:flex;gap:12px;align-items:center;box-shadow:0 4px 18px rgba(0,0,0,.4)";b.innerHTML="<span>"+(window.mtSprak==="no"?"Ny versjon av appen er klar.":"A new version of the app is ready.")+"</span>";var k=document.createElement("button");k.textContent=window.mtSprak==="no"?"Oppdater":"Update";k.style.cssText="background:#141619;color:#fff;border:0;border-radius:8px;padding:6px 12px;cursor:pointer";k.onclick=function(){location.reload()};b.appendChild(k);document.body.appendChild(b)}}).catch(function(){})}sjekk();setInterval(sjekk,180000);document.addEventListener("visibilitychange",function(){if(!document.hidden)sjekk()})})();</script>
 </body>
 </html>
