@@ -23,14 +23,14 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
-<script src="supabase.js?v=1797495207"></script>
-<link rel="stylesheet" href="mt-runtime.css?v=1797495207">
-<script src="mt-sprak.js?v=1797495207"></script>
-<script src="mt-runtime.js?v=1797495207"></script>
-<script src="mt-les.js?v=1797495207"></script>
+<script src="supabase.js?v=1797509681"></script>
+<link rel="stylesheet" href="mt-runtime.css?v=1797509681">
+<script src="mt-sprak.js?v=1797509681"></script>
+<script src="mt-runtime.js?v=1797509681"></script>
+<script src="mt-les.js?v=1797509681"></script>
 <link rel="stylesheet" href="leaflet/leaflet.css">
 <script src="leaflet/leaflet.js"></script>
-<script src="mt-kart.js?v=1797495207"></script>
+<script src="mt-kart.js?v=1797509681"></script>
 
 <style>
 header{padding:28px 0 8px}
@@ -321,6 +321,7 @@ td .knapper{gap:6px}
     <label>Name<input id="nNavn" autocomplete="off"></label>
     <label>Email<input id="nEpost" type="email" autocomplete="off" inputmode="email"></label>
     <label>Phone<input id="nTlf" type="tel" autocomplete="off" inputmode="tel"></label>
+    <label>Position<select id="nStilling"><option value="ansatt">Employee</option><option value="prosjektleder">Project manager</option><option value="selger">Sales</option><option value="container">Container driver</option><option value="ue_rorlegger">Subcontractor plumber (UE)</option></select></label>
     <div class="knapper"><button class="primar" type="submit" id="nLagre">Add employee</button><button type="button" id="nAvbryt" hidden>Cancel edit</button></div>
   </form>
   <div class="scroll"><table class="stack"><thead><tr><th>Name</th><th>Email</th><th>Phone</th><th>Status</th><th></th></tr></thead><tbody id="ansTab"></tbody></table></div>
@@ -2045,7 +2046,7 @@ function tegnAnsatte(){
   const liste=Object.values(ansatte).sort((x,y)=>(x.navn||'').localeCompare(y.navn||'','nb'));
   const koblet=new Set();
   $('ansTab').innerHTML=liste.length?liste.map(a=>{const id=kobling(a);if(id)koblet.add(id);const b=id?brukere[id]:null;
-    return `<tr><td>${esc(a.navn)}</td><td>${esc(a.epost||'')}</td><td>${esc(a.tlf||'')}</td><td>${id?`<span class="st-ok">Signed in</span><br><small style="color:var(--soft)">last ${esc(nar(b.sist||0))}</small>`:`<span class="st-nei">Not signed in yet</span>`}</td><td><div class="knapper">${admin?`<button type="button" class="lite" data-inv="${esc(a.id)}">Invite text</button><button type="button" class="lite" data-ansred="${esc(a.id)}">Edit</button>${id&&eier?`<button type="button" class="lite" data-ordn="${esc(id)}">Schedule</button>`:''}<button type="button" class="lite fare" data-ansslett="${esc(a.id)}">Remove</button>`:''}</div></td></tr>`}).join(''):'<tr><td colspan="5" class="k">No employees added yet.</td></tr>';
+    return `<tr><td>${esc(a.navn)}${a.stilling?`<br><small class="k">${esc((window.mtStillinger||[]).find(x=>x[0]===a.stilling)?.[1]||'')}</small>`:''}</td><td>${esc(a.epost||'')}</td><td>${esc(a.tlf||'')}</td><td>${id?`<span class="st-ok">Signed in</span><br><small style="color:var(--soft)">last ${esc(nar(b.sist||0))}</small>`:`<span class="st-nei">Not signed in yet</span>`}</td><td><div class="knapper">${admin?`<button type="button" class="lite" data-inv="${esc(a.id)}">Invite text</button><button type="button" class="lite" data-ansred="${esc(a.id)}">Edit</button>${id&&eier?`<button type="button" class="lite" data-ordn="${esc(id)}">Schedule</button>`:''}<button type="button" class="lite fare" data-ansslett="${esc(a.id)}">Remove</button>`:''}</div></td></tr>`}).join(''):'<tr><td colspan="5" class="k">No employees added yet.</td></tr>';
   const ukjente=Object.keys(brukere).filter(id=>!koblet.has(id)&&id!==meg);
   $('ansUkjent').innerHTML=ukjente.length?`<h3 style="font-size:18px;margin:8px 0">Signed in, but not in the list</h3><div class="scroll"><table class="stack"><thead><tr><th>Name</th><th>Email</th><th>Last seen</th><th></th></tr></thead><tbody>${ukjente.map(id=>`<tr><td>${esc(navnPa(id))}</td><td>${esc(brukere[id]?.epost||'')}</td><td>${esc(nar(brukere[id]?.sist||0))}</td><td>${admin?`<button type="button" class="lite" data-ansfra="${esc(id)}">Add to list</button>`:''}</td></tr>`).join('')}</tbody></table></div>`:'';
 }
@@ -2056,11 +2057,11 @@ $('ansForm').addEventListener('submit',async e=>{
   if(!ep&&!tlf){status('Enter an email or a phone number.');$('nEpost').focus();return}
   if(ep&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(ep)){status('Check the email address.');$('nEpost').focus();return}
   const id=ansRed||nyId();
-  try{await db.doc(`ansatte/${id}`).set({...(ansatte[id]||{}),id,navn:navnV,epost:ep,tlf,opprettet:ansatte[id]?.opprettet||Date.now(),endret:Date.now()});
+  try{await db.doc(`ansatte/${id}`).set({...(ansatte[id]||{}),id,navn:navnV,epost:ep,tlf,stilling:$('nStilling').value,opprettet:ansatte[id]?.opprettet||Date.now(),endret:Date.now()});
     status(ansRed?'Employee updated.':`${navnV} added. Tap "Invite text" and send it to them.`);nullAns()}
   catch(err){status('Could not save. Only admins can add employees.')}
 });
-function nullAns(){ansRed=null;$('nNavn').value='';$('nEpost').value='';$('nTlf').value='';$('nLagre').textContent='Add employee';$('nAvbryt').hidden=true}
+function nullAns(){ansRed=null;$('nNavn').value='';$('nEpost').value='';$('nTlf').value='';$('nStilling').value='ansatt';$('nLagre').textContent='Add employee';$('nAvbryt').hidden=true}
 $('nAvbryt').addEventListener('click',nullAns);
 function invTekst(a){
   const fornavn=(a.navn||'').split(' ')[0];
@@ -2084,7 +2085,7 @@ Thanks!`;
 document.addEventListener('click',async e=>{
   const t=e.target.closest('[data-inv],[data-ansred],[data-ansslett],[data-ansfra]');if(!t)return;
   if(t.dataset.inv){const a=ansatte[t.dataset.inv];if(!a)return;$('invInfo').textContent=`To ${a.navn}${a.tlf?' · '+a.tlf:''}${a.epost?' · '+a.epost:''}`;$('invTekst').value=invTekst(a);$('dlgInv').hidden=false;return}
-  if(t.dataset.ansred){const a=ansatte[t.dataset.ansred];if(!a)return;ansRed=a.id;$('nNavn').value=a.navn||'';$('nEpost').value=a.epost||'';$('nTlf').value=a.tlf||'';$('nLagre').textContent='Save changes';$('nAvbryt').hidden=false;$('nNavn').focus();return}
+  if(t.dataset.ansred){const a=ansatte[t.dataset.ansred];if(!a)return;ansRed=a.id;$('nNavn').value=a.navn||'';$('nEpost').value=a.epost||'';$('nTlf').value=a.tlf||'';$('nStilling').value=a.stilling||'ansatt';$('nLagre').textContent='Save changes';$('nAvbryt').hidden=false;$('nNavn').focus();return}
   if(t.dataset.ansfra){const id=t.dataset.ansfra;nullAns();$('nNavn').value=navnPa(id)==='Unknown employee'?'':navnPa(id);$('nEpost').value=brukere[id]?.epost||'';$('nNavn').focus();return}
   if(t.dataset.ansslett){const a=ansatte[t.dataset.ansslett];if(!a)return;
     bekreft(t,'Tap again to remove',async()=>{try{await db.doc(`ansatte/${a.id}`).delete();status(`${a.navn} removed. They can no longer log in to this company.`)}catch{status('Could not remove.')}})}
@@ -4298,6 +4299,6 @@ async function hentNavn(){
 })();
 }
 </script>
-<script>(function(){var V="1797495207",vist=false;function sjekk(){if(vist)return;fetch("versjon.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(t&&t!==V){vist=true;var b=document.createElement("div");b.className="mt-banner";b.style.cssText="position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9999;background:#F37A0A;color:#141619;padding:10px 16px;border-radius:10px;font-weight:600;display:flex;gap:12px;align-items:center;box-shadow:0 4px 18px rgba(0,0,0,.4)";b.innerHTML="<span>"+(window.mtSprak==="no"?"Ny versjon av appen er klar.":"A new version of the app is ready.")+"</span>";var k=document.createElement("button");k.textContent=window.mtSprak==="no"?"Oppdater":"Update";k.style.cssText="background:#141619;color:#fff;border:0;border-radius:8px;padding:6px 12px;cursor:pointer";k.onclick=function(){location.reload()};b.appendChild(k);document.body.appendChild(b)}}).catch(function(){})}sjekk();setInterval(sjekk,180000);document.addEventListener("visibilitychange",function(){if(!document.hidden)sjekk()})})();</script>
+<script>(function(){var V="1797509681",vist=false;function sjekk(){if(vist)return;fetch("versjon.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(t&&t!==V){vist=true;var b=document.createElement("div");b.className="mt-banner";b.style.cssText="position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9999;background:#F37A0A;color:#141619;padding:10px 16px;border-radius:10px;font-weight:600;display:flex;gap:12px;align-items:center;box-shadow:0 4px 18px rgba(0,0,0,.4)";b.innerHTML="<span>"+(window.mtSprak==="no"?"Ny versjon av appen er klar.":"A new version of the app is ready.")+"</span>";var k=document.createElement("button");k.textContent=window.mtSprak==="no"?"Oppdater":"Update";k.style.cssText="background:#141619;color:#fff;border:0;border-radius:8px;padding:6px 12px;cursor:pointer";k.onclick=function(){location.reload()};b.appendChild(k);document.body.appendChild(b)}}).catch(function(){})}sjekk();setInterval(sjekk,180000);document.addEventListener("visibilitychange",function(){if(!document.hidden)sjekk()})})();</script>
 </body>
 </html>

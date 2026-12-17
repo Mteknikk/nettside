@@ -326,7 +326,9 @@
   }
 
   /* ---------- Hva hver bruker ser (faner) ---------- */
-  const FANER = [['tFor', 'Log hours'], ['tCont', 'Containers'], ['tBronn', 'Wells & reports'], ['tLager', 'Warehouse'], ['tTrt', 'TRT/EED', 1], ['tPro', 'Projects', 1], ['tOver', 'Overview', 1], ['tAns', 'Employees', 1]];
+  const FANER = [['tFor', 'Log hours'], ['tCont', 'Containers'], ['tBronn', 'Wells & reports'], ['tLager', 'Warehouse'], ['tTrt', 'TRT/EED'], ['tPro', 'Projects', 1], ['tOver', 'Overview', 1], ['tAns', 'Employees', 1]];
+  const STILLINGER = [['ansatt', 'Employee'], ['prosjektleder', 'Project manager'], ['selger', 'Sales'], ['container', 'Container driver'], ['ue_rorlegger', 'Subcontractor plumber (UE)']];
+  window.mtStillinger = STILLINGER;
   const MODULER = FANER.filter(x => x[0] !== 'tAns');
   const firmaHar = (c, id) => id === 'tAns' || (id === 'tTrt' ? !!c?.modules?.includes('tTrt') : (!c?.modules || c.modules.includes(id)));
   const trtLov = () => !MT.stotte && firmaHar(MT.firma, 'tTrt') && (MT.faner ? MT.faner.includes('tTrt') : MT.nivaa >= 4);
@@ -368,17 +370,18 @@
   };
 
   async function tilgangDialog() {
-    const { data: folk, error } = await sb.from('members').select('user_id,email,name,role,tabs,status,ue').eq('company_id', MT.firmaId).eq('status', 'approved').order('name');
+    const { data: folk, error } = await sb.from('members').select('user_id,email,name,role,tabs,status,ue,stilling').eq('company_id', MT.firmaId).eq('status', 'approved').order('name');
     if (error) return alert('Could not load people: ' + error.message);
     const liste = (folk || []).filter(f => f.role !== 'owner' && f.user_id && f.user_id !== MT.session.user.id);
     const rad = f => {
       const mulige = FANER.filter(x => firmaHar(MT.firma, x[0]) && (!x[2] || f.role === 'admin'));
       const synlig = f.tabs ? mulige.filter(x => f.tabs.includes(x[0])) : mulige;
       const skjult = mulige.filter(x => !synlig.includes(x));
-      return `<div class="mt-tilg mt-dnd" data-uid="${f.user_id}"><div class="mt-tilg-navn"><b>${esc(f.name || f.email)}</b><small>${esc(f.email || '')} · ${f.role === 'admin' ? 'Admin' : f.ue ? 'Subcontractor (UE)' : 'Employee'}</small>${f.role === 'employee' ? `<label class="mt-uevalg"><input type="checkbox" data-ue="${f.user_id}"${f.ue ? ' checked' : ''}> Subcontractor (UE) – no prices, orders need approval</label>` : ''}</div>
+      return `<div class="mt-tilg mt-dnd" data-uid="${f.user_id}"><div class="mt-tilg-navn"><b>${esc(f.name || f.email)}</b><small>${esc(f.email || '')} · ${f.role === 'admin' ? 'Admin' : f.ue ? 'Subcontractor (UE)' : 'Employee'}</small><label class="mt-uevalg">Position <select data-stilling="${f.user_id}">${STILLINGER.map(([k, n]) => `<option value="${k}"${(f.stilling || '') === k ? ' selected' : ''}>${esc(n)}</option>`).join('')}${f.stilling ? '' : '<option value="" selected>Not set</option>'}</select></label>${f.role === 'employee' ? `<label class="mt-uevalg"><input type="checkbox" data-ue="${f.user_id}"${f.ue ? ' checked' : ''}> Subcontractor (UE) – no prices, orders need approval</label>` : ''}</div>
         ${soneHtml(synlig, skjult, 'Can see', 'Hidden')}</div>`;
     };
     const d = dialog(`<div class="mt-skjema mt-tilgang"><h2>What each person can see</h2>
+      <p class="mt-hint">Choosing a position gives the standard tabs for it: Employee – Log hours. Container driver – Containers. Project manager – hours, containers, wells, warehouse, projects and overview (projects and overview need Admin). Sales – Log hours and TRT/EED. Subcontractor plumber – Log hours and Warehouse, without prices. You can adjust the tabs afterwards.</p>
       <p class="mt-hint">${esc(MT.firma?.name || '')}: drag tabs between <b>Can see</b> and <b>Hidden</b> (or click a tab to move it). Saved straight away; applies the next time the person opens the app. Only the parts this company has are shown. Owners see everything the company has. People show up here after their first login.</p>
       ${liste.length ? liste.map(rad).join('') : '<p class="mt-hint">No employees or admins yet.</p>'}
       <p class="mt-meld" id="mtTilgMeld" role="status"></p>
@@ -386,6 +389,7 @@
     const meld = t => { d.querySelector('#mtTilgMeld').textContent = t; };
     d.querySelector('#mtTilgLukk').onclick = () => d.close();
     d.querySelectorAll('[data-ue]').forEach(c => c.addEventListener('change', async () => { meld('Saving …'); const { error } = await sb.rpc('set_member_ue', { p_company: MT.firmaId, p_user: c.dataset.ue, p_ue: c.checked }); meld(error ? 'Could not save: ' + error.message : 'Saved.'); }));
+    d.querySelectorAll('[data-stilling]').forEach(c => c.addEventListener('change', async () => { if (!c.value) return; meld('Saving …'); const { error } = await sb.rpc('set_member_stilling', { p_company: MT.firmaId, p_user: c.dataset.stilling, p_stilling: c.value }); if (error) return meld('Could not save: ' + error.message); d.close(); tilgangDialog(); }));
   dnd(d, async g => {
       meld('Saving …');
       const { error } = await sb.rpc('set_member_tabs', { p_company: MT.firmaId, p_user: g.dataset.uid, p_tabs: valgte(g) });
