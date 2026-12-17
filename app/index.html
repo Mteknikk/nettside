@@ -23,14 +23,14 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
-<script src="supabase.js?v=1797494875"></script>
-<link rel="stylesheet" href="mt-runtime.css?v=1797494875">
-<script src="mt-sprak.js?v=1797494875"></script>
-<script src="mt-runtime.js?v=1797494875"></script>
-<script src="mt-les.js?v=1797494875"></script>
+<script src="supabase.js?v=1797495115"></script>
+<link rel="stylesheet" href="mt-runtime.css?v=1797495115">
+<script src="mt-sprak.js?v=1797495115"></script>
+<script src="mt-runtime.js?v=1797495115"></script>
+<script src="mt-les.js?v=1797495115"></script>
 <link rel="stylesheet" href="leaflet/leaflet.css">
 <script src="leaflet/leaflet.js"></script>
-<script src="mt-kart.js?v=1797494875"></script>
+<script src="mt-kart.js?v=1797495115"></script>
 
 <style>
 header{padding:28px 0 8px}
@@ -1344,7 +1344,8 @@ async function hentArtikler(){
     const d=await (await claude.use('db')).doc('artbase/alle').get();const a=d.exists?(d.data().liste||[]):[];
     artBase={};for(const x of a)artBase[x[0]]={nr:x[0],navn:x[1],kat:x[2],lok:x[3],start:x[4],startUt:x[5],min:x[6],enhet:x[7],beskr:x[8],forbruk:!!x[9]};
   }catch{artBase={}}
-  try{const pd=await (await claude.use('db')).doc('prisliste/alle').get();lastPris(pd.exists?pd.data():null)}catch{lastPris(null)}
+  if(window.mtUE){try{const pd=await (await claude.use('db')).doc('prisrang/alle').get();lastPrisRang(pd.exists?pd.data():null)}catch{}}
+  else{try{const pd=await (await claude.use('db')).doc('prisliste/alle').get();lastPris(pd.exists?pd.data():null);oppdaterPrisRang()}catch{lastPris(null)}}
   artLastet=true;tegnLager();apneVentende();
 }
 document.addEventListener('click',e=>{if(e.target.id==='lImport')document.getElementById('lImportFil').click()});
@@ -1450,6 +1451,8 @@ function prislisteHtml(q,A,st){
   if(!PRISV.length||!q.trim())return '';
   const L=sokPrisliste(q,A,st);sistePrisTreff=L;if(!L.length)return `<h2 style="margin-top:18px">Buy (supplier price lists)</h2><p class="tom">No match in the price lists.</p>`;
   const kr2=v=>Math.round(v).toLocaleString('nb-NO')+' kr';
+  if(window.mtUE)return `<h2 style="margin-top:18px">Buy (supplier price lists)</h2><p class="k">Cheapest supplier first. Orders are sent to the office for approval.</p><div style="max-width:320px;margin:0 0 8px">${debeValg('lKilde')}</div>
+  <div class="scroll"><table class="stack"><thead><tr><th>Item</th><th>Cheapest</th><th>Other supplier</th><th>Our stock</th><th></th></tr></thead><tbody>${L.map((x,i)=>`<tr><td><b>${esc(x.best.v.navn)}</b>${x.best.v.nr?`<br><small class="k">${esc(x.best.v.nr)}</small>`:''}</td><td><b>${esc(levVis(x.best.v.lev))}</b>${x.andre.length?' <small style="color:#3ecf8e">cheapest</small>':''}</td><td>${x.andre.map(o=>`${esc(levVis(o.v.lev))} <small class="k">more expensive</small>`).join('<br>')||'<span class="k">Only this supplier</span>'}</td><td>${x.lager.sum>0?`<span style="color:#3ecf8e"><b>${visTall(x.lager.sum)}</b> in stock</span>`:'<span class="bad">Not in stock</span>'}</td><td><button type="button" class="${x.lager.sum>0?'lite':'primar'}" data-kjop="${i}">${kurv.some(k=>k.key===kjopKey(x))?'✓ Added':'Order'}</button></td></tr>`).join('')}</tbody></table></div>`;
   return `<h2 style="margin-top:18px">Buy (supplier price lists)</h2><p class="k">Cheapest supplier first. Geotech: list price. Debe ${esc(debeKilde)}: list price${debePaslag()>1?` + ${Math.round((debePaslag()-1)*100)} %`:' (no markup)'}.</p><div style="max-width:320px;margin:0 0 8px">${debeValg('lKilde')}</div>
   <div class="scroll"><table class="stack"><thead><tr><th>Item</th><th>Cheapest</th><th>Other supplier</th><th>Our stock</th><th></th></tr></thead><tbody>${L.map((x,i)=>`<tr><td><b>${esc(x.best.v.navn)}</b>${!x.andre.length&&x.best.v.nr?`<br><small class="k">${esc(x.best.v.nr)}</small>`:''}</td><td><b>${esc(levVis(x.best.v.lev))}</b> ${kr2(x.best.pris)} / ${esc(x.best.v.enhet)}${x.andre.length?`<br><small class="k">${esc(x.best.v.navn)}${x.best.v.nr?' · '+esc(x.best.v.nr):''}</small>`:''}</td><td>${x.andre.map(o=>{const d=(o.pris/x.best.pris-1)*100;return `<b>${esc(levVis(o.v.lev))}</b> ${kr2(o.pris)} / ${esc(o.v.enhet)}<br><small class="k">${esc(o.v.navn)}${o.v.nr?' · '+esc(o.v.nr):''}</small><br><small class="k">${kr2(o.pris-x.best.pris)} / ${d<1?d.toFixed(1).replace('.',','):Math.round(d)} % more expensive</small>`}).join('<br>')||'<span class="k">Only this supplier</span>'}</td><td>${x.lager.sum>0?`<span style="color:#3ecf8e"><b>${visTall(x.lager.sum)}</b> in stock</span><br><small class="k">${esc(x.lager.navn.slice(0,3).join(', '))}</small>`:'<span class="bad">Not in stock</span>'}</td><td><button type="button" class="${x.lager.sum>0?'lite':'primar'}" data-kjop="${i}">${kurv.some(k=>k.key===kjopKey(x))?'✓ Added':'Order'}</button></td></tr>`).join('')}</tbody></table></div>`;
 }
@@ -1460,6 +1463,12 @@ const kjopKey=x=>[x.best.v.kat,x.best.v.d,x.best.v.d2||'',x.best.v.len||'',x.bes
 const lagreKurv=()=>{try{localStorage.setItem('mtKurv',JSON.stringify(kurv))}catch{}};
 function kurvHtml(){
   if(!kurv.length)return '';
+  if(window.mtUE){return `<div class="lseksjon" style="border:1.5px solid var(--accent,#F37A0A);border-radius:12px;padding:12px;margin-top:14px"><div class="tabhode"><h2 style="margin:0">Order (${kurv.length} item${kurv.length===1?'':'s'})</h2><button type="button" class="lite" id="kurvTom">Empty</button></div>
+  <div class="scroll"><table class="stack"><thead><tr><th>Item</th><th>Supplier</th><th>Quantity</th><th></th></tr></thead><tbody>${kurv.map((k,i)=>{const a=k.alt.find(x=>x.lev===k.lev)||k.alt[0],min=Math.min(...k.alt.map(x=>x.pris));
+    return `<tr><td><b>${esc(a.navn)}</b></td><td><select data-kurvlev="${i}">${k.alt.map(x=>`<option value="${x.lev}"${x.lev===k.lev?' selected':''}>${esc(levVis(x.lev))}${x.pris>min?' (more expensive)':' (cheapest)'}</option>`).join('')}</select></td><td><input type="number" min="1" step="any" data-kurvq="${i}" value="${k.q}" style="width:90px"> ${esc(a.enhet)}</td><td><button type="button" class="lite" data-kurvfjern="${i}">Remove</button></td></tr>`}).join('')}</tbody></table></div>
+  <div class="ansform" style="margin-top:8px"><label>Project<input id="kurvPro" data-provelger value="${esc(kurvPro)}" placeholder="Project no., address or name – empty for our warehouse" autocomplete="off"></label><label>Requested delivery<input type="date" class="levdato" value="${esc(onsketLevering)}"></label></div>
+  <div class="knapper" style="margin-top:8px"><button type="button" class="primar" id="kurvSendUe">Send for approval</button></div>
+  <p class="k" style="margin-top:6px">The office approves the order before it is sent to the supplier. Choose the cheapest supplier unless the item is needed right away.</p></div>`}
   const levs=[...new Set(kurv.map(k=>k.lev))];
   const kr2=v=>Math.round(v).toLocaleString('nb-NO')+' kr';
   return `<div class="lseksjon" style="border:1.5px solid var(--accent,#F37A0A);border-radius:12px;padding:12px;margin-top:14px"><div class="tabhode"><h2 style="margin:0">Order (${kurv.length} item${kurv.length===1?'':'s'})</h2><button type="button" class="lite" id="kurvTom">Empty</button></div>
@@ -1529,8 +1538,59 @@ function prisAvvikEtterFaktura(prosjekt){
   try{const x=prosjektData()[proKey(prosjekt)];if(!x)return '';const I=innkjopFor(docKey(x.key),x.fak,x.ordre);return I.avvik.length?` Warning: ${I.avvik.length} line${I.avvik.length===1?'':'s'} with a different unit price than ordered.`:''}catch{return ''}
 }
 
+// ================= UE: priser skjult, bestilling må godkjennes =================
+const prisGrpKey=v=>[v.kat,v.d,v.d2||'',v.len||'',/^(kum|ror)$/.test(v.kat)||/ef/.test(v.var||'')?v.var:''].join('|');
+// Admin: lag rangering (uten priser) som UE kan lese
+async function oppdaterPrisRang(){
+  if(!PRISV.length||window.mtUE||!(admin))return;
+  const grp=new Map();for(const v of PRISV){const k=prisGrpKey(v);(grp.get(k)||grp.set(k,[]).get(k)).push(v)}
+  const rang=(L,f)=>{const s=L.map(v=>({v,p:v.lev==='D'?v.pris*f:v.pris})).sort((a,b)=>a.p-b.p);const m=new Map();s.forEach((x,i)=>m.set(x.v,i+1));return m};
+  const r=[];for(const L of grp.values()){const S=rang(L,1),D=rang(L,1.1);for(const v of L)r.push([v.lev,v.kat,v.d??null,v.d2??null,v.var||'',v.len??null,v.nr||'',v.navn,v.enhet,S.get(v),D.get(v)])}
+  const hash=String(PRISV.length)+':'+PRISV.reduce((s,v)=>s+(+v.pris||0),0).toFixed(2);
+  try{const db0=await claude.use('db');const g=await db0.doc('prisrang/alle').get();if(g.exists&&g.data()?.hash===hash)return;await db0.doc('prisrang/alle').set({hash,r,tid:Date.now()})}catch{}
+}
+function lastPrisRang(data){
+  PRISV=[];if(!data?.r)return;
+  for(const [lev,kat,d,d2,vr,len,nr,navn,enhet,rS,rD] of data.r)PRISV.push({lev,kat,d,d2,var:vr,len,nr,navn,enhet,rS,rD,pris:rS});
+  ueRangKilde();
+}
+function ueRangKilde(){if(!window.mtUE)return;for(const v of PRISV)v.pris=debeKilde==='Drammen'?v.rD:v.rS}
+// ---------- UE-bestillinger ----------
+const ueBest={};
+function startUeBest(){db.collection('uebestilling').onSnapshot(s=>{for(const k of Object.keys(ueBest))delete ueBest[k];s.docs.forEach(d=>{ueBest[d.id]={...d.data(),id:d.id}});if(!$('vLager').hidden)tegnUeBest()},()=>{})}
+function ueBestHtml(){
+  const L=Object.values(ueBest).sort((a,b)=>(b.tid||0)-(a.tid||0));
+  if(window.mtUE){const mine=L.filter(o=>o.uid===meg).slice(0,10);if(!mine.length)return '';
+    return `<div class="lseksjon"><h2>My orders</h2>${mine.map(o=>`<div class="ur"><span class="nv">${esc(o.prosjekt||'')} · ${esc(kort(iso(new Date(o.tid))))}</span><small>${(o.linjer||[]).map(l=>`${visTall(l.q)} ${esc(l.enhet||'')} ${esc(l.navn)} (${esc(levVis(l.lev))})`).join(' · ')}</small><span class="ak">${o.status==='godkjent'?'<span style="color:#3ecf8e">Approved</span>':o.status==='avvist'?'<span class="bad">Rejected</span>':'<span class="k">Waiting for approval</span>'}</span></div>`).join('')}</div>`}
+  if(!admin)return '';
+  const v=L.filter(o=>o.status==='venter');if(!v.length)return '';
+  return `<div class="lseksjon" style="border:1.5px solid var(--accent,#F37A0A);border-radius:12px;padding:12px"><h2 style="margin-top:0">Orders from subcontractors waiting for approval (${v.length})</h2>${v.map(o=>{const levs=[...new Set((o.linjer||[]).map(l=>l.lev))];
+    return `<div class="fak"><div class="fh"><b>${esc(o.bestiltAv||navnPa(o.uid))} · ${esc(o.prosjekt||'Lager')}</b><span>${esc(nar(o.tid))}${o.levering?' · delivery '+esc(kort(o.levering)):''}</span></div>
+    <table class="stack"><tbody>${(o.linjer||[]).map(l=>{const v=finnPrisV(l);return `<tr><td>${esc(l.navn)}${l.nr?`<br><small class="k">${esc(l.nr)}</small>`:''}</td><td class="n">${visTall(l.q)} ${esc(l.enhet||'')}</td><td>${esc(levVis(l.lev))}${l.billigst?'':' <small class="bad">(not cheapest)</small>'}</td><td class="n">${v?Math.round(prisFor(v)*l.q).toLocaleString('nb-NO')+' kr':''}</td></tr>`}).join('')}</tbody></table>
+    <div class="knapper" style="margin-top:8px">${levs.map(lv=>`<button type="button" class="primar" data-uegodkj="${esc(o.id)}" data-uelev="${lv}"${(o.godkjentLev||[]).includes(lv)?' disabled':''}>${(o.godkjentLev||[]).includes(lv)?'✓ ':''}Approve – order to ${esc(levVis(lv))}</button>`).join('')}<button type="button" data-ueavvis="${esc(o.id)}">Reject</button></div></div>`}).join('')}</div>`;
+}
+function finnPrisV(l){return PRISV.find(v=>v.lev===l.lev&&v.nr&&v.nr===l.nr&&v.navn===l.navn)||PRISV.find(v=>v.lev===l.lev&&v.navn===l.navn)||PRISV.find(v=>v.lev===l.lev&&prisGrpKey(v)===l.grp)}
+function tegnUeBest(){let el=$('lUeBest');if(!el){el=document.createElement('div');el.id='lUeBest';const m=$('lMineS');if(!m)return;m.before(el)}el.innerHTML=ueBestHtml()}
+document.addEventListener('click',async e=>{
+  const g=e.target.closest('[data-uegodkj]');if(g){const o=ueBest[g.dataset.uegodkj],lev=g.dataset.uelev;if(!o)return;
+    const list=(o.linjer||[]).filter(l=>l.lev===lev).map(l=>{const v=finnPrisV(l);return v?{l:{navn:''},valgt:{q:l.q,v}}:null}).filter(Boolean);
+    if(!list.length){status('Could not find these items in the price list.');return}
+    const px=o.key?prosjektData()[o.key]:null;const x=px||{navn:o.prosjekt||'Lager',key:o.key||proKey(o.prosjekt||'Lager')};
+    if(o.levering)onsketLevering=o.levering;
+    skrivBestilling(x,lev,list);
+    const gl=[...new Set([...(o.godkjentLev||[]),lev])];const alle=[...new Set((o.linjer||[]).map(l=>l.lev))].every(z=>gl.includes(z));
+    try{await db.doc(`uebestilling/${o.id}`).set({...o,id:undefined,godkjentLev:gl,status:alle?'godkjent':'venter',godkjentAv:navnPa(meg),godkjentTid:Date.now()})}catch{}
+    return}
+  const a=e.target.closest('[data-ueavvis]');if(a){bekreft(a,'Tap again to reject',async()=>{const o=ueBest[a.dataset.ueavvis];try{await db.doc(`uebestilling/${o.id}`).set({...o,id:undefined,status:'avvist',avvistAv:navnPa(meg),avvistTid:Date.now()});status('The order was rejected.')}catch{status('Could not save.')}});return}
+  if(e.target.id==='kurvSendUe'){if(!kurv.length)return;kurvPro=($('kurvPro')?.value||'').trim();const px=kurvPro?prosjektData()[proKey(kurvPro)]:null;
+    const linjer=kurv.map(z=>{const a=z.alt.find(o=>o.lev===z.lev)||z.alt[0];const min=Math.min(...z.alt.map(o=>o.pris));return {lev:z.lev,navn:a.navn,nr:a.nr||'',enhet:a.enhet||'',q:+z.q||1,kat:a.kat,d:a.d??null,d2:a.d2??null,len:a.len??null,var:a.var||'',grp:prisGrpKey(a),billigst:a.pris<=min}});
+    const id=nyId();try{await db.doc(`uebestilling/${id}`).set({prosjekt:px?.navn||kurvPro||'Lager',key:px?.key||proKey(kurvPro||'Lager'),levering:onsketLevering||'',linjer,uid:meg,bestiltAv:bestiltAv(),tid:Date.now(),status:'venter'});
+      kurv=[];lagreKurv();tegnKurv();tegnUeBest();status('The order has been sent for approval. You can see the status under «My orders».')}catch(err){status('Could not send: '+(err?.message||err))}return}
+});
+
 function tegnLager(){
   if(!artLastet)return;
+  try{tegnUeBest()}catch{}
   const B=beholdning(),A=B.A;
   fyllValgLager(A);
   // mine
@@ -2238,7 +2298,7 @@ function vareTrekk(navn,ctx){
   if((m=t.match(/(?:end cap|endekappe)\s*(\d+)/)))return {kat:'endekappe',d:+m[1]};
   return null;
 }
-function prisFor(v){return v.lev==='D'?Math.round(v.pris*debePaslag()*100)/100:v.pris}
+function prisFor(v){if(window.mtUE)return v.pris;return v.lev==='D'?Math.round(v.pris*debePaslag()*100)/100:v.pris}
 // Finner beste vare per leverandør for et behov
 function forslag(l,rest,ctx){
   if(!PRISV.length)return null;const f=vareTrekk(l.navn,ctx);if(!f)return null;
@@ -4225,7 +4285,7 @@ async function hentNavn(){
   try{eier=!!(await user.isOwner())}catch{}
   try{fyllForHvem()}catch{}
   $('faner').hidden=false;$('tOver').hidden=!admin;$('tPro').hidden=!admin;$('tAns').hidden=!admin;setTimeout(()=>window.mtFaner&&mtFaner());$('ansForm').hidden=!admin;$('lAdmin').hidden=!eier;$('pLastOpp').hidden=!eier;$('pNy').hidden=!eier;
-  startLager();lesHash();registrerBruker();startOrdre();startPlan();startCont();startContKalk();startUe();if(window.mtTrtTilgang)startTrt();startBronner();startAdr();startSkjult();startRapporter();startProdukter();startFdv();
+  startLager();lesHash();registrerBruker();startOrdre();startPlan();startCont();startContKalk();startUe();startUeBest();if(window.mtTrtTilgang)startTrt();startBronner();startAdr();startSkjult();startRapporter();startProdukter();startFdv();
   if(!admin){clearTimeout(tid);status('');return}
   startProsjekter();startAnsatte();startKalk();
   settPreset(2);
@@ -4238,6 +4298,6 @@ async function hentNavn(){
 })();
 }
 </script>
-<script>(function(){var V="1797494875",vist=false;function sjekk(){if(vist)return;fetch("versjon.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(t&&t!==V){vist=true;var b=document.createElement("div");b.className="mt-banner";b.style.cssText="position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9999;background:#F37A0A;color:#141619;padding:10px 16px;border-radius:10px;font-weight:600;display:flex;gap:12px;align-items:center;box-shadow:0 4px 18px rgba(0,0,0,.4)";b.innerHTML="<span>"+(window.mtSprak==="no"?"Ny versjon av appen er klar.":"A new version of the app is ready.")+"</span>";var k=document.createElement("button");k.textContent=window.mtSprak==="no"?"Oppdater":"Update";k.style.cssText="background:#141619;color:#fff;border:0;border-radius:8px;padding:6px 12px;cursor:pointer";k.onclick=function(){location.reload()};b.appendChild(k);document.body.appendChild(b)}}).catch(function(){})}sjekk();setInterval(sjekk,180000);document.addEventListener("visibilitychange",function(){if(!document.hidden)sjekk()})})();</script>
+<script>(function(){var V="1797495115",vist=false;function sjekk(){if(vist)return;fetch("versjon.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(t&&t!==V){vist=true;var b=document.createElement("div");b.className="mt-banner";b.style.cssText="position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9999;background:#F37A0A;color:#141619;padding:10px 16px;border-radius:10px;font-weight:600;display:flex;gap:12px;align-items:center;box-shadow:0 4px 18px rgba(0,0,0,.4)";b.innerHTML="<span>"+(window.mtSprak==="no"?"Ny versjon av appen er klar.":"A new version of the app is ready.")+"</span>";var k=document.createElement("button");k.textContent=window.mtSprak==="no"?"Oppdater":"Update";k.style.cssText="background:#141619;color:#fff;border:0;border-radius:8px;padding:6px 12px;cursor:pointer";k.onclick=function(){location.reload()};b.appendChild(k);document.body.appendChild(b)}}).catch(function(){})}sjekk();setInterval(sjekk,180000);document.addEventListener("visibilitychange",function(){if(!document.hidden)sjekk()})})();</script>
 </body>
 </html>

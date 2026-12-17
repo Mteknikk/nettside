@@ -96,7 +96,7 @@
     sb.functions.invoke('varsle-godkjenning').catch(() => { });
     const { data: sys } = await sb.rpc('is_system_admin');
     MT.systemeier = !!sys;
-    let { data: alleM } = await sb.from('members').select('company_id, role, name, legacy_uid, user_id, status, tabs, companies(*)').eq('user_id', session.user.id);
+    let { data: alleM } = await sb.from('members').select('company_id, role, name, legacy_uid, user_id, status, tabs, ue, companies(*)').eq('user_id', session.user.id);
     alleM = alleM || [];
     let medlem = alleM.filter(m => m.status === 'approved');
     /* Systemeier får bare åpne firma der han selv er medlem. Andre firma administreres via «Companies» (brukere/roller), uten tilgang til timer og priser. */
@@ -126,6 +126,7 @@
     MT.minUid = m.legacy_uid || session.user.id;
     MT.faner = m.role === 'owner' ? null : (m.tabs || null);
     MT.epost = session.user.email;
+    MT.ue = !!m.ue && m.role === 'employee'; window.mtUE = MT.ue;
     window.mtTrtTilgang = trtLov();
     MT.session = session;
     skjulLogin();
@@ -367,14 +368,14 @@
   };
 
   async function tilgangDialog() {
-    const { data: folk, error } = await sb.from('members').select('user_id,email,name,role,tabs,status').eq('company_id', MT.firmaId).eq('status', 'approved').order('name');
+    const { data: folk, error } = await sb.from('members').select('user_id,email,name,role,tabs,status,ue').eq('company_id', MT.firmaId).eq('status', 'approved').order('name');
     if (error) return alert('Could not load people: ' + error.message);
     const liste = (folk || []).filter(f => f.role !== 'owner' && f.user_id && f.user_id !== MT.session.user.id);
     const rad = f => {
       const mulige = FANER.filter(x => firmaHar(MT.firma, x[0]) && (!x[2] || f.role === 'admin'));
       const synlig = f.tabs ? mulige.filter(x => f.tabs.includes(x[0])) : mulige;
       const skjult = mulige.filter(x => !synlig.includes(x));
-      return `<div class="mt-tilg mt-dnd" data-uid="${f.user_id}"><div class="mt-tilg-navn"><b>${esc(f.name || f.email)}</b><small>${esc(f.email || '')} · ${f.role === 'admin' ? 'Admin' : 'Employee'}</small></div>
+      return `<div class="mt-tilg mt-dnd" data-uid="${f.user_id}"><div class="mt-tilg-navn"><b>${esc(f.name || f.email)}</b><small>${esc(f.email || '')} · ${f.role === 'admin' ? 'Admin' : f.ue ? 'Subcontractor (UE)' : 'Employee'}</small>${f.role === 'employee' ? `<label class="mt-uevalg"><input type="checkbox" data-ue="${f.user_id}"${f.ue ? ' checked' : ''}> Subcontractor (UE) – no prices, orders need approval</label>` : ''}</div>
         ${soneHtml(synlig, skjult, 'Can see', 'Hidden')}</div>`;
     };
     const d = dialog(`<div class="mt-skjema mt-tilgang"><h2>What each person can see</h2>
@@ -384,7 +385,8 @@
       <div class="mt-knapper"><button type="button" id="mtTilgLukk">Close</button></div></div>`);
     const meld = t => { d.querySelector('#mtTilgMeld').textContent = t; };
     d.querySelector('#mtTilgLukk').onclick = () => d.close();
-    dnd(d, async g => {
+    d.querySelectorAll('[data-ue]').forEach(c => c.addEventListener('change', async () => { meld('Saving …'); const { error } = await sb.rpc('set_member_ue', { p_company: MT.firmaId, p_user: c.dataset.ue, p_ue: c.checked }); meld(error ? 'Could not save: ' + error.message : 'Saved.'); }));
+  dnd(d, async g => {
       meld('Saving …');
       const { error } = await sb.rpc('set_member_tabs', { p_company: MT.firmaId, p_user: g.dataset.uid, p_tabs: valgte(g) });
       meld(error ? 'Could not save: ' + error.message : 'Saved.');
