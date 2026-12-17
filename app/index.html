@@ -23,14 +23,14 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
-<script src="supabase.js?v=1797509819"></script>
-<link rel="stylesheet" href="mt-runtime.css?v=1797509819">
-<script src="mt-sprak.js?v=1797509819"></script>
-<script src="mt-runtime.js?v=1797509819"></script>
-<script src="mt-les.js?v=1797509819"></script>
+<script src="supabase.js?v=1797518291"></script>
+<link rel="stylesheet" href="mt-runtime.css?v=1797518291">
+<script src="mt-sprak.js?v=1797518291"></script>
+<script src="mt-runtime.js?v=1797518291"></script>
+<script src="mt-les.js?v=1797518291"></script>
 <link rel="stylesheet" href="leaflet/leaflet.css">
 <script src="leaflet/leaflet.js"></script>
-<script src="mt-kart.js?v=1797509819"></script>
+<script src="mt-kart.js?v=1797518291"></script>
 
 <style>
 header{padding:28px 0 8px}
@@ -581,6 +581,7 @@ td select{min-height:38px;padding:4px 8px}
   <label id="rStartL">Stock on hand now<input type="number" id="rStart" min="0" step="1" value="0"></label>
   <label class="full chk"><input type="checkbox" id="rForbruk"> Consumable (taking it out uses it up, no return)</label>
   <label class="full">Description<textarea id="rBesk"></textarea></label>
+  <label class="full">Picture<input type="file" id="rBilde" accept="image/*"></label><div class="full" id="rBildeVis"></div>
   <div class="knapper"><button class="primar" type="submit">Save</button><button type="button" data-lukk>Cancel</button></div>
   <datalist id="katListe"></datalist><datalist id="lokListe"></datalist><datalist id="enhListe"></datalist>
 </form></div>
@@ -1367,7 +1368,7 @@ function artikler(){
   for(const[k,v]of Object.entries(artOver)){if(v.slettet){delete m[k];continue}m[k]={...(m[k]||{start:0,startUt:0,min:0}),...v,nr:k}}
   return m;
 }
-function slettede(){return Object.entries(artOver).filter(([k,v])=>v.slettet).map(([k,v])=>({...((artBase||{})[k]||{}),...v,nr:k}))}
+function slettede(){return Object.entries(artOver).filter(([k,v])=>v.slettet&&!v.flyttet).map(([k,v])=>({...((artBase||{})[k]||{}),...v,nr:k}))}
 let velgModus=false;const valgt=new Set();
 function bevegelser(){return Object.entries(lagerLogg).flatMap(([u,o])=>Object.values(o).map(b=>({...b,uid:u}))).filter(b=>b&&b.nr&&b.h).sort((a,b)=>(a.tid||0)-(b.tid||0))}
 function beholdning(){
@@ -1616,6 +1617,31 @@ let aktivMat=null;
 document.addEventListener('click',e=>{const b=e.target.closest('[data-matpro]');if(b){aktivMat=b.dataset.matpro;tegnMateriell();$('pDet').scrollIntoView({behavior:'smooth',block:'start'});return}if(e.target.id==='matLukk'){aktivMat=null;tegnMateriell()}});
 ['input','change'].forEach(ev=>$('pSok').addEventListener(ev,()=>{if(!admin)tegnMateriell()}));
 
+// ===== Varebilde og endring av varenummer =====
+let rBildeNy=null,rBildeFjern=false;
+async function krympBilde(fil,maks=1200){
+  const url=URL.createObjectURL(fil);const img=new Image();
+  await new Promise((r,j)=>{img.onload=r;img.onerror=j;img.src=url});
+  const sk=Math.min(1,maks/Math.max(img.width,img.height)),c=document.createElement('canvas');
+  c.width=Math.round(img.width*sk);c.height=Math.round(img.height*sk);c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);
+  const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',0.82));return new File([blob],(fil.name||'bilde').replace(/\.[a-z0-9]+$/i,'')+'.jpg',{type:'image/jpeg'});
+}
+function visRedBilde(a){const el=$('rBildeVis');if(!el)return;const src=rBildeNy?URL.createObjectURL(rBildeNy):(!rBildeFjern&&a?.bilde?.url)||'';
+  el.innerHTML=src?`<img src="${esc(src)}" alt="" style="max-width:220px;max-height:180px;border-radius:10px;display:block;margin:6px 0"><button type="button" class="lite" id="rBildeX">Remove picture</button>`:'<span class="k">No picture</span>'}
+$('rBilde').addEventListener('change',async e=>{const f=e.target.files?.[0];e.target.value='';if(!f)return;try{rBildeNy=await krympBilde(f);rBildeFjern=false;visRedBilde(null)}catch{status('Could not read the picture.')}});
+document.addEventListener('click',e=>{if(e.target.id==='rBildeX'){rBildeNy=null;rBildeFjern=true;visRedBilde(null)}});
+async function lastOppArtBilde(){if(!rBildeNy)return null;const assets=await claude.use('assets');if(!assets)throw new Error('Upload is not available here.');const a=await assets.upload(rBildeNy);return {id:a.id,url:a.url}}
+// Flytt alle lagerbevegelser fra gammelt til nytt varenummer
+async function byttVarenr(gml,ny){
+  const base=(artBase||{})[gml]||{};const over=artOver[gml]||{};
+  const nyDok={...base,...over,nr:ny,slettet:false,tidligereNr:[...(over.tidligereNr||[]),gml]};delete nyDok.flyttet;
+  await db.doc(`lager/${ny}`).set(nyDok);
+  let n=0;
+  for(const [u,o] of Object.entries(lagerLogg))for(const b of Object.values(o)){if(b.nr!==gml)continue;const nb={...b,nr:ny};delete nb.uid;await db.doc(`lagerlogg/${u}/rader/${b.id}`).set(nb);n++}
+  await db.doc(`lager/${gml}`).set({...over,slettet:true,flyttet:ny,endret:Date.now()});
+  return {n,nyDok};
+}
+
 function tegnLager(){
   if(!artLastet)return;
   try{tegnUeBest()}catch{}
@@ -1645,7 +1671,7 @@ function tegnLager(){
   $('lTreff').textContent=`Articles (${sisteTreff.length})`;
   $('lListe').innerHTML=sisteTreff.length?sisteTreff.slice(0,visAnt).map(a=>{const s=B.st[a.nr],lav=a.min>0&&s.paa<=a.min;
     if(velgModus)return `<label class="lrad velg"><input type="checkbox" data-velg="${esc(a.nr)}"${valgt.has(a.nr)?' checked':''}><span class="nv">${esc(a.navn||a.nr)}</span><span class="mt">${esc(a.nr)}${a.kat?' · '+esc(a.kat):''}${a.lok?' · '+esc(a.lok):''}${s.ute>0?` · ${visTall(s.ute)} in use`:''}</span><span class="bh ${s.paa<=0?'null':''}"><b>${visTall(s.paa)}</b><small>${esc(a.enhet||'pc')} in stock</small></span></label>`;
-    return `<button type="button" class="lrad" data-apne="${esc(a.nr)}"><span class="nv">${esc(a.navn||a.nr)}</span><span class="mt">${esc(a.nr)}${a.kat?' · '+esc(a.kat):''}${a.lok?' · '+esc(a.lok):''}${s.ute>0?` · ${visTall(s.ute)} in use`:''}</span><span class="bh ${s.paa<=0?'null':lav?'lav':''}"><b>${visTall(s.paa)}</b><small>${esc(a.enhet||'pc')} in stock${lav?' · low':''}</small></span></button>`}).join(''):'<p class="tom">No articles match.</p>';
+    return `<button type="button" class="lrad" data-apne="${esc(a.nr)}"><span class="nv">${a.bilde?.url?`<img src="${esc(a.bilde.url)}" alt="" loading="lazy" style="width:44px;height:44px;object-fit:cover;border-radius:8px;vertical-align:middle;margin-right:10px;background:#fff">`:''}${esc(a.navn||a.nr)}</span><span class="mt">${esc(a.nr)}${a.kat?' · '+esc(a.kat):''}${a.lok?' · '+esc(a.lok):''}${s.ute>0?` · ${visTall(s.ute)} in use`:''}</span><span class="bh ${s.paa<=0?'null':lav?'lav':''}"><b>${visTall(s.paa)}</b><small>${esc(a.enhet||'pc')} in stock${lav?' · low':''}</small></span></button>`}).join(''):'<p class="tom">No articles match.</p>';
   $('lMer').hidden=sisteTreff.length<=visAnt;
   {let pl=$('lPris');if(!pl){pl=document.createElement('div');pl.id='lPris';$('lMer').after(pl)}try{pl.innerHTML=velgModus?'':prislisteHtml(q,A,B.st)}catch(e){pl.innerHTML=''}tegnKurv()}
   $('lVelgBar').hidden=!velgModus;$('lValgt').textContent=`${valgt.size} selected`;$('lSlettValgt').disabled=!valgt.size;
@@ -1662,7 +1688,7 @@ function apneArt(nr){
   $('aTittel').textContent=a.navn||nr;
   $('aMeta').textContent=[nr,a.kat,a.lok,a.forbruk?'Consumable':''].filter(Boolean).join(' · ')+(a.beskr?' — '+a.beskr:'');
   const hvem=Object.entries(s.hvem).filter(([,q])=>q>0);
-  $('aBeh').innerHTML=`<div class="tall2"><div><b>${visTall(s.paa)}</b><span>${esc(enh)} in stock${a.min>0?` (safety stock ${a.min})`:''}</span></div><div><b>${visTall(s.ute)}</b><span>${esc(enh)} in use</span></div></div>`+
+  $('aBeh').innerHTML=(a.bilde?.url?`<img src="${esc(a.bilde.url)}" alt="" style="max-width:100%;max-height:260px;border-radius:12px;display:block;margin-bottom:10px;background:#fff">`:'')+`<div class="tall2"><div><b>${visTall(s.paa)}</b><span>${esc(enh)} in stock${a.min>0?` (safety stock ${a.min})`:''}</span></div><div><b>${visTall(s.ute)}</b><span>${esc(enh)} in use</span></div></div>`+
     (hvem.length?'<span style="font-size:14px;color:var(--soft)">'+hvem.map(([k,q])=>{const[u,p]=k.split('|');return `${esc(navnPa(u))}${p?' · '+esc(p):''}: ${visTall(q)}`}).join('<br>')+'</span>':'');
   $('aTaTittel').textContent=a.forbruk?'Take out (used up)':'Take out';$('aTaAnt').value=1;$('aTaPro').value='';
   // retur
@@ -1745,7 +1771,7 @@ let redNr=null;
 function apneRed(nr){
   const a=nr?artikler()[nr]:null;redNr=nr||null;
   $('rTittel').textContent=a?'Edit article':'New article';
-  $('rNr').value=a?a.nr:'';$('rNr').disabled=!!a;
+  $('rNr').value=a?a.nr:'';$('rNr').disabled=false;rBildeNy=null;rBildeFjern=false;visRedBilde(a);
   $('rNavn').value=a?.navn||'';$('rKat').value=a?.kat||'';$('rLok').value=a?.lok||'';$('rEnh').value=a?.enhet||'';
   $('rMin').value=a?.min||0;$('rForbruk').checked=!!a?.forbruk;$('rBesk').value=a?.beskr||'';
   $('rStartL').hidden=!!a;$('rStart').value=0;
@@ -1755,13 +1781,15 @@ $('lNy').addEventListener('click',()=>apneRed(null));
 $('aRed').addEventListener('click',()=>apneRed(aktivArt));
 $('redForm').addEventListener('submit',async e=>{
   e.preventDefault();
-  const nr=(redNr||$('rNr').value.trim());
+  const nr=$('rNr').value.trim();
   if(!/^[A-Za-z0-9-]{1,40}$/.test(nr)){status('Article number: letters, digits and hyphens only.');$('rNr').focus();return}
-  if(!redNr&&artikler()[nr]){status('Article number '+nr+' already exists.');$('rNr').focus();return}
+  if((!redNr||nr!==redNr)&&artikler()[nr]){status('Article number '+nr+' already exists.');$('rNr').focus();return}
   const navnV=$('rNavn').value.trim();if(!navnV){$('rNavn').focus();return}
   const d={nr,navn:navnV,kat:$('rKat').value.trim(),lok:$('rLok').value.trim(),enhet:$('rEnh').value.trim(),min:Math.max(0,Math.floor(+$('rMin').value||0)),forbruk:$('rForbruk').checked,beskr:$('rBesk').value.trim(),endret:Date.now()};
   if(!redNr&&!(artBase||{})[nr]){d.start=Math.max(0,Math.floor(+$('rStart').value||0));d.startUt=0}
-  try{await db.doc(`lager/${nr}`).set({...(artOver[nr]||{}),...d,slettet:false});$('dlgArtRed').hidden=true;status(redNr?'Article updated.':'Article '+nr+' created.')}
+  try{const bl=await lastOppArtBilde();if(bl)d.bilde=bl;else if(rBildeFjern)d.bilde=null;
+    let flyttet=0,grunn=artOver[nr]||{};if(redNr&&nr!==redNr){const r=await byttVarenr(redNr,nr);flyttet=r.n;grunn=r.nyDok;aktivArt=nr}
+    await db.doc(`lager/${nr}`).set({...grunn,...d,slettet:false});$('dlgArtRed').hidden=true;status(redNr?(nr!==redNr?`Article number changed from ${redNr} to ${nr}. ${flyttet} movements moved.`:'Article updated.'):'Article '+nr+' created.')}
   catch(err){status('Could not save the article. Only the owner can add or edit articles.')}
 });
 
@@ -4327,6 +4355,6 @@ async function hentNavn(){
 })();
 }
 </script>
-<script>(function(){var V="1797509819",vist=false;function sjekk(){if(vist)return;fetch("versjon.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(t&&t!==V){vist=true;var b=document.createElement("div");b.className="mt-banner";b.style.cssText="position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9999;background:#F37A0A;color:#141619;padding:10px 16px;border-radius:10px;font-weight:600;display:flex;gap:12px;align-items:center;box-shadow:0 4px 18px rgba(0,0,0,.4)";b.innerHTML="<span>"+(window.mtSprak==="no"?"Ny versjon av appen er klar.":"A new version of the app is ready.")+"</span>";var k=document.createElement("button");k.textContent=window.mtSprak==="no"?"Oppdater":"Update";k.style.cssText="background:#141619;color:#fff;border:0;border-radius:8px;padding:6px 12px;cursor:pointer";k.onclick=function(){location.reload()};b.appendChild(k);document.body.appendChild(b)}}).catch(function(){})}sjekk();setInterval(sjekk,180000);document.addEventListener("visibilitychange",function(){if(!document.hidden)sjekk()})})();</script>
+<script>(function(){var V="1797518291",vist=false;function sjekk(){if(vist)return;fetch("versjon.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(t&&t!==V){vist=true;var b=document.createElement("div");b.className="mt-banner";b.style.cssText="position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9999;background:#F37A0A;color:#141619;padding:10px 16px;border-radius:10px;font-weight:600;display:flex;gap:12px;align-items:center;box-shadow:0 4px 18px rgba(0,0,0,.4)";b.innerHTML="<span>"+(window.mtSprak==="no"?"Ny versjon av appen er klar.":"A new version of the app is ready.")+"</span>";var k=document.createElement("button");k.textContent=window.mtSprak==="no"?"Oppdater":"Update";k.style.cssText="background:#141619;color:#fff;border:0;border-radius:8px;padding:6px 12px;cursor:pointer";k.onclick=function(){location.reload()};b.appendChild(k);document.body.appendChild(b)}}).catch(function(){})}sjekk();setInterval(sjekk,180000);document.addEventListener("visibilitychange",function(){if(!document.hidden)sjekk()})})();</script>
 </body>
 </html>
