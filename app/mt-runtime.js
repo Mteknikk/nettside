@@ -124,7 +124,7 @@
     MT.firma = m.companies; MT.firmaId = m.company_id; MT.medlemmer = medlem;
     MT.nivaa = m.role === 'owner' ? 4 : m.role === 'admin' ? 3 : 1;
     MT.minUid = m.legacy_uid || session.user.id;
-    MT.faner = m.role === 'owner' ? null : (m.tabs || null);
+    MT.faner = m.role === 'owner' ? null : (m.tabs || null); window.mtFanerListe = MT.faner || [];
     MT.epost = session.user.email;
     MT.ue = !!m.ue && m.role === 'employee'; window.mtUE = MT.ue;
     window.mtTrtTilgang = trtLov();
@@ -326,7 +326,7 @@
   }
 
   /* ---------- Hva hver bruker ser (faner) ---------- */
-  const FANER = [['tFor', 'Log hours'], ['tCont', 'Containers'], ['tBronn', 'Wells & reports'], ['tLager', 'Warehouse'], ['tTrt', 'TRT/EED'], ['tPro', 'Projects', 1], ['tOver', 'Overview', 1], ['tAns', 'Employees', 1]];
+  const FANER = [['tFor', 'Log hours'], ['tCont', 'Containers'], ['tBronn', 'Wells & reports'], ['tLager', 'Warehouse'], ['tTrt', 'TRT/EED'], ['tPro', 'Projects'], ['tOver', 'Overview', 1], ['tAns', 'Employees', 1]];
   const STILLINGER = [['ansatt', 'Employee'], ['prosjektleder', 'Project manager'], ['selger', 'Sales'], ['container', 'Container driver'], ['ue_rorlegger', 'Subcontractor plumber (UE)']];
   window.mtStillinger = STILLINGER;
   const MODULER = FANER.filter(x => x[0] !== 'tAns');
@@ -381,7 +381,7 @@
         ${soneHtml(synlig, skjult, 'Can see', 'Hidden')}</div>`;
     };
     const d = dialog(`<div class="mt-skjema mt-tilgang"><h2>What each person can see</h2>
-      <p class="mt-hint">Choosing a position gives the standard tabs for it: Employee – Log hours. Container driver – Containers. Project manager – hours, containers, wells, warehouse, projects and overview (projects and overview need Admin). Sales – Log hours and TRT/EED. Subcontractor plumber – Log hours and Warehouse, without prices. You can adjust the tabs afterwards.</p>
+      <p class="mt-hint">Choosing a position gives the standard tabs for it: Employee – Log hours. Container driver – Containers. Project manager – becomes Admin and sees everything (only the owner can choose this). Sales – Log hours and TRT/EED. Subcontractor plumber – Log hours, Projects (materials only, no prices) and Containers. You can adjust the tabs afterwards.</p>
       <p class="mt-hint">${esc(MT.firma?.name || '')}: drag tabs between <b>Can see</b> and <b>Hidden</b> (or click a tab to move it). Saved straight away; applies the next time the person opens the app. Only the parts this company has are shown. Owners see everything the company has. People show up here after their first login.</p>
       ${liste.length ? liste.map(rad).join('') : '<p class="mt-hint">No employees or admins yet.</p>'}
       <p class="mt-meld" id="mtTilgMeld" role="status"></p>

@@ -23,14 +23,14 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
-<script src="supabase.js?v=1797509681"></script>
-<link rel="stylesheet" href="mt-runtime.css?v=1797509681">
-<script src="mt-sprak.js?v=1797509681"></script>
-<script src="mt-runtime.js?v=1797509681"></script>
-<script src="mt-les.js?v=1797509681"></script>
+<script src="supabase.js?v=1797509819"></script>
+<link rel="stylesheet" href="mt-runtime.css?v=1797509819">
+<script src="mt-sprak.js?v=1797509819"></script>
+<script src="mt-runtime.js?v=1797509819"></script>
+<script src="mt-les.js?v=1797509819"></script>
 <link rel="stylesheet" href="leaflet/leaflet.css">
 <script src="leaflet/leaflet.js"></script>
-<script src="mt-kart.js?v=1797509681"></script>
+<script src="mt-kart.js?v=1797509819"></script>
 
 <style>
 header{padding:28px 0 8px}
@@ -1589,6 +1589,33 @@ document.addEventListener('click',async e=>{
       kurv=[];lagreKurv();tegnKurv();tegnUeBest();status('The order has been sent for approval. You can see the status under «My orders».')}catch(err){status('Could not send: '+(err?.message||err))}return}
 });
 
+// ===== Prosjekt-materiell for ikke-admin (f.eks. UE-rørlegger): ingen priser =====
+const materiell={};
+function startMateriell(){db.collection('materiell').onSnapshot(s=>{for(const k of Object.keys(materiell))delete materiell[k];s.docs.forEach(d=>{materiell[d.id]=d.data()});if(!admin&&!$('vPro').hidden)tegnMateriell();if(admin)syncMateriell()},()=>{})}
+let syncT=0;
+function syncMateriell(){if(!admin)return;clearTimeout(syncT);syncT=setTimeout(async()=>{
+  for(const [dk,k] of Object.entries(kalkyler)){
+    const linjer=(k.linjer||[]).filter(l=>l.navn||l.varenr).map(l=>({varenr:l.varenr||'',navn:l.navn||'',antall:+l.antall||0,enhet:l.enhet||''}));
+    const h=JSON.stringify([k.prosjekt,linjer]);if(materiell[dk]?.h===h)continue;
+    try{await db.doc(`materiell/${dk}`).set({key:k.key,prosjekt:k.prosjekt||'',linjer,h,oppdatert:Date.now()})}catch{}
+  }
+  for(const dk of Object.keys(materiell))if(!kalkyler[dk]){try{await db.doc(`materiell/${dk}`).delete()}catch{}}
+},1500)}
+function tegnMateriell(){
+  if(admin||$('vPro').hidden)return;
+  $('pVis').closest('label').hidden=true;
+  const q=proKey($('pSok').value);
+  const L=Object.entries(materiell).map(([dk,m])=>({dk,...m,sok:nk((m.prosjekt||'')+' '+adrTekst(m.prosjekt||''))})).filter(m=>!q||proKey(m.prosjekt||'').includes(q)||m.sok.includes(q)).sort((a,b)=>(b.oppdatert||0)-(a.oppdatert||0));
+  $('pListe').innerHTML=L.length?L.map(m=>`<button type="button" class="pk" data-matpro="${esc(m.dk)}"><span class="pn">${esc(m.prosjekt)}${adrTekst(m.prosjekt)?`<small style="display:block;font-weight:400;color:var(--soft);font-size:13px">${esc(adrTekst(m.prosjekt))}</small>`:''}</span><span class="k">${m.linjer.length} items</span></button>`).join(''):'<p class="tom">No projects with materials yet.</p>';
+  const m=aktivMat&&materiell[aktivMat];
+  if(!m){$('pDet').hidden=true;return}
+  $('pDet').innerHTML=`<div><h2>Project ${esc(m.prosjekt)}</h2>${adrTekst(m.prosjekt)?`<p class="k">${esc(adrTekst(m.prosjekt))}</p>`:''}</div><div><h3>Materials on this project</h3><div class="scroll"><table class="stack"><thead><tr><th>Item no.</th><th>Description</th><th>Quantity</th></tr></thead><tbody>${m.linjer.map(l=>`<tr><td class="n">${esc(l.varenr)}</td><td>${esc(l.navn)}</td><td class="n">${visTall(l.antall)} ${esc(l.enhet)}</td></tr>`).join('')}</tbody></table></div></div><div><button type="button" id="matLukk">Close project</button></div>`;
+  $('pDet').hidden=false;
+}
+let aktivMat=null;
+document.addEventListener('click',e=>{const b=e.target.closest('[data-matpro]');if(b){aktivMat=b.dataset.matpro;tegnMateriell();$('pDet').scrollIntoView({behavior:'smooth',block:'start'});return}if(e.target.id==='matLukk'){aktivMat=null;tegnMateriell()}});
+['input','change'].forEach(ev=>$('pSok').addEventListener(ev,()=>{if(!admin)tegnMateriell()}));
+
 function tegnLager(){
   if(!artLastet)return;
   try{tegnUeBest()}catch{}
@@ -1830,7 +1857,8 @@ function prosjektData(){
   return P;
 }
 function tegnProsjekter(){
-  if(!admin||$('vPro').hidden)return;
+  if(!admin){tegnMateriell();return}
+  if($('vPro').hidden)return;
   const P=prosjektData(),q=proKey($('pSok').value),vis=$('pVis').value;
   for(const x of Object.values(P))x.sokTekst=nk(x.navn+' '+adrTekst(x.navn)+' '+(adrFor(x.navn)?.kunde||''));
   if(vis==='slettet'){const l=Object.entries(skjult).sort((a,b)=>(b[1].tid||0)-(a[1].tid||0));$('pListe').innerHTML=l.length?l.map(([dk,v])=>`<div class="pk" style="cursor:default"><span class="pn">${esc(v.prosjekt||'')}<small style="display:block;font-weight:400;color:var(--soft);font-size:13px">deleted ${esc(nar(v.tid||0))}</small></span><span></span><span></span><span class="pt">${eier?`<button type="button" class="lite" data-gjenpro="${esc(dk)}">Restore</button>`:''}</span></div>`).join(''):'<p class="tom">No deleted projects.</p>';$('pDet').hidden=true;return}
@@ -2605,7 +2633,7 @@ function oppdaterPlanLenke(){const p=f.prosjekt.value.trim();$('planLenke').hidd
 f.prosjekt.addEventListener('input',oppdaterPlanLenke);
 function startPlan(){db.collection('plan').onSnapshot(s=>{for(const k of Object.keys(planer))delete planer[k];s.docs.forEach(d=>{planer[d.id]=d.data()});oppdaterPlanLenke()},()=>{})}
 function startKalk(){
-  db.collection('kalkyle').onSnapshot(s=>{for(const k of Object.keys(kalkyler))delete kalkyler[k];s.docs.forEach(d=>{kalkyler[d.id]=d.data()});tegnProsjekter()},()=>{});
+  db.collection('kalkyle').onSnapshot(s=>{for(const k of Object.keys(kalkyler))delete kalkyler[k];s.docs.forEach(d=>{kalkyler[d.id]=d.data()});tegnProsjekter();syncMateriell()},()=>{});
   db.collection('tillegg').onSnapshot(s=>{for(const k of Object.keys(tillegg))delete tillegg[k];s.docs.forEach(d=>{tillegg[d.id]=d.data()});tegnProsjekter()},()=>{});
 }
 
@@ -4285,8 +4313,8 @@ async function hentNavn(){
   try{admin=!!(await user.canEdit())}catch{}
   try{eier=!!(await user.isOwner())}catch{}
   try{fyllForHvem()}catch{}
-  $('faner').hidden=false;$('tOver').hidden=!admin;$('tPro').hidden=!admin;$('tAns').hidden=!admin;setTimeout(()=>window.mtFaner&&mtFaner());$('ansForm').hidden=!admin;$('lAdmin').hidden=!eier;$('pLastOpp').hidden=!eier;$('pNy').hidden=!eier;
-  startLager();lesHash();registrerBruker();startOrdre();startPlan();startCont();startContKalk();startUe();startUeBest();if(window.mtTrtTilgang)startTrt();startBronner();startAdr();startSkjult();startRapporter();startProdukter();startFdv();
+  $('faner').hidden=false;$('tOver').hidden=!admin;$('tPro').hidden=!admin&&!(window.mtFanerListe||[]).includes('tPro');$('tAns').hidden=!admin;setTimeout(()=>window.mtFaner&&mtFaner());$('ansForm').hidden=!admin;$('lAdmin').hidden=!eier;$('pLastOpp').hidden=!eier;$('pNy').hidden=!eier;
+  startLager();lesHash();registrerBruker();startOrdre();startPlan();startCont();startContKalk();startUe();startUeBest();startMateriell();if(window.mtTrtTilgang)startTrt();startBronner();startAdr();startSkjult();startRapporter();startProdukter();startFdv();
   if(!admin){clearTimeout(tid);status('');return}
   startProsjekter();startAnsatte();startKalk();
   settPreset(2);
@@ -4299,6 +4327,6 @@ async function hentNavn(){
 })();
 }
 </script>
-<script>(function(){var V="1797509681",vist=false;function sjekk(){if(vist)return;fetch("versjon.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(t&&t!==V){vist=true;var b=document.createElement("div");b.className="mt-banner";b.style.cssText="position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9999;background:#F37A0A;color:#141619;padding:10px 16px;border-radius:10px;font-weight:600;display:flex;gap:12px;align-items:center;box-shadow:0 4px 18px rgba(0,0,0,.4)";b.innerHTML="<span>"+(window.mtSprak==="no"?"Ny versjon av appen er klar.":"A new version of the app is ready.")+"</span>";var k=document.createElement("button");k.textContent=window.mtSprak==="no"?"Oppdater":"Update";k.style.cssText="background:#141619;color:#fff;border:0;border-radius:8px;padding:6px 12px;cursor:pointer";k.onclick=function(){location.reload()};b.appendChild(k);document.body.appendChild(b)}}).catch(function(){})}sjekk();setInterval(sjekk,180000);document.addEventListener("visibilitychange",function(){if(!document.hidden)sjekk()})})();</script>
+<script>(function(){var V="1797509819",vist=false;function sjekk(){if(vist)return;fetch("versjon.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(t&&t!==V){vist=true;var b=document.createElement("div");b.className="mt-banner";b.style.cssText="position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9999;background:#F37A0A;color:#141619;padding:10px 16px;border-radius:10px;font-weight:600;display:flex;gap:12px;align-items:center;box-shadow:0 4px 18px rgba(0,0,0,.4)";b.innerHTML="<span>"+(window.mtSprak==="no"?"Ny versjon av appen er klar.":"A new version of the app is ready.")+"</span>";var k=document.createElement("button");k.textContent=window.mtSprak==="no"?"Oppdater":"Update";k.style.cssText="background:#141619;color:#fff;border:0;border-radius:8px;padding:6px 12px;cursor:pointer";k.onclick=function(){location.reload()};b.appendChild(k);document.body.appendChild(b)}}).catch(function(){})}sjekk();setInterval(sjekk,180000);document.addEventListener("visibilitychange",function(){if(!document.hidden)sjekk()})})();</script>
 </body>
 </html>
