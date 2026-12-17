@@ -23,14 +23,14 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
-<script src="supabase.js?v=1797490963"></script>
-<link rel="stylesheet" href="mt-runtime.css?v=1797490963">
-<script src="mt-sprak.js?v=1797490963"></script>
-<script src="mt-runtime.js?v=1797490963"></script>
-<script src="mt-les.js?v=1797490963"></script>
+<script src="supabase.js?v=1797491150"></script>
+<link rel="stylesheet" href="mt-runtime.css?v=1797491150">
+<script src="mt-sprak.js?v=1797491150"></script>
+<script src="mt-runtime.js?v=1797491150"></script>
+<script src="mt-les.js?v=1797491150"></script>
 <link rel="stylesheet" href="leaflet/leaflet.css">
 <script src="leaflet/leaflet.js"></script>
-<script src="mt-kart.js?v=1797490963"></script>
+<script src="mt-kart.js?v=1797491150"></script>
 
 <style>
 header{padding:28px 0 8px}
@@ -1477,7 +1477,7 @@ document.addEventListener('click',e=>{
   const f=e.target.closest('[data-kurvfjern]');if(f){kurv.splice(+f.dataset.kurvfjern,1);lagreKurv();tegnKurv();return}
   if(e.target.id==='kurvTom'){kurv=[];lagreKurv();tegnKurv();return}
   const b=e.target.closest('[data-kurvbestill]');if(b){const lev=b.dataset.kurvbestill;kurvPro=($('kurvPro')?.value||'').trim();
-    const px=kurvPro?prosjektData()[proKey(kurvPro)]:null;const x=px||{navn:kurvPro||(MT.firma?.name?MT.firma.name+' – lager':'Lager'),key:''};
+    const px=kurvPro?prosjektData()[proKey(kurvPro)]:null;const x=px||{navn:kurvPro||'Lager',key:proKey(kurvPro||'Lager')};
     const list=kurv.filter(z=>z.lev===lev).map(z=>{const a=z.alt.find(o=>o.lev===lev);return {l:{navn:''},valgt:{q:+z.q||1,v:{...a,lev}}}});
     skrivBestilling(x,lev,list);return}
 });
@@ -1488,6 +1488,45 @@ document.addEventListener('change',e=>{
 });
 
 document.addEventListener('change',e=>{if(e.target.id==='lKilde'){debeKilde=e.target.value;try{localStorage.setItem('mtDebeKilde',debeKilde)}catch{}for(const k of kurv)for(const a of k.alt)if(a.lev==='D'&&a.listepris)a.pris=Math.round(a.listepris*debePaslag()*100)/100;lagreKurv();tegnLager()}});
+
+// ================= Innkjøp: bestilling ↔ ordrebekreftelse ↔ faktura =================
+const levKode=n=>/geotech/i.test(n||'')?'G':/debe|pemtec/i.test(n||'')?'D':'';
+const nrNorm=v=>String(v||'').toLowerCase().replace(/[\s.\-_/]+/g,'');
+function linjeLik(ol,fl){
+  if(ol.nr&&fl.varenr&&nrNorm(ol.nr)===nrNorm(fl.varenr))return 10;
+  const qt=sokTok(ol.navn);if(!qt.length)return 0;const p=sokPoeng(qt,`${fl.varenr||''} ${fl.navn||''}`,Math.max(1,Math.ceil(qt.length*0.6)));
+  return p/(qt.length*5);
+}
+// Matcher fakturaer og ordrebekreftelser mot bestillinger for et prosjekt (dk)
+function innkjopFor(dk,fak,ob){
+  const ordre=Object.values(bestilt).filter(o=>o.dk===dk).sort((a,b)=>(a.tid||0)-(b.tid||0));
+  const rader=ordre.flatMap(o=>(o.linjer||[]).map((l,i)=>({o,l,i,fakt:0,fpris:[],ob:0,avvik:[]})));
+  const ikkeBestilt=[];
+  for(const f of fak||[]){const lk=levKode(f.leverandor);
+    (f.linjer||[]).forEach(fl=>{let best=null,bp=0;for(const r of rader){if(lk&&r.o.lev!==lk)continue;const p=linjeLik(r.l,fl);if(p>bp){bp=p;best=r}}
+      if(!best||bp<0.6){if(lk&&ordre.some(o=>o.lev===lk))ikkeBestilt.push({f,fl});return}
+      best.fakt+=+fl.antall||0;const fp=+fl.pris||0;best.fpris.push(fp);
+      const op=+best.l.pris||0;if(op>0&&fp>0&&Math.abs(fp-op)>Math.max(1,op*0.02))best.avvik.push({f,fl,fp,op,pst:(fp/op-1)*100})})}
+  for(const o of ob||[]){const lk=levKode(o.leverandor);
+    (o.linjer||[]).forEach(bl=>{let best=null,bp=0;for(const r of rader){if(lk&&r.o.lev!==lk)continue;const p=linjeLik(r.l,bl);if(p>bp){bp=p;best=r}}if(best&&bp>=0.6)best.ob+=+bl.antall||0})}
+  return {ordre,rader,ikkeBestilt,avvik:rader.flatMap(r=>r.avvik.map(a=>({...a,r})))};
+}
+function innkjopHtml(x){
+  if(!admin)return '';
+  const dk=docKey(x.key);const I=innkjopFor(dk,x.fak,x.ordre);if(!I.ordre.length)return '';
+  const k2=v=>Math.round(v).toLocaleString('nb-NO')+' kr';
+  const varsel=I.avvik.length?`<div class="varsel-rod"><span><b>Price deviation on ${I.avvik.length} invoice line${I.avvik.length===1?'':'s'}:</b> ${I.avvik.slice(0,4).map(a=>`${esc(a.r.l.navn)} – invoiced ${k2(a.fp)}, ordered ${k2(a.op)} (${a.pst>0?'+':''}${Math.round(a.pst)} %, invoice ${esc(a.f.fakturanr||'')})`).join(' · ')}${I.avvik.length>4?' …':''}</span></div>`:'';
+  const kort=I.ordre.map(o=>{const R=I.rader.filter(r=>r.o===o);const sum=R.reduce((s,r)=>s+(+r.l.pris||0)*(+r.l.q||0),0);
+    return `<div class="fak"><div class="fh"><b>${esc(LEVNAVN[o.lev]||o.lev)} · order ${esc(kort(o.dato))}</b><span>${o.levering?'delivery '+esc(kort(o.levering))+' · ':''}${sum?k2(sum)+' excl. VAT · ':''}${esc(navnPa(o.uid))}${o.fra?' · '+esc(o.fra):''} <button type="button" class="lite" data-bslett="${esc(o.id)}">Delete</button></span></div>
+    <div class="scroll"><table class="stack"><thead><tr><th>Item</th><th>Ordered</th><th>Order price</th><th>Confirmed</th><th>Invoiced</th><th>Invoice price</th><th>Status</th></tr></thead><tbody>${R.map(r=>{const q=+r.l.q||0,fp=r.fpris.length?r.fpris[r.fpris.length-1]:null;
+      const st=r.avvik.length?'<span class="bad">Price deviation</span>':r.fakt>=q&&q>0?'<span style="color:#3ecf8e">Invoiced</span>':r.fakt>0?'<span class="bad">Partly invoiced</span>':r.ob>0?'Confirmed':'<span class="k">Waiting</span>';
+      return `<tr><td>${esc(r.l.navn)}${r.l.nr?`<br><small class="k">${esc(r.l.nr)}</small>`:''}</td><td class="n">${visTall(q)} ${esc(r.l.enhet||'')}</td><td class="n">${r.l.pris?k2(r.l.pris):'–'}</td><td class="n">${r.ob?visTall(r.ob):''}</td><td class="n">${r.fakt?visTall(r.fakt):''}</td><td class="n${r.avvik.length?' bad':''}">${fp!=null?k2(fp):''}</td><td>${st}</td></tr>`}).join('')}</tbody></table></div></div>`}).join('');
+  const ikke=I.ikkeBestilt.length?`<details style="margin-top:6px"><summary>${I.ikkeBestilt.length} invoice line${I.ikkeBestilt.length===1?'':'s'} not found in any order</summary><ul>${I.ikkeBestilt.map(z=>`<li>${esc(z.f.leverandor||'')} ${esc(z.f.fakturanr||'')}: ${esc(z.fl.navn||'')} – ${visTall(+z.fl.antall||0)} ${esc(z.fl.enhet||'')} à ${k2(+z.fl.pris||0)}</li>`).join('')}</ul></details>`:'';
+  return `<div><h3>Purchasing – orders, confirmations and invoices</h3>${varsel}${kort}${ikke}<p class="k" style="margin-top:6px">Invoices and order confirmations from the same supplier are matched automatically against the order (item number, otherwise description). Unit prices that differ more than 2 % (or 1 kr) are flagged.</p></div>`;
+}
+function prisAvvikEtterFaktura(prosjekt){
+  try{const x=prosjektData()[proKey(prosjekt)];if(!x)return '';const I=innkjopFor(docKey(x.key),x.fak,x.ordre);return I.avvik.length?` Warning: ${I.avvik.length} line${I.avvik.length===1?'':'s'} with a different unit price than ordered.`:''}catch{return ''}
+}
 
 function tegnLager(){
   if(!artLastet)return;
@@ -1773,6 +1812,7 @@ function tegnProsjekt(x){
     fdvHtml(x)+
     contHtml(x)+
     kalkHtml(x)+
+    innkjopHtml(x)+
     ordreHtml(x)+
     `<div><div class="tabhode"><h3 style="margin:0">Invoices</h3>${eier?'<button type="button" id="pLastOppHer">Upload invoice to this project</button>':''}</div>${fakHtml||'<p class="tom">No invoices uploaded.</p>'}</div>`+
     slettHtml(x)+
@@ -1867,7 +1907,7 @@ $('fakForm').addEventListener('submit',async e=>{
     if(fakUtkast.filBlob){const assets=await claude.use('assets');if(assets){try{const a=await assets.upload(fakUtkast.filBlob);fil={id:a.id,url:a.url,navn:fakUtkast.filBlob.name}}catch{status('The file could not be stored, but the lines will be saved.')}}}
     const id=fakUtkast.id||nyId();
     await db.doc(`faktura/${id}`).set({id,prosjekt,adresse:fakUtkast.adresse||fakturaer[id]?.adresse||'',leverandor:$('fLev').value.trim(),fakturanr:$('fNr').value.trim(),dato:$('fDato').value,totalEks:+$('fTot').value||0,valuta:$('fVal').value.trim()||'NOK',linjer,fil,opprettet:fakturaer[id]?.opprettet||Date.now(),endret:Date.now()});
-    $('dlgFak').hidden=true;fakUtkast=null;aktivPro=proKey(prosjekt);status(`Invoice saved to project ${prosjekt}.`);fane('pro');
+    $('dlgFak').hidden=true;fakUtkast=null;aktivPro=proKey(prosjekt);status(`Invoice saved to project ${prosjekt}.`+prisAvvikEtterFaktura(prosjekt));fane('pro');
   }catch(err){status('Could not save the invoice. ('+(err?.message||err)+')')}
   $('fLagre').disabled=false;
 });
@@ -2136,7 +2176,8 @@ function lagerSjekk(av){
 let PRIS=null,PRISV=[];
 const LEVNAVN={G:'Geotech',D:'Debe'};
 let debeKilde=(()=>{try{return localStorage.getItem('mtDebeKilde')||'Sverige'}catch{return 'Sverige'}})();
-const DEBE_KILDER=[['Sverige',0],['Solbergelva',10],['Drammen',10]];
+const DEBE_KILDER=[['Sverige',0],['Drammen/Solbergelva',10]];
+if(debeKilde==='Solbergelva'||debeKilde==='Drammen')debeKilde='Drammen/Solbergelva';
 const debePaslag=()=>1+((DEBE_KILDER.find(k=>k[0]===debeKilde)||[0,0])[1])/100;
 const debeKildeTekst=()=>{const p=Math.round((debePaslag()-1)*100);return p?`levering fra ${debeKilde}, +${p} %`:`levering fra ${debeKilde}, uten påslag`};
 const debeValg=id=>`<label>Debe leverer fra <select id="${id}" class="debekilde">${DEBE_KILDER.map(([k,p])=>`<option value="${k}"${debeKilde===k?' selected':''}>${k}${p?' (+'+p+' %)':' (uten påslag)'}</option>`).join('')}</select></label>`;
@@ -2279,11 +2320,10 @@ body{font-family:Arial,sans-serif;color:#111;max-width:800px;margin:20px auto;pa
 <div class="ikke"><h3>E-posttekst (kopier)</h3><pre id="t">${esc(tekst)}</pre><button onclick="navigator.clipboard.writeText(document.getElementById('t').innerText);this.textContent='Kopiert'">Kopier e-posttekst</button> <button onclick="window.print()">Skriv ut / lagre som PDF</button></div>
 </body></html>`;
   let v=document.getElementById('dlgMal');if(!v){v=document.createElement('div');v.id='dlgMal';v.className='dlg';v.style.zIndex=30;document.body.appendChild(v)}
-  v.innerHTML=`<div style="width:min(900px,100%);height:min(92vh,1100px);background:#fff;border-radius:12px;display:grid;grid-template-rows:auto 1fr;overflow:hidden"><div class="knapper" style="padding:10px;background:var(--panel);margin:0"><button type="button" class="primar" id="malPrint">Skriv ut / lagre som PDF</button><button type="button" id="malKopi">Kopier e-posttekst</button><button type="button" id="malReg">Registrer som bestilt</button><button type="button" id="malLukk">Lukk</button></div><iframe id="malF" style="width:100%;height:100%;border:0;background:#fff"></iframe></div>`;
+  v.innerHTML=`<div style="width:min(900px,100%);height:min(92vh,1100px);background:#fff;border-radius:12px;display:grid;grid-template-rows:auto 1fr;overflow:hidden"><div class="knapper" style="padding:10px;background:var(--panel);margin:0"><button type="button" class="primar" id="malPrint">Skriv ut / lagre som PDF</button><button type="button" id="malKopi">Kopier e-posttekst</button><button type="button" id="malReg" class="primar">Lagre bestillingen</button><button type="button" id="malLukk">Lukk</button></div><iframe id="malF" style="width:100%;height:100%;border:0;background:#fff"></iframe></div>`;
   v.hidden=false;const f=v.querySelector('#malF');f.srcdoc=html;
   v.querySelector('#malLukk').onclick=()=>{v.hidden=true};
-  if(!x.key)v.querySelector('#malReg').hidden=true;
-  v.querySelector('#malReg').onclick=async e=>{e.target.disabled=true;try{await registrerBestilt(x,lev,linjer);e.target.textContent='Registrert som bestilt';status(`Bestillingen hos ${LEVNAVN[lev]} er registrert på ${x.navn}. Datablader for varene legges i FDV-mappen.`)}catch(err){e.target.disabled=false;status('Kunne ikke registrere: '+(err?.message||err))}};
+  v.querySelector('#malReg').onclick=async e=>{e.target.disabled=true;try{await registrerBestilt(x,lev,linjer);e.target.textContent='Lagret';status(x.key?`Bestillingen hos ${LEVNAVN[lev]} er lagret på prosjekt ${x.navn}. Fakturaer matches automatisk mot den, og datablader legges i FDV-mappen.`:`Bestillingen hos ${LEVNAVN[lev]} er lagret under lagerbestillinger.`)}catch(err){e.target.disabled=false;status('Kunne ikke registrere: '+(err?.message||err))}};
   v.querySelector('#malPrint').onclick=()=>{try{f.contentWindow.focus();f.contentWindow.print()}catch{}};
   v.querySelector('#malKopi').onclick=async e=>{try{await navigator.clipboard.writeText(tekst);e.target.textContent='Kopiert'}catch{e.target.textContent='Kunne ikke kopiere'}};
 }
@@ -3461,9 +3501,9 @@ document.addEventListener('click',async e=>{
 
 // ---------- Registrer bestilling (kalles fra bestillingsmalen) ----------
 async function registrerBestilt(x,lev,linjer){
-  const dk=docKey(x.key),tid=Date.now();
-  const d={dk,key:x.key,prosjekt:x.navn,lev,dato:iso(new Date()),tid,uid:meg,fra:lev==='D'?debeKilde:'',
-    linjer:linjer.map(r=>({navn:r.valgt.v.navn,nr:r.valgt.v.nr||'',kat:r.valgt.v.kat,d:r.valgt.v.d||null,d2:r.valgt.v.d2||null,var:r.valgt.v.var||'',len:r.valgt.v.len||null,q:r.valgt.q,enhet:r.valgt.v.enhet||'',kalk:r.l.navn||''}))};
+  const dk=x.key?docKey(x.key):'lager',tid=Date.now();
+  const d={dk,key:x.key||'',prosjekt:x.navn,lev,dato:iso(new Date()),tid,uid:meg,fra:lev==='D'?debeKilde:'',levering:typeof onsketLevering!=='undefined'?onsketLevering:'',
+    linjer:linjer.map(r=>({navn:r.valgt.v.navn,nr:r.valgt.v.nr||'',kat:r.valgt.v.kat,d:r.valgt.v.d||null,d2:r.valgt.v.d2||null,var:r.valgt.v.var||'',len:r.valgt.v.len||null,q:r.valgt.q,enhet:r.valgt.v.enhet||'',pris:prisFor(r.valgt.v),kalk:r.l.navn||''}))};
   await db.doc(`bestilt/${dk}_${lev}_${tid.toString(36)}`).set(d);
 }
 
@@ -4196,6 +4236,6 @@ async function hentNavn(){
 })();
 }
 </script>
-<script>(function(){var V="1797490963",vist=false;function sjekk(){if(vist)return;fetch("versjon.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(t&&t!==V){vist=true;var b=document.createElement("div");b.className="mt-banner";b.style.cssText="position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9999;background:#F37A0A;color:#141619;padding:10px 16px;border-radius:10px;font-weight:600;display:flex;gap:12px;align-items:center;box-shadow:0 4px 18px rgba(0,0,0,.4)";b.innerHTML="<span>"+(window.mtSprak==="no"?"Ny versjon av appen er klar.":"A new version of the app is ready.")+"</span>";var k=document.createElement("button");k.textContent=window.mtSprak==="no"?"Oppdater":"Update";k.style.cssText="background:#141619;color:#fff;border:0;border-radius:8px;padding:6px 12px;cursor:pointer";k.onclick=function(){location.reload()};b.appendChild(k);document.body.appendChild(b)}}).catch(function(){})}sjekk();setInterval(sjekk,180000);document.addEventListener("visibilitychange",function(){if(!document.hidden)sjekk()})})();</script>
+<script>(function(){var V="1797491150",vist=false;function sjekk(){if(vist)return;fetch("versjon.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(t&&t!==V){vist=true;var b=document.createElement("div");b.className="mt-banner";b.style.cssText="position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9999;background:#F37A0A;color:#141619;padding:10px 16px;border-radius:10px;font-weight:600;display:flex;gap:12px;align-items:center;box-shadow:0 4px 18px rgba(0,0,0,.4)";b.innerHTML="<span>"+(window.mtSprak==="no"?"Ny versjon av appen er klar.":"A new version of the app is ready.")+"</span>";var k=document.createElement("button");k.textContent=window.mtSprak==="no"?"Oppdater":"Update";k.style.cssText="background:#141619;color:#fff;border:0;border-radius:8px;padding:6px 12px;cursor:pointer";k.onclick=function(){location.reload()};b.appendChild(k);document.body.appendChild(b)}}).catch(function(){})}sjekk();setInterval(sjekk,180000);document.addEventListener("visibilitychange",function(){if(!document.hidden)sjekk()})})();</script>
 </body>
 </html>
