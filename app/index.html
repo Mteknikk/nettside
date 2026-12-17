@@ -23,14 +23,14 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
-<script src="supabase.js?v=1797486407"></script>
-<link rel="stylesheet" href="mt-runtime.css?v=1797486407">
-<script src="mt-sprak.js?v=1797486407"></script>
-<script src="mt-runtime.js?v=1797486407"></script>
-<script src="mt-les.js?v=1797486407"></script>
+<script src="supabase.js?v=1797490963"></script>
+<link rel="stylesheet" href="mt-runtime.css?v=1797490963">
+<script src="mt-sprak.js?v=1797490963"></script>
+<script src="mt-runtime.js?v=1797490963"></script>
+<script src="mt-les.js?v=1797490963"></script>
 <link rel="stylesheet" href="leaflet/leaflet.css">
 <script src="leaflet/leaflet.js"></script>
-<script src="mt-kart.js?v=1797486407"></script>
+<script src="mt-kart.js?v=1797490963"></script>
 
 <style>
 header{padding:28px 0 8px}
@@ -1449,7 +1449,7 @@ function prislisteHtml(q,A,st){
   if(!admin||!PRISV.length||!q.trim())return '';
   const L=sokPrisliste(q,A,st);sistePrisTreff=L;if(!L.length)return `<h2 style="margin-top:18px">Buy (supplier price lists)</h2><p class="tom">No match in the price lists.</p>`;
   const kr2=v=>Math.round(v).toLocaleString('nb-NO')+' kr';
-  return `<h2 style="margin-top:18px">Buy (supplier price lists)</h2><p class="k">Cheapest supplier first. Geotech: list price. Debe: ${debeKilde==='Solbergelva'?'list price + 10 % (delivery from Solbergelva)':'list price, delivery from Sweden (no markup)'}.</p>
+  return `<h2 style="margin-top:18px">Buy (supplier price lists)</h2><p class="k">Cheapest supplier first. Geotech: list price. Debe: list price${debePaslag()>1?` + ${Math.round((debePaslag()-1)*100)} %`:''} (delivery from ${esc(debeKilde)}).</p><div style="max-width:320px;margin:0 0 8px">${debeValg('lKilde')}</div>
   <div class="scroll"><table class="stack"><thead><tr><th>Item</th><th>Cheapest</th><th>Other supplier</th><th>Our stock</th><th></th></tr></thead><tbody>${L.map((x,i)=>`<tr><td><b>${esc(x.best.v.navn)}</b>${x.best.v.nr?`<br><small class="k">${esc(x.best.v.nr)}</small>`:''}</td><td><b>${esc(LEVNAVN[x.best.v.lev])}</b><br>${kr2(x.best.pris)} / ${esc(x.best.v.enhet)}</td><td>${x.andre.map(o=>`${esc(LEVNAVN[o.v.lev])} ${kr2(o.pris)}<br><small class="k">${kr2(o.pris-x.best.pris)} / ${Math.round((o.pris/x.best.pris-1)*100)} % more expensive</small>`).join('')||'<span class="k">Only this supplier</span>'}</td><td>${x.lager.sum>0?`<span style="color:#3ecf8e"><b>${visTall(x.lager.sum)}</b> in stock</span><br><small class="k">${esc(x.lager.navn.slice(0,3).join(', '))}</small>`:'<span class="bad">Not in stock</span>'}</td><td><button type="button" class="${x.lager.sum>0?'lite':'primar'}" data-kjop="${i}">${kurv.some(k=>k.key===kjopKey(x))?'✓ Added':'Order'}</button></td></tr>`).join('')}</tbody></table></div>`;
 }
 
@@ -1472,7 +1472,7 @@ let kurvPro='';
 function tegnKurv(){let el=$('lKurv');if(!el){el=document.createElement('div');el.id='lKurv';const p=$('lPris');if(p)p.before(el);else return}el.innerHTML=kurvHtml()}
 document.addEventListener('click',e=>{
   const k=e.target.closest('[data-kjop]');if(k){const x=sistePrisTreff[+k.dataset.kjop];if(!x)return;const key=kjopKey(x);
-    if(!kurv.some(z=>z.key===key)){kurv.push({key,lev:x.best.v.lev,q:1,alt:[x.best,...x.andre].map(o=>({lev:o.v.lev,pris:o.pris,navn:o.v.navn,nr:o.v.nr||'',enhet:o.v.enhet,kat:o.v.kat,d:o.v.d,d2:o.v.d2,len:o.v.len,var:o.v.var}))});lagreKurv()}
+    if(!kurv.some(z=>z.key===key)){kurv.push({key,lev:x.best.v.lev,q:1,alt:[x.best,...x.andre].map(o=>({lev:o.v.lev,pris:o.pris,listepris:o.v.pris,navn:o.v.navn,nr:o.v.nr||'',enhet:o.v.enhet,kat:o.v.kat,d:o.v.d,d2:o.v.d2,len:o.v.len,var:o.v.var}))});lagreKurv()}
     k.textContent='✓ Added';tegnKurv();status('Added to the order. Choose supplier and quantity in the order box.');return}
   const f=e.target.closest('[data-kurvfjern]');if(f){kurv.splice(+f.dataset.kurvfjern,1);lagreKurv();tegnKurv();return}
   if(e.target.id==='kurvTom'){kurv=[];lagreKurv();tegnKurv();return}
@@ -1486,6 +1486,8 @@ document.addEventListener('change',e=>{
   const q=e.target.closest('[data-kurvq]');if(q){kurv[+q.dataset.kurvq].q=Math.max(0,+q.value||1);lagreKurv();tegnKurv();return}
   if(e.target.id==='kurvPro')kurvPro=e.target.value.trim();
 });
+
+document.addEventListener('change',e=>{if(e.target.id==='lKilde'){debeKilde=e.target.value;try{localStorage.setItem('mtDebeKilde',debeKilde)}catch{}for(const k of kurv)for(const a of k.alt)if(a.lev==='D'&&a.listepris)a.pris=Math.round(a.listepris*debePaslag()*100)/100;lagreKurv();tegnLager()}});
 
 function tegnLager(){
   if(!artLastet)return;
@@ -2134,7 +2136,10 @@ function lagerSjekk(av){
 let PRIS=null,PRISV=[];
 const LEVNAVN={G:'Geotech',D:'Debe'};
 let debeKilde=(()=>{try{return localStorage.getItem('mtDebeKilde')||'Sverige'}catch{return 'Sverige'}})();
-const debePaslag=()=>debeKilde==='Solbergelva'?1.10:1;
+const DEBE_KILDER=[['Sverige',0],['Solbergelva',10],['Drammen',10]];
+const debePaslag=()=>1+((DEBE_KILDER.find(k=>k[0]===debeKilde)||[0,0])[1])/100;
+const debeKildeTekst=()=>{const p=Math.round((debePaslag()-1)*100);return p?`levering fra ${debeKilde}, +${p} %`:`levering fra ${debeKilde}, uten påslag`};
+const debeValg=id=>`<label>Debe leverer fra <select id="${id}" class="debekilde">${DEBE_KILDER.map(([k,p])=>`<option value="${k}"${debeKilde===k?' selected':''}>${k}${p?' (+'+p+' %)':' (uten påslag)'}</option>`).join('')}</select></label>`;
 function prisNavn(v){
   const d=v.d,d2=v.d2;
   switch(v.kat){
@@ -2225,12 +2230,12 @@ function bestillDialog(x){
     const grupper={G:[],D:[],'':[]};
     rad.forEach((r,i)=>{const valgt=r.fs?.per.find(p=>p.v.lev===r.lev);grupper[valgt?r.lev:''].push({...r,i,valgt})});
     const tab=(lev,list)=>{if(!list.length)return '';const sum=list.reduce((s,r)=>s+(r.valgt?r.valgt.q*prisFor(r.valgt.v):0),0);
-      return `<h3 style="margin:14px 0 6px">${lev?esc(LEVNAVN[lev]):'Uten pris – velg leverandør selv'}${lev==='D'?` <small style="font-weight:400">(${esc(debeKilde)}${debeKilde==='Solbergelva'?', +10 %':', uten påslag'})</small>`:''}</h3>
+      return `<h3 style="margin:14px 0 6px">${lev?esc(LEVNAVN[lev]):'Uten pris – velg leverandør selv'}${lev==='D'?` <small style="font-weight:400">(${esc(debeKildeTekst())})</small>`:''}</h3>
       <div class="scroll"><table class="stack"><thead><tr><th>Kalkylelinje</th><th>Mangler</th><th>Leverandørvare</th><th>Antall</th><th>Pris</th><th>Sum</th><th>Differanse</th><th>Leverandør</th></tr></thead><tbody>${list.map(r=>{const p=r.valgt;const alt=(r.fs?.per||[]).map(z=>`<option value="${z.v.lev}"${z.v.lev===r.lev?' selected':''}>${LEVNAVN[z.v.lev]} ${krs(z.sum)}</option>`).join('');
         return `<tr><td>${esc(r.l.navn||'')}</td><td class="n">${visTall(Math.round(r.mangler*100)/100)} ${esc(r.l.enhet||'')}${r.fs?.perBronn?`<br><small class="k">${ctx.bronner} brønner × ${r.fs.perBronn} m</small>`:''}</td><td>${p?esc((p.v.nr?p.v.nr+' · ':'')+p.v.navn):'<span class="k">Ingen treff i prislistene</span>'}</td><td class="n"><input type="number" min="0" step="any" data-bq="${r.i}" value="${p?p.q:Math.ceil(r.mangler)}" style="width:80px"></td><td class="n">${p?krs(prisFor(p.v)):''}</td><td class="n">${p?krs(p.q*prisFor(p.v)):''}</td><td class="n">${(()=>{if(!p)return '';const o=(r.fs?.per||[]).find(z=>z.v.lev!==p.v.lev);if(!o)return '<span class="k">kun '+esc(LEVNAVN[p.v.lev])+'</span>';const df=o.q*prisFor(o.v)-p.q*prisFor(p.v);return df>=0?`<span style="color:#3ecf8e">${krs(df)} billigere enn ${esc(LEVNAVN[o.v.lev])}</span>`:`<span style="color:var(--rose)">${krs(-df)} dyrere enn ${esc(LEVNAVN[o.v.lev])}</span>`})()}</td><td>${alt?`<select data-blev="${r.i}">${alt}<option value=""${r.lev?'':' selected'}>Ikke bestill</option></select>`:''}</td></tr>`}).join('')}</tbody>${lev?`<tfoot><tr><td colspan="5"><b>Sum ${esc(LEVNAVN[lev])} eks. mva</b></td><td class="n"><b>${krs(sum)}</b></td><td></td><td></td></tr></tfoot>`:''}</table></div>`};
     d.innerHTML=`<div style="width:min(1100px,100%);background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px"><h2 style="margin-top:0">Bestilling · prosjekt ${esc(x.navn)}</h2>
       <p class="k">Forslag ut fra det som mangler på lager. Billigste leverandør er valgt per linje – du kan bytte leverandør eller endre antall. Dette er en mal: ingenting sendes før du selv sender den.</p>
-      <label>Debe leverer fra <select id="bKilde"><option${debeKilde==='Sverige'?' selected':''}>Sverige</option><option${debeKilde==='Solbergelva'?' selected':''}>Solbergelva</option></select></label>
+      ${debeValg('bKilde')}
       ${(()=>{const tot=v=>rad.reduce((s,r)=>{const ps=r.fs?.per||[];if(!ps.length)return s;const p=ps.find(z=>z.v.lev===v)||ps.slice().sort((a,b)=>a.q*prisFor(a.v)-b.q*prisFor(b.v))[0];return s+p.q*prisFor(p.v)},0);
         const best=rad.reduce((s,r)=>{const ps=r.fs?.per||[];return s+(ps.length?Math.min(...ps.map(p=>p.q*prisFor(p.v))):0)},0);
         const valgt=rad.reduce((s,r)=>{const p=(r.fs?.per||[]).find(z=>z.v.lev===r.lev);return s+(p?p.q*prisFor(p.v):0)},0);
@@ -2270,7 +2275,7 @@ body{font-family:Arial,sans-serif;color:#111;max-width:800px;margin:20px auto;pa
 <p>Prosjekt: <b>${esc(x.navn)}</b><br>Leveringsadresse: ${esc([a.adresse,a.sted].filter(Boolean).join(', ')||'________________')}<br>Dato: ${esc(dato)}<br>Ønsket levering: <b>${esc(levDatoTekst())||'________________'}</b></p>
 <table><thead><tr><th>Art.nr</th><th>Vare</th><th class="n">Antall</th><th class="n">Pris</th><th class="n">Sum</th></tr></thead><tbody>${linjer.map(r=>`<tr><td>${esc(r.valgt.v.nr||'')}</td><td>${esc(r.valgt.v.navn)}${r.l.navn?`<br><span class="k" style="font-size:9pt">Kalkyle: ${esc(r.l.navn)}</span>`:''}</td><td class="n">${r.valgt.q} ${esc(r.valgt.v.enhet)}</td><td class="n">${krs(prisFor(r.valgt.v))}</td><td class="n">${krs(r.valgt.q*prisFor(r.valgt.v))}</td></tr>`).join('')}</tbody>
 <tfoot><tr><td colspan="4"><b>Sum eks. mva (etter prisliste)</b></td><td class="n"><b>${krs(sum)}</b></td></tr></tfoot></table>
-<p class="k">Prisene er fra leverandørens prisliste${lev==='D'?(debeKilde==='Solbergelva'?' inkl. 10 % påslag for levering fra Solbergelva':' (levering fra Sverige, uten påslag)'):''}. Endelig pris etter ordrebekreftelse.</p>
+<p class="k">Prisene er fra leverandørens prisliste${lev==='D'?' ('+debeKildeTekst()+')':''}. Endelig pris etter ordrebekreftelse.</p>
 <div class="ikke"><h3>E-posttekst (kopier)</h3><pre id="t">${esc(tekst)}</pre><button onclick="navigator.clipboard.writeText(document.getElementById('t').innerText);this.textContent='Kopiert'">Kopier e-posttekst</button> <button onclick="window.print()">Skriv ut / lagre som PDF</button></div>
 </body></html>`;
   let v=document.getElementById('dlgMal');if(!v){v=document.createElement('div');v.id='dlgMal';v.className='dlg';v.style.zIndex=30;document.body.appendChild(v)}
@@ -2304,7 +2309,7 @@ function prisSjekkDialog(x){
     d.innerHTML=`<div style="width:min(1150px,100%);background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px">
       <h2 style="margin-top:0">Kalkyle mot prisliste · ${esc(x.navn)}</h2>
       <p class="k">Hele kalkulert mengde priset hos Geotech og Debe, sammenlignet med prisen i kalkylen. Grønt = innkjøp billigere enn kalkylen.</p>
-      <label>Debe leverer fra <select id="psKilde"><option${debeKilde==='Sverige'?' selected':''}>Sverige</option><option${debeKilde==='Solbergelva'?' selected':''}>Solbergelva</option></select></label>
+      ${debeValg('psKilde')}
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin:12px 0">
         <div style="border:1px solid var(--line);border-radius:10px;padding:10px"><small class="k">Kalkylen (linjer med treff)</small><div style="font-size:22px;font-weight:700">${krs(sk)}</div><small class="k">${med.length} linjer</small></div>
         <div style="border:1px solid var(--line);border-radius:10px;padding:10px"><small class="k">Billigste innkjøp (Geotech + Debe)</small><div style="font-size:22px;font-weight:700">${krs(sb)}</div></div>
@@ -4191,6 +4196,6 @@ async function hentNavn(){
 })();
 }
 </script>
-<script>(function(){var V="1797486407",vist=false;function sjekk(){if(vist)return;fetch("versjon.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(t&&t!==V){vist=true;var b=document.createElement("div");b.className="mt-banner";b.style.cssText="position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9999;background:#F37A0A;color:#141619;padding:10px 16px;border-radius:10px;font-weight:600;display:flex;gap:12px;align-items:center;box-shadow:0 4px 18px rgba(0,0,0,.4)";b.innerHTML="<span>"+(window.mtSprak==="no"?"Ny versjon av appen er klar.":"A new version of the app is ready.")+"</span>";var k=document.createElement("button");k.textContent=window.mtSprak==="no"?"Oppdater":"Update";k.style.cssText="background:#141619;color:#fff;border:0;border-radius:8px;padding:6px 12px;cursor:pointer";k.onclick=function(){location.reload()};b.appendChild(k);document.body.appendChild(b)}}).catch(function(){})}sjekk();setInterval(sjekk,180000);document.addEventListener("visibilitychange",function(){if(!document.hidden)sjekk()})})();</script>
+<script>(function(){var V="1797490963",vist=false;function sjekk(){if(vist)return;fetch("versjon.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(t&&t!==V){vist=true;var b=document.createElement("div");b.className="mt-banner";b.style.cssText="position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9999;background:#F37A0A;color:#141619;padding:10px 16px;border-radius:10px;font-weight:600;display:flex;gap:12px;align-items:center;box-shadow:0 4px 18px rgba(0,0,0,.4)";b.innerHTML="<span>"+(window.mtSprak==="no"?"Ny versjon av appen er klar.":"A new version of the app is ready.")+"</span>";var k=document.createElement("button");k.textContent=window.mtSprak==="no"?"Oppdater":"Update";k.style.cssText="background:#141619;color:#fff;border:0;border-radius:8px;padding:6px 12px;cursor:pointer";k.onclick=function(){location.reload()};b.appendChild(k);document.body.appendChild(b)}}).catch(function(){})}sjekk();setInterval(sjekk,180000);document.addEventListener("visibilitychange",function(){if(!document.hidden)sjekk()})})();</script>
 </body>
 </html>
