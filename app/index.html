@@ -23,14 +23,14 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
-<script src="supabase.js?v=1797495115"></script>
-<link rel="stylesheet" href="mt-runtime.css?v=1797495115">
-<script src="mt-sprak.js?v=1797495115"></script>
-<script src="mt-runtime.js?v=1797495115"></script>
-<script src="mt-les.js?v=1797495115"></script>
+<script src="supabase.js?v=1797495207"></script>
+<link rel="stylesheet" href="mt-runtime.css?v=1797495207">
+<script src="mt-sprak.js?v=1797495207"></script>
+<script src="mt-runtime.js?v=1797495207"></script>
+<script src="mt-les.js?v=1797495207"></script>
 <link rel="stylesheet" href="leaflet/leaflet.css">
 <script src="leaflet/leaflet.js"></script>
-<script src="mt-kart.js?v=1797495115"></script>
+<script src="mt-kart.js?v=1797495207"></script>
 
 <style>
 header{padding:28px 0 8px}
@@ -2373,7 +2373,7 @@ function skrivBestilling(x,lev,list){
     linjer.map(r=>`- ${r.valgt.q} ${r.valgt.v.enhet} ${r.valgt.v.nr?r.valgt.v.nr+' – ':''}${r.valgt.v.navn}`).join('\n')+
     `\n\nLeveringsadresse: ${[a.adresse,a.sted].filter(Boolean).join(', ')||'[fyll inn]'}\nØnsket levering: ${levDatoTekst()||'[dato]'}\nVår referanse: ${x.navn}\n${lev==='D'?'Levering fra: '+debeKilde+'\n':''}\nSend gjerne ordrebekreftelse med pris og leveringstid.\n\nMed vennlig hilsen\n${bestiltAv()}\n${firma.name||''}${firma.phone?'\n'+firma.phone:''}${firma.email?'\n'+firma.email:''}`;
   const html=`<!DOCTYPE html><html lang="no"><head><meta charset="utf-8"><title>Bestilling ${esc(LEVNAVN[lev])} – ${esc(x.navn)}</title><style>
-body{font-family:Arial,sans-serif;color:#111;max-width:800px;margin:20px auto;padding:0 16px;font-size:11pt}h1{font-size:20pt;margin:0}table{width:100%;border-collapse:collapse;margin-top:12px}th,td{border-bottom:1px solid #ccc;padding:6px 4px;text-align:left}td.n,th.n{text-align:right}.top{display:flex;justify-content:space-between;gap:20px;border-bottom:3px solid #111;padding-bottom:8px;margin-bottom:12px}.k{color:#555}pre{white-space:pre-wrap;background:#f4f4f4;padding:10px;border-radius:6px;font-family:inherit}@media print{.ikke{display:none}}</style></head><body>
+body{font-family:Arial,sans-serif;color:#111;max-width:800px;margin:20px auto;padding:0 16px;font-size:11pt}h1{font-size:20pt;margin:0}table{width:100%;border-collapse:collapse;margin-top:12px}th,td{border-bottom:1px solid #ccc;padding:6px 4px;text-align:left}td.n,th.n{text-align:right}.top{display:flex;justify-content:space-between;gap:20px;border-bottom:3px solid #111;padding-bottom:8px;margin-bottom:12px}.k{color:#555}pre{white-space:pre-wrap;background:#f4f4f4;padding:10px;border-radius:6px;font-family:inherit}@page{size:A4;margin:0}@media print{.ikke{display:none}body{margin:0 auto;padding:15mm 16mm;max-width:none}}</style></head><body>
 <div class="top"><div><h1>Bestilling</h1><div class="k">Til: <b>${esc(LEVNAVN[lev])}</b>${lev==='D'?' · levering fra '+esc(debeKilde):''}</div></div><div style="text-align:right">${firma.logo_url?`<img src="${esc(firma.logo_url)}" style="max-height:50px"><br>`:''}<b>${esc(firma.name||'')}</b><br><span class="k">${esc(firma.orgnr?'Org.nr. '+firma.orgnr:'')}</span></div></div>
 <p>Prosjekt: <b>${esc(x.navn)}</b><br>Leveringsadresse: ${esc([a.adresse,a.sted].filter(Boolean).join(', ')||'________________')}<br>Dato: ${esc(dato)}<br>Bestilt av: <b>${esc(bestiltAv())}</b><br>Ønsket levering: <b>${esc(levDatoTekst())||'________________'}</b></p>
 <table><thead><tr><th>Art.nr</th><th>Vare</th><th class="n">Antall</th><th class="n">Pris</th><th class="n">Sum</th></tr></thead><tbody>${linjer.map(r=>`<tr><td>${esc(r.valgt.v.nr||'')}</td><td>${esc(r.valgt.v.navn)}${r.l.navn?`<br><span class="k" style="font-size:9pt">Kalkyle: ${esc(r.l.navn)}</span>`:''}</td><td class="n">${r.valgt.q} ${esc(r.valgt.v.enhet)}</td><td class="n">${krs(prisFor(r.valgt.v))}</td><td class="n">${krs(r.valgt.q*prisFor(r.valgt.v))}</td></tr>`).join('')}</tbody>
@@ -3720,7 +3720,7 @@ table{width:100%;border-collapse:collapse;font-size:8.6pt}table.kort td{white-sp
       <h2 style="margin-top:14mm">Innhold</h2><table class="toc">${toc.map((t,i)=>`<tr><td>${i+1}. ${esc(t.t)}</td><td class="n">side ${t.s}</td></tr>`).join('')}</table></section>`;
     const fs=await render(mkDoc(forside),'.side');ramme.remove();
 
-    const ut=await PDFLib.PDFDocument.create();ut.setTitle(`FDV – ${x.navn}`);ut.setAuthor(firma.name||'');ut.setCreator('M Teknikk');
+    const ut=await PDFLib.PDFDocument.create();ut.setTitle(`FDV – ${x.navn}`);ut.setAuthor(firma.name||'');ut.setCreator(firma.name||'');
     const A4=[595.28,841.89];
     const jpgSide=async b=>{const im=await ut.embedJpg(b);const p=ut.addPage(A4);p.drawImage(im,{x:0,y:0,width:A4[0],height:A4[1]})};
     await jpgSide(tilBytes(fs[0]));
@@ -4298,6 +4298,6 @@ async function hentNavn(){
 })();
 }
 </script>
-<script>(function(){var V="1797495115",vist=false;function sjekk(){if(vist)return;fetch("versjon.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(t&&t!==V){vist=true;var b=document.createElement("div");b.className="mt-banner";b.style.cssText="position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9999;background:#F37A0A;color:#141619;padding:10px 16px;border-radius:10px;font-weight:600;display:flex;gap:12px;align-items:center;box-shadow:0 4px 18px rgba(0,0,0,.4)";b.innerHTML="<span>"+(window.mtSprak==="no"?"Ny versjon av appen er klar.":"A new version of the app is ready.")+"</span>";var k=document.createElement("button");k.textContent=window.mtSprak==="no"?"Oppdater":"Update";k.style.cssText="background:#141619;color:#fff;border:0;border-radius:8px;padding:6px 12px;cursor:pointer";k.onclick=function(){location.reload()};b.appendChild(k);document.body.appendChild(b)}}).catch(function(){})}sjekk();setInterval(sjekk,180000);document.addEventListener("visibilitychange",function(){if(!document.hidden)sjekk()})})();</script>
+<script>(function(){var V="1797495207",vist=false;function sjekk(){if(vist)return;fetch("versjon.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(t&&t!==V){vist=true;var b=document.createElement("div");b.className="mt-banner";b.style.cssText="position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9999;background:#F37A0A;color:#141619;padding:10px 16px;border-radius:10px;font-weight:600;display:flex;gap:12px;align-items:center;box-shadow:0 4px 18px rgba(0,0,0,.4)";b.innerHTML="<span>"+(window.mtSprak==="no"?"Ny versjon av appen er klar.":"A new version of the app is ready.")+"</span>";var k=document.createElement("button");k.textContent=window.mtSprak==="no"?"Oppdater":"Update";k.style.cssText="background:#141619;color:#fff;border:0;border-radius:8px;padding:6px 12px;cursor:pointer";k.onclick=function(){location.reload()};b.appendChild(k);document.body.appendChild(b)}}).catch(function(){})}sjekk();setInterval(sjekk,180000);document.addEventListener("visibilitychange",function(){if(!document.hidden)sjekk()})})();</script>
 </body>
 </html>
