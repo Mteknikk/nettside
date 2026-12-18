@@ -52,6 +52,9 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .ps-fase{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:10px}.ps-fase .tabhode{gap:10px;flex-wrap:wrap}
 .ps-opp{display:flex;gap:8px;align-items:flex-start;padding:4px 0}.ps-det{margin-bottom:14px}
 .pl-jobb.bor{background:rgba(243,122,10,.5)}.pl-naa{position:absolute;top:0;bottom:0;width:2px;background:#F37A0A}
+.kart-flate{height:calc(100vh - 230px);min-height:420px;border-radius:12px;border:1px solid var(--line)}
+.kart-ikon span{display:flex;align-items:center;justify-content:center;border-radius:50%;color:#fff;font-weight:700;font-size:12px;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.45);box-sizing:border-box}
+.kart-prikk{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px}.leaflet-popup-content{font-size:13px;line-height:1.45}
 .mn-snart{font-size:11px;border:1px solid var(--line);border-radius:6px;padding:1px 6px;margin-left:6px;color:var(--soft)}
 .mn-p{display:flex;justify-content:space-between;align-items:center;width:100%;background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;color:var(--ink);font:inherit;font-size:15px;padding:12px 16px;min-height:0;text-align:left;cursor:pointer}
 .mn-p:hover,.mn-p:focus-visible{background:rgba(255,255,255,.06)}.mn-p.aktiv{box-shadow:inset 3px 0 0 #F37A0A;background:rgba(243,122,10,.12);font-weight:600}
@@ -67,14 +70,14 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
-<script src="supabase.js?v=1797583740"></script>
-<link rel="stylesheet" href="mt-runtime.css?v=1797583740">
-<script src="mt-sprak.js?v=1797583740"></script>
-<script src="mt-runtime.js?v=1797583740"></script>
-<script src="mt-les.js?v=1797583740"></script>
+<script src="supabase.js?v=1797584537"></script>
+<link rel="stylesheet" href="mt-runtime.css?v=1797584537">
+<script src="mt-sprak.js?v=1797584537"></script>
+<script src="mt-runtime.js?v=1797584537"></script>
+<script src="mt-les.js?v=1797584537"></script>
 <link rel="stylesheet" href="leaflet/leaflet.css">
 <script src="leaflet/leaflet.js"></script>
-<script src="mt-kart.js?v=1797583740"></script>
+<script src="mt-kart.js?v=1797584537"></script>
 
 <style>
 header{padding:28px 0 8px}
@@ -87,7 +90,7 @@ nav button[aria-pressed=true]{background:var(--rose);color:#141619;border-color:
 </style>
 <header><div class="wrap">
   <div style="display:flex;align-items:center"><button type="button" id="mnKnapp" class="mn-knapp" aria-label="Menu" aria-expanded="false" aria-controls="mnMeny">☰</button><div><h1></h1><p id="hei"></p></div></div>
-  <nav id="faner" hidden><button id="tHjem" aria-pressed="false">Home</button><button id="tKommer" aria-pressed="false">Soon</button><button id="tPlan" aria-pressed="false">Planning</button><button id="tFlate" aria-pressed="false">Fleet</button><button id="tPs" aria-pressed="false">Project management</button><button id="tFor" aria-pressed="true">Log hours</button><button id="tCont" aria-pressed="false">Containers</button><button id="tBronn" aria-pressed="false">Wells &amp; reports</button><button id="tLager" aria-pressed="false">Warehouse</button><button id="tTrt" aria-pressed="false" hidden>TRT/EED</button><button id="tPro" aria-pressed="false" hidden>Projects</button><button id="tOver" aria-pressed="false" hidden>Overview (admin)</button><button id="tAns" aria-pressed="false" hidden>Employees</button></nav>
+  <nav id="faner" hidden><button id="tHjem" aria-pressed="false">Home</button><button id="tKommer" aria-pressed="false">Soon</button><button id="tPlan" aria-pressed="false">Planning</button><button id="tFlate" aria-pressed="false">Fleet</button><button id="tPs" aria-pressed="false">Project management</button><button id="tKart" aria-pressed="false">Map</button><button id="tFor" aria-pressed="true">Log hours</button><button id="tCont" aria-pressed="false">Containers</button><button id="tBronn" aria-pressed="false">Wells &amp; reports</button><button id="tLager" aria-pressed="false">Warehouse</button><button id="tTrt" aria-pressed="false" hidden>TRT/EED</button><button id="tPro" aria-pressed="false" hidden>Projects</button><button id="tOver" aria-pressed="false" hidden>Overview (admin)</button><button id="tAns" aria-pressed="false" hidden>Employees</button></nav>
 </div><div class="wrap"><p id="status" role="status">Connecting …</p><button type="button" id="cVarsel" class="cvarsel" hidden></button><button type="button" id="rVarsel" class="cvarsel rv" hidden></button><button type="button" id="oVarsel" class="cvarsel rv" hidden></button><input type="file" id="rFil" accept="application/pdf,image/*" hidden><input type="file" id="bFotoFil" accept="image/*" capture="environment" hidden><input type="file" id="pDokFil" accept="application/pdf,image/*" hidden></div></header>
 
 <style>
@@ -132,6 +135,7 @@ input[type=date]::-webkit-calendar-picker-indicator{position:absolute;inset:0;wi
 <div class="dlg" id="dlgPlan" hidden><form novalidate onsubmit="return false" id="plDlgInn" style="display:grid;grid-template-columns:1fr 1fr;gap:12px"></form></div>
 <section id="vFlate" hidden><div class="wrap"><div id="flateInnhold"></div></div></section>
 <section id="vPs" hidden><div class="wrap" style="max-width:none"><div id="psInnhold"></div></div></section>
+<section id="vKart" hidden><div class="wrap" style="max-width:none"><div id="kartInnhold"></div></div></section>
 <section id="vKommer" hidden><div class="wrap"><div id="kommerInnhold"></div></div></section>
 <section id="vFor"><div class="wrap">
   <form id="skjema" novalidate>
@@ -1061,9 +1065,9 @@ $('reqForm').addEventListener('submit',async e=>{
 // Faner
 function fane(n){
   if(n===true)n='over';if(n===false)n='for';
-  const F={hjem:['vHjem','tHjem'],kommer:['vKommer','tKommer'],plan:['vPlan','tPlan'],flate:['vFlate','tFlate'],ps:['vPs','tPs'],for:['vFor','tFor'],cont:['vCont','tCont'],ue:['vUe','tCont'],trt:['vTrt','tTrt'],bronn:['vBronn','tBronn'],lager:['vLager','tLager'],pro:['vPro','tPro'],over:['vOver','tOver'],ans:['vAns','tAns']};
+  const F={hjem:['vHjem','tHjem'],kommer:['vKommer','tKommer'],plan:['vPlan','tPlan'],flate:['vFlate','tFlate'],ps:['vPs','tPs'],kart:['vKart','tKart'],for:['vFor','tFor'],cont:['vCont','tCont'],ue:['vUe','tCont'],trt:['vTrt','tTrt'],bronn:['vBronn','tBronn'],lager:['vLager','tLager'],pro:['vPro','tPro'],over:['vOver','tOver'],ans:['vAns','tAns']};
   for(const[k,[v,t]]of Object.entries(F)){$(v).hidden=k!==n;$(t).setAttribute('aria-pressed',k===n)}if(n==='ue')$('tCont').setAttribute('aria-pressed',true);
-  if(n==='hjem')tegnHjem();if(n==='kommer')tegnKommer();if(n==='plan')tegnPlan();if(n==='flate')tegnFlate();if(n==='ps')tegnPs();if(n==='over')visOversikt();if(n==='lager')tegnLager();if(n==='pro')tegnProsjekter();if(n==='cont')tegnCont();if(n==='ue')tegnUe();if(n==='trt')tegnTrt();if(n==='bronn')tegnBronner(true);if(n==='ans')tegnAnsatte();
+  if(n==='hjem')tegnHjem();if(n==='kommer')tegnKommer();if(n==='plan')tegnPlan();if(n==='flate')tegnFlate();if(n==='ps')tegnPs();if(n==='kart')tegnKart();if(n==='over')visOversikt();if(n==='lager')tegnLager();if(n==='pro')tegnProsjekter();if(n==='cont')tegnCont();if(n==='ue')tegnUe();if(n==='trt')tegnTrt();if(n==='bronn')tegnBronner(true);if(n==='ans')tegnAnsatte();
 }
 $('tFor').addEventListener('click',()=>fane('for'));
 $('tLager').addEventListener('click',()=>fane('lager'));
@@ -1698,14 +1702,14 @@ const MENY=[
   ['',[['tHjem','Home']]],
   ['Production planning',[['pl:boring','Drilling'],['pl:kollektor','Collector installation'],['k:horisontal','Horizontal & digging'],['tOver','Overview & reports'],['tBronn','Wells & reports']]],
   ['Fleet, subcontractors & logistics',[['fl','Fleet & maintenance'],['ue','Subcontractors'],['tCont','Containers'],['tLager','Logistics & warehouse']]],
-  ['Projects',[['ps','Project management'],['tPro','Projects & documents'],['k:kart','Project map'],['k:reklamasjon','Claims']]],
+  ['Projects',[['ps','Project management'],['tPro','Projects & documents'],['kart','Map'],['k:reklamasjon','Claims']]],
   ['Sales & tendering',[['k:salg','Sales'],['tTrt','Tendering & design (TRT/EED)']]],
   ['Staff',[['tFor','Log hours'],['tAns','Employees']]]
 ];
-const KOMMER={horisontal:'Horizontal & digging',kart:'Project map',reklamasjon:'Claims',salg:'Sales'};
+const KOMMER={horisontal:'Horizontal & digging',reklamasjon:'Claims',salg:'Sales'};
 let kommerAktiv='';
-const mnSynlig=id=>id==='ps'?admin:id==='fl'?(admin||eier):id.startsWith('pl:')?(admin||($('tBronn')&&!$('tBronn').hidden)):id.startsWith('k:')?(admin||eier):id==='ue'?($('tCont')&&!$('tCont').hidden):($(id)&&!$(id).hidden);
-const mnAktiv=id=>id==='ps'?!$('vPs').hidden:id==='fl'?!$('vFlate').hidden:id.startsWith('pl:')?(!$('vPlan').hidden&&planTavle===id.slice(3)):id.startsWith('k:')?(!$('vKommer').hidden&&kommerAktiv===id.slice(2)):id==='ue'?!$('vUe').hidden:id==='tCont'?!$('vCont').hidden:$(id)?.getAttribute('aria-pressed')==='true';
+const mnSynlig=id=>id==='kart'?(admin||($('tBronn')&&!$('tBronn').hidden)||!!window.mtTrtTilgang):id==='ps'?admin:id==='fl'?(admin||eier):id.startsWith('pl:')?(admin||($('tBronn')&&!$('tBronn').hidden)):id.startsWith('k:')?(admin||eier):id==='ue'?($('tCont')&&!$('tCont').hidden):($(id)&&!$(id).hidden);
+const mnAktiv=id=>id==='kart'?!$('vKart').hidden:id==='ps'?!$('vPs').hidden:id==='fl'?!$('vFlate').hidden:id.startsWith('pl:')?(!$('vPlan').hidden&&planTavle===id.slice(3)):id.startsWith('k:')?(!$('vKommer').hidden&&kommerAktiv===id.slice(2)):id==='ue'?!$('vUe').hidden:id==='tCont'?!$('vCont').hidden:$(id)?.getAttribute('aria-pressed')==='true';
 function tegnMeny(){
   const m=$('mnMeny');if(!m)return;
   m.innerHTML=`<div class="mn-topp"><b>${esc(window.MT?.firma?.name||'')}</b><button type="button" class="mn-x" data-mnlukk aria-label="Close menu">✕</button></div>`+MENY.map(([g,L])=>{const v=L.filter(([id])=>mnSynlig(id));if(!v.length)return '';
@@ -1716,7 +1720,7 @@ function apneMeny(ja){const m=$('mnMeny');if(!m)return;if(ja)tegnMeny();m.classL
 document.addEventListener('click',e=>{
   if(e.target.closest('#mnKnapp')){apneMeny(!$('mnMeny').classList.contains('apen'));return}
   if(e.target.closest('[data-mnlukk]')||e.target.id==='mnSkygge'){apneMeny(false);return}
-  const g=e.target.closest('[data-mngaa]');if(g){apneMeny(false);const id=g.dataset.mngaa;if(id==='ps')fane('ps');else if(id==='fl')fane('flate');else if(id.startsWith('pl:')){planTavle=id.slice(3);fane('plan')}else if(id.startsWith('k:')){kommerAktiv=id.slice(2);fane('kommer')}else if(id==='ue')fane('ue');else $(id).click();window.scrollTo(0,0)}
+  const g=e.target.closest('[data-mngaa]');if(g){apneMeny(false);const id=g.dataset.mngaa;if(id==='kart')fane('kart');else if(id==='ps')fane('ps');else if(id==='fl')fane('flate');else if(id.startsWith('pl:')){planTavle=id.slice(3);fane('plan')}else if(id.startsWith('k:')){kommerAktiv=id.slice(2);fane('kommer')}else if(id==='ue')fane('ue');else $(id).click();window.scrollTo(0,0)}
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('mnMeny')?.classList.contains('apen'))apneMeny(false)});
 $('tHjem').addEventListener('click',()=>fane('hjem'));
@@ -2193,6 +2197,83 @@ document.addEventListener('change',async e=>{
   if(e.target.id==='psStad'){psStad=e.target.value;tegnPs()}
 });
 document.addEventListener('input',e=>{if(e.target.id==='psSok'){psSok=e.target.value;const p=e.target.selectionStart;tegnPs();const s=$('psSok');s.focus();s.setSelectionRange(p,p)}});
+
+// ===== Kart: prosjekter og TRT-tester, med lagvelger og klynger =====
+let nomKo=Promise.resolve(),geoKache=null,geoEndret=false,kartObj=null,kartLag={},kartSok='',kartGeoKo=[],kartGeoAktiv=0;
+const KART_FARGE={pro:'#F37A0A',trt:'#3b82f6'};
+async function lastGeo(){if(geoKache)return;try{const d=await db.doc('geokode/alle').get();geoKache=d.exists?(d.data().k||{}):{}}catch{geoKache={}}}
+let geoLagreT=0;function lagreGeoSnart(){geoEndret=true;clearTimeout(geoLagreT);geoLagreT=setTimeout(async()=>{if(!geoEndret)return;geoEndret=false;try{await db.doc('geokode/alle').set({k:geoKache,endret:Date.now()})}catch{}},4000)}
+const geoNokkel=(gate,postnr,sted)=>nk([gate,postnr,sted].filter(Boolean).join(' '));
+async function geokod(gate,postnr,sted,land){
+  const k=geoNokkel(gate,postnr,sted);if(!k)return null;if(k in geoKache)return geoKache[k];
+  if(land&&land!=='NO'){const kø=nomKo=nomKo.then(()=>new Promise(r=>setTimeout(r,1100)));await kø;let p=null;
+    try{const r=await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes='+land.toLowerCase()+'&q='+encodeURIComponent([gate,postnr,sted].filter(Boolean).join(', ')));const d=await r.json();if(d?.[0])p=[+(+d[0].lat).toFixed(4),+(+d[0].lon).toFixed(4)];
+      if(!p&&postnr){const r2=await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes='+land.toLowerCase()+'&postalcode='+encodeURIComponent(postnr));const d2=await r2.json();if(d2?.[0])p=[+(+d2[0].lat).toFixed(4),+(+d2[0].lon).toFixed(4)]}}catch{return null}
+    geoKache[k]=p;lagreGeoSnart();return p}
+  let p=null;try{
+    if(gate){const r=await fetch('https://ws.geonorge.no/adresser/v1/sok?treffPerSide=1&sok='+encodeURIComponent([gate,postnr,sted].filter(Boolean).join(' ')));const d=await r.json();const q=d?.adresser?.[0]?.representasjonspunkt;if(q)p=[+q.lat.toFixed(5),+q.lon.toFixed(5)]}
+    if(!p&&postnr){const r=await fetch('https://ws.geonorge.no/adresser/v1/sok?treffPerSide=1&postnummer='+encodeURIComponent(postnr));const d=await r.json();const q=d?.adresser?.[0]?.representasjonspunkt;if(q)p=[+q.lat.toFixed(4),+q.lon.toFixed(4)]}
+    if(!p&&sted&&!gate){const r=await fetch('https://ws.geonorge.no/stedsnavn/v1/navn?treffPerSide=1&sok='+encodeURIComponent(sted));const d=await r.json();const q=d?.navn?.[0]?.representasjonspunkt;if(q)p=[+q.nord.toFixed(4),+q.øst.toFixed(4)]}
+  }catch{return null}
+  geoKache[k]=p;lagreGeoSnart();return p;
+}
+function kartPunkter(){
+  const ut=[];const q=nk(kartSok);
+  if(admin||($('tBronn')&&!$('tBronn').hidden)){
+    for(const [dk,bp] of Object.entries(bronnPro)){if(skjult[dk])continue;const n=+bp.antall||0;let la=0,lo=0,c=0;
+      for(let i=1;i<=n;i++){const m=String(bronner[`${dk}_b${i}`]?.koord||'').match(/(-?\d+(?:\.\d+)?)\s*[,;\s]\s*(-?\d+(?:\.\d+)?)/);if(m){la+=+m[1];lo+=+m[2];c++}}
+      const a=adrFor(bp.prosjekt)||{};const gate=bp.adresse||a.adresse||'',sted=bp.sted||a.sted||'';
+      const o={type:'pro',id:bp.key,navn:bp.prosjekt||bp.key,gate,sted,kunde:bp.kunde||'',n,br:typeof psBronn==='function'?psBronn(dk):null,stad:typeof psStadium==='function'&&admin?psStadNavn(psStadium(dk)):'',pos:c?[la/c,lo/c]:null,geo:[gate,(String(sted).match(/\d{4}/)||[''])[0],String(sted).replace(/^\d{4}\s*/,'')]};
+      if(!q||nk(o.navn+' '+gate+' '+sted+' '+o.kunde).includes(q))ut.push(o)}
+  }
+  if(window.mtTrtTilgang&&typeof trtRefRader==='function'){for(const r of trtRefRader()){const o={type:'trt',...r,geo:[r.gate,r.postnr,r.sted],land:r.land||'NO'};
+    if(!q||nk(`${r.navn||''} ${r.gate||''} ${r.postnr||''} ${r.sted||''} ${r.kons||''}`).includes(q))ut.push(o)}}
+  return ut;
+}
+function kartPopup(o){
+  if(o.type==='pro')return `<b>${esc(o.navn)}</b><br>${esc([o.gate,o.sted].filter(Boolean).join(', '))}${o.kunde?`<br>${esc(o.kunde)}`:''}${o.br?.n?`<br>Drilled ${o.br.bo}/${o.br.n} · collectors ${o.br.ko}/${o.br.n}`:''}${o.stad?`<br>Stage: ${esc(o.stad)}`:''}${admin?`<br><button type="button" class="lenkeknapp" data-psapne="${esc(o.id)}">Open project</button>`:''}`;
+  const f=(v,d)=>v>0?(+v).toFixed(d):'–';
+  return `<b>TRT · ${esc(o.navn||'')}</b><br>${esc([o.gate,[o.postnr,o.sted].filter(Boolean).join(' ')].filter(Boolean).join(', '))}<br>${o.ar||''}${o.mnd?'-'+String(o.mnd).padStart(2,'0'):''}${o.dybde?` · ${o.dybde} m`:''}<br>λ ${f(o.lam,2)} W/mK · Rb ${f(o.Rb,3)} mK/W · T0 ${f(o.T0,1)} °C${o.kolType?`<br>Collector: ${esc(o.kolType)}`:''}${o.merk?`<br><i>${esc(o.merk)}</i>`:''}`;
+}
+function kartTegnKlynger(){
+  if(!kartObj)return;const P=kartPunkter();
+  for(const t of ['pro','trt']){const g=kartLag[t];g.clearLayers();if(!kartObj.hasLayer(g))continue;
+    const celler={},z=kartObj.getZoom(),S=z>=14?1:56;
+    for(const o of P.filter(p=>p.type===t&&p.pos)){const px=kartObj.project(o.pos,z);const k=Math.floor(px.x/S)+'_'+Math.floor(px.y/S);(celler[k]=celler[k]||[]).push(o)}
+    for(const L of Object.values(celler)){const la=L.reduce((s,o)=>s+o.pos[0],0)/L.length,lo=L.reduce((s,o)=>s+o.pos[1],0)/L.length;
+      if(L.length===1){const o=L[0];L_marker(g,[la,lo],1,t).bindPopup(kartPopup(o),{maxWidth:300})}
+      else{const m=L_marker(g,[la,lo],L.length,t);m.on('click',()=>{const b=window.L.latLngBounds(L.map(o=>o.pos));if(z>=16||b.getNorthEast().equals(b.getSouthWest()))m.bindPopup(L.slice(0,25).map(kartPopup).join('<hr>'),{maxWidth:320,maxHeight:300}).openPopup();else kartObj.fitBounds(b.pad(0.3))})}}
+  }
+  const mangler=P.filter(p=>!p.pos);$('kartInfo').textContent=`${P.filter(p=>p.pos&&p.type==='pro').length} projects · ${P.filter(p=>p.pos&&p.type==='trt').length} TRT tests on the map${mangler.length?` · finding positions for ${mangler.filter(p=>!(geoNokkel(...p.geo) in (geoKache||{}))).length} more …`:''}`;
+}
+function L_marker(g,pos,n,t){const d=n>1?Math.min(56,26+Math.log2(n)*6):16;
+  return window.L.marker(pos,{icon:window.L.divIcon({className:'kart-ikon',html:`<span style="width:${d}px;height:${d}px;background:${KART_FARGE[t]}${n>1?'cc':''}">${n>1?(n>=1000?(n/1000).toFixed(1)+'k':n):''}</span>`,iconSize:[d,d],iconAnchor:[d/2,d/2]})}).addTo(g)}
+async function kartFinnPosisjoner(){
+  const P=kartPunkter().filter(p=>!p.pos);let i=0;const nok=new Set();
+  const jobb=async()=>{while(i<P.length&&!$('vKart').hidden){const o=P[i++];const k=geoNokkel(...o.geo);if(nok.has(k))continue;nok.add(k);const had=k in geoKache;await geokod(...o.geo,o.land);if(!had&&i%15===0)kartTegnKlynger()}};
+  await Promise.all([jobb(),jobb(),jobb()]);kartTegnKlynger();
+}
+function kartPosFor(o){if(o.pos)return;const k=geoNokkel(...o.geo);if(geoKache?.[k])o.pos=geoKache[k]}
+const _kp=kartPunkter;kartPunkter=function(){const P=_kp();for(const o of P)kartPosFor(o);return P};
+async function tegnKart(){
+  const el=$('kartInnhold');if(!el||!window.L)return;
+  if(!kartObj){
+    el.innerHTML=`<div class="pl-verktoy"><input type="search" id="kartSok" placeholder="Search address, place, project or customer" style="max-width:340px" value="${esc(kartSok)}"><button type="button" id="kartTilpass">Zoom to results</button><span class="k" id="kartInfo"></span></div><div id="kartFlate" class="kart-flate"></div>`;
+    const L=window.L;kartObj=L.map('kartFlate',{zoomControl:true}).setView([64.5,14],5);
+    const topo=L.tileLayer('https://cache.kartverket.no/v1/wmts/1.0.0/topo/default/webmercator/{z}/{y}/{x}.png',{maxZoom:19,maxNativeZoom:18,attribution:'© Kartverket'});
+    const osm=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'});
+    const foto=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'© Esri'});
+    topo.addTo(kartObj);kartLag.pro=L.layerGroup();kartLag.trt=L.layerGroup();
+    const over={};if(admin||($('tBronn')&&!$('tBronn').hidden)){over['<span class="kart-prikk" style="background:#F37A0A"></span> Projects']=kartLag.pro;kartLag.pro.addTo(kartObj)}
+    if(window.mtTrtTilgang){over['<span class="kart-prikk" style="background:#3b82f6"></span> TRT tests']=kartLag.trt;if(!kartObj.hasLayer(kartLag.pro))kartLag.trt.addTo(kartObj)}
+    L.control.layers({'Map (Kartverket)':topo,'Map (OpenStreetMap, Sweden/Finland)':osm,'Satellite':foto},over,{collapsed:false,position:'topright'}).addTo(kartObj);
+    kartObj.on('zoomend overlayadd overlayremove',kartTegnKlynger);
+  }
+  setTimeout(()=>kartObj.invalidateSize(),50);
+  await lastGeo();kartTegnKlynger();kartFinnPosisjoner();
+}
+document.addEventListener('input',e=>{if(e.target.id==='kartSok'){kartSok=e.target.value;kartTegnKlynger()}});
+document.addEventListener('click',e=>{if(e.target.id==='kartTilpass'){const P=kartPunkter().filter(p=>p.pos&&kartObj.hasLayer(kartLag[p.type]));if(P.length)kartObj.fitBounds(window.L.latLngBounds(P.map(p=>p.pos)).pad(0.15),{maxZoom:15})}});
 
 function tegnLager(){
   if(!artLastet)return;
@@ -4907,6 +4988,6 @@ async function hentNavn(){
 })();
 }
 </script>
-<script>(function(){var V="1797583740",vist=false;function sjekk(){if(vist)return;fetch("versjon.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(t&&t!==V){vist=true;var b=document.createElement("div");b.className="mt-banner";b.style.cssText="position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9999;background:#F37A0A;color:#141619;padding:10px 16px;border-radius:10px;font-weight:600;display:flex;gap:12px;align-items:center;box-shadow:0 4px 18px rgba(0,0,0,.4)";b.innerHTML="<span>"+(window.mtSprak==="no"?"Ny versjon av appen er klar.":"A new version of the app is ready.")+"</span>";var k=document.createElement("button");k.textContent=window.mtSprak==="no"?"Oppdater":"Update";k.style.cssText="background:#141619;color:#fff;border:0;border-radius:8px;padding:6px 12px;cursor:pointer";k.onclick=function(){location.reload()};b.appendChild(k);document.body.appendChild(b)}}).catch(function(){})}sjekk();setInterval(sjekk,180000);document.addEventListener("visibilitychange",function(){if(!document.hidden)sjekk()})})();</script>
+<script>(function(){var V="1797584537",vist=false;function sjekk(){if(vist)return;fetch("versjon.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(t&&t!==V){vist=true;var b=document.createElement("div");b.className="mt-banner";b.style.cssText="position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9999;background:#F37A0A;color:#141619;padding:10px 16px;border-radius:10px;font-weight:600;display:flex;gap:12px;align-items:center;box-shadow:0 4px 18px rgba(0,0,0,.4)";b.innerHTML="<span>"+(window.mtSprak==="no"?"Ny versjon av appen er klar.":"A new version of the app is ready.")+"</span>";var k=document.createElement("button");k.textContent=window.mtSprak==="no"?"Oppdater":"Update";k.style.cssText="background:#141619;color:#fff;border:0;border-radius:8px;padding:6px 12px;cursor:pointer";k.onclick=function(){location.reload()};b.appendChild(k);document.body.appendChild(b)}}).catch(function(){})}sjekk();setInterval(sjekk,180000);document.addEventListener("visibilitychange",function(){if(!document.hidden)sjekk()})})();</script>
 </body>
 </html>
