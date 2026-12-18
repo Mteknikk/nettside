@@ -66,18 +66,38 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .hj-s{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;min-width:0}
 .hj-b{width:100%;background:#8a8f98;border-radius:4px 4px 0 0;min-height:2px}.hj-b.na{background:#F37A0A}
 .hj-v{font-size:11px;color:var(--soft);white-space:nowrap}.hj-u{font-size:11px;color:var(--soft);margin-top:4px}
+
+.pg-tabs{display:flex;gap:2px;flex-wrap:wrap;border-bottom:1px solid var(--line);margin:6px 0 14px}
+.pg-tabs button{background:none;border:0;border-bottom:3px solid transparent;border-radius:0;padding:10px 14px;min-height:0;color:var(--soft);font-weight:600}
+.pg-tabs button.aktiv{color:#F37A0A;border-bottom-color:#F37A0A}
+.pg-tabs.pg-under{margin-top:-8px}.pg-tabs.pg-under button{font-size:14px;padding:8px 12px}
+.pg-sti{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:4px}.pg-sti h2{margin:0}
+.pg-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(380px,1fr));gap:16px;margin-bottom:16px}
+.pg-kort{background:var(--panel);border:1px solid var(--line);border-top:3px solid #F37A0A;border-radius:8px;padding:14px 16px}
+.pg-kort.pg-bred{grid-column:1/-1}
+.pg-kh{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}.pg-kh h3{margin:0;font-size:17px}
+.pg-red{background:none;border:0;min-height:0;padding:4px 8px;font-size:18px;color:var(--soft);cursor:pointer}.pg-red:hover{color:#F37A0A}
+.pg-felt{display:grid;grid-template-columns:1fr 1fr;gap:12px 18px}.pg-felt>div{min-width:0}.pg-felt .bred{grid-column:1/-1}
+.pg-felt span{display:block;font-size:13px;color:var(--soft)}.pg-felt b{display:block;font-weight:500;overflow-wrap:anywhere;white-space:pre-wrap}
+.pg-kom{border-top:1px solid var(--line);padding:8px 0}
+.pg-stabel>*{margin-bottom:18px}
+.pg-stad{display:inline-block;font-size:12px;padding:2px 8px;border-radius:10px;border:1px solid var(--line);white-space:nowrap}
+.pg-stad.s-utforelse{border-color:#F37A0A;color:#F37A0A}.pg-stad.s-garanti{opacity:.7}
+.pg-liste td{vertical-align:top}.pg-liste .stat{margin-left:6px}.pg-liste tr.rad-rod td:first-child{box-shadow:inset 3px 0 #e5484d}.pg-liste tr.rad-lamp td:first-child{box-shadow:inset 3px 0 #F37A0A}
+.pg-sort{background:none;border:0;padding:0;min-height:0;font:inherit;color:inherit;cursor:pointer}.pg-sort.aktiv{color:#F37A0A}
+@media(max-width:700px){.pg-grid{grid-template-columns:1fr}.pg-felt{grid-template-columns:1fr}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
-<script src="supabase.js?v=1797621423"></script>
-<link rel="stylesheet" href="mt-runtime.css?v=1797621423">
-<script src="mt-sprak.js?v=1797621423"></script>
-<script src="mt-runtime.js?v=1797621423"></script>
-<script src="mt-les.js?v=1797621423"></script>
+<script src="supabase.js?v=1797623384"></script>
+<link rel="stylesheet" href="mt-runtime.css?v=1797623384">
+<script src="mt-sprak.js?v=1797623384"></script>
+<script src="mt-runtime.js?v=1797623384"></script>
+<script src="mt-les.js?v=1797623384"></script>
 <link rel="stylesheet" href="leaflet/leaflet.css">
 <script src="leaflet/leaflet.js"></script>
-<script src="mt-kart.js?v=1797621423"></script>
+<script src="mt-kart.js?v=1797623384"></script>
 
 <style>
 header{padding:28px 0 8px}
@@ -339,13 +359,13 @@ tr.lg-gronn td{background:color-mix(in srgb,#3ecf8e 16%,transparent)}tr.lg-gronn
 .pk.lamp{border-color:#ffb547}
 #dlgFak form{width:min(1000px,100%)}
 </style>
-<section id="vPro" hidden><div class="wrap">
+<section id="vPro" hidden><div class="wrap" style="max-width:1400px"><div id="prFaner"></div><div id="pPs" hidden></div>
   <div class="ptopp">
     <button class="primar" id="pNy" style="min-height:52px">New project</button>
     <button id="pLastOpp" style="min-height:52px">Upload invoice</button>
     <input type="file" id="pFil" accept="application/pdf,image/jpeg,image/png,image/webp,.xml,text/xml,application/xml" hidden>
     <label>Find project<input type="search" id="pSok" placeholder="Project number, street or customer" autocomplete="off"></label>
-    <label style="flex:0 1 200px">Show<select id="pVis"><option value="">All projects</option><option value="rod">Missing credit note</option><option value="lampe">Extra to invoice</option><option value="rapp">Reports overdue</option><option value="slettet">Deleted projects</option></select></label>
+    <label style="flex:0 1 190px">Stage<select id="prStad"><option value="">All stages</option><option value="aktive">Active (not warranty)</option><option value="overlevering">Handover from sales</option><option value="forberedelse">Preparation</option><option value="utforelse">Execution</option><option value="avslutning">Finalization</option><option value="garanti">Warranty and follow-up</option></select></label><label style="flex:0 1 200px">Project manager<select id="prPl"><option value="">All project managers</option></select></label><label style="flex:0 1 200px">Show<select id="pVis"><option value="">All projects</option><option value="rod">Missing credit note</option><option value="lampe">Extra to invoice</option><option value="rapp">Reports overdue</option><option value="slettet">Deleted projects</option></select></label>
   </div>
   <div id="pDet" class="pdet" hidden></div>
   <div class="plist" id="pListe"><p class="tom">No projects yet. Press New project, or a project appears as soon as someone logs hours, takes material from the warehouse, or an invoice is uploaded.</p></div>
@@ -1702,14 +1722,14 @@ const MENY=[
   ['',[['tHjem','Home']]],
   ['Production planning',[['pl:boring','Drilling'],['pl:kollektor','Collector installation'],['k:horisontal','Horizontal & digging'],['tOver','Overview & reports'],['tBronn','Wells & reports']]],
   ['Fleet, subcontractors & logistics',[['fl','Fleet & maintenance'],['ue','Subcontractors'],['tCont','Containers'],['tLager','Logistics & warehouse']]],
-  ['Projects',[['ps','Project management'],['tPro','Projects & documents'],['kart','Map'],['k:reklamasjon','Claims']]],
+  ['Projects',[['ps','Project overview'],['tPro','Project list'],['kart','Map'],['k:reklamasjon','Claims']]],
   ['Sales & tendering',[['k:salg','Sales'],['tTrt','Tendering & design (TRT/EED)']]],
   ['Staff',[['tFor','Log hours'],['tAns','Employees']]]
 ];
 const KOMMER={horisontal:'Horizontal & digging',reklamasjon:'Claims',salg:'Sales'};
 let kommerAktiv='';
 const mnSynlig=id=>id==='kart'?(admin||($('tBronn')&&!$('tBronn').hidden)||!!window.mtTrtTilgang):id==='ps'?admin:id==='fl'?(admin||eier):id.startsWith('pl:')?(admin||($('tBronn')&&!$('tBronn').hidden)):id.startsWith('k:')?(admin||eier):id==='ue'?($('tCont')&&!$('tCont').hidden):($(id)&&!$(id).hidden);
-const mnAktiv=id=>id==='kart'?!$('vKart').hidden:id==='ps'?!$('vPs').hidden:id==='fl'?!$('vFlate').hidden:id.startsWith('pl:')?(!$('vPlan').hidden&&planTavle===id.slice(3)):id.startsWith('k:')?(!$('vKommer').hidden&&kommerAktiv===id.slice(2)):id==='ue'?!$('vUe').hidden:id==='tCont'?!$('vCont').hidden:$(id)?.getAttribute('aria-pressed')==='true';
+const mnAktiv=id=>id==='kart'?!$('vKart').hidden:id==='ps'?(!$('vPro').hidden&&prFane!=='liste'&&!aktivPro):id==='fl'?!$('vFlate').hidden:id.startsWith('pl:')?(!$('vPlan').hidden&&planTavle===id.slice(3)):id.startsWith('k:')?(!$('vKommer').hidden&&kommerAktiv===id.slice(2)):id==='ue'?!$('vUe').hidden:id==='tCont'?!$('vCont').hidden:$(id)?.getAttribute('aria-pressed')==='true';
 function tegnMeny(){
   const m=$('mnMeny');if(!m)return;
   m.innerHTML=`<div class="mn-topp"><b>${esc(window.MT?.firma?.name||'')}</b><button type="button" class="mn-x" data-mnlukk aria-label="Close menu">✕</button></div>`+MENY.map(([g,L])=>{const v=L.filter(([id])=>mnSynlig(id));if(!v.length)return '';
@@ -1720,7 +1740,7 @@ function apneMeny(ja){const m=$('mnMeny');if(!m)return;if(ja)tegnMeny();m.classL
 document.addEventListener('click',e=>{
   if(e.target.closest('#mnKnapp')){apneMeny(!$('mnMeny').classList.contains('apen'));return}
   if(e.target.closest('[data-mnlukk]')||e.target.id==='mnSkygge'){apneMeny(false);return}
-  const g=e.target.closest('[data-mngaa]');if(g){apneMeny(false);const id=g.dataset.mngaa;if(id==='kart')fane('kart');else if(id==='ps')fane('ps');else if(id==='fl')fane('flate');else if(id.startsWith('pl:')){planTavle=id.slice(3);fane('plan')}else if(id.startsWith('k:')){kommerAktiv=id.slice(2);fane('kommer')}else if(id==='ue')fane('ue');else $(id).click();window.scrollTo(0,0)}
+  const g=e.target.closest('[data-mngaa]');if(g){apneMeny(false);const id=g.dataset.mngaa;if(id==='kart')fane('kart');else if(id==='ps'){prFane='oversikt';aktivPro=null;if($('pDet'))$('pDet').hidden=true;fane('pro')}else if(id==='fl')fane('flate');else if(id.startsWith('pl:')){planTavle=id.slice(3);fane('plan')}else if(id.startsWith('k:')){kommerAktiv=id.slice(2);fane('kommer')}else if(id==='ue')fane('ue');else $(id).click();window.scrollTo(0,0)}
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('mnMeny')?.classList.contains('apen'))apneMeny(false)});
 $('tHjem').addEventListener('click',()=>fane('hjem'));
@@ -2152,11 +2172,21 @@ const PS_MAL={
   avslutning:[['Claims',[]],['Handover to customer',['End inspection on site with customer','Project documentation to customer','Customer satisfaction / feedback gathering']],['Project financial closing',['Extra works invoiced','Project profit / loss calculation']],['Lessons learned',['Internal end meeting held and documented','Tendering feedback / follow-up (if needed)']]],
   garanti:[['Claims',[]],['Warranty period',[]]]
 };
+const PS_GRUPPER={
+  basis:{t:'Basic information',f:[['omr','Operational area'],['fakref','Invoicing reference'],['kontrakt','Contract price (kr excl. VAT)','number']]},
+  plan:{t:'Schedule',f:[['onsketMnd','Requested month','month'],['prelUker','Preliminary drilling weeks (e.g. 36/2026)']]},
+  kunde:{t:'Customer',f:[['kunde','Customer (if not set on the site)'],['kontakt','Site contact name'],['kontaktTlf','Site contact phone','tel'],['kontaktEpost','Site contact email','email']]},
+  team:{t:'Project team',f:[['pl','Project manager'],['selger','Sales rep'],['prosjekterende','Designer']]},
+  pm:{t:'Project management information',f:[['dagmulkt','Penalties (dagmulkt)','chk',1],['dagmulktTekst','Penalties description','',1],['flagget','Flagged to monitoring','chk',1],['flaggTekst','Flagged description','',1]]},
+  prod:{t:'Production planning information',f:[['container','Containers needed'],['koltype','Collector type'],['vaeske','Geothermal fluid'],['restriksjon','Restricted days'],['merk','Notes, restrictions & requirements','txt']]},
+  instr:{t:'Work instructions',f:[['instr0','General','txt'],['instr1','Drilling','txt'],['instr2','Collector installation','txt'],['instr3','Horizontal installation','txt']]},
+  logistikk:{t:'Logistics information',f:[['logistikk','Logistics additional information','txt']]}
+};
 function startProsjStyr(){
   db.collection('prosjinfo').onSnapshot(s=>{for(const k of Object.keys(prosjInfo))delete prosjInfo[k];s.docs.forEach(d=>{prosjInfo[d.id]=d.data()});psTegnHvis()},()=>{});
   db.collection('prosjplan').onSnapshot(s=>{for(const k of Object.keys(prosjPlan))delete prosjPlan[k];s.docs.forEach(d=>{prosjPlan[d.id]=d.data()});psTegnHvis()},()=>{});
 }
-function psTegnHvis(){if(!$('vPs').hidden)tegnPs();if(!$('vPro').hidden&&aktivPro)tegnProsjekter()}
+function psTegnHvis(){if(!$('vPs').hidden)tegnPs();if(!$('vPro').hidden)tegnProsjekter()}
 function psPlan(dk){const p=prosjPlan[dk];if(p?.faser)return p;
   return {faser:STADIER.flatMap(([s])=>PS_MAL[s].map(([navn,opp])=>({id:s+'_'+nk(navn),stadium:s,navn,start:'',slutt:'',beskr:'',oppgaver:opp.map(t=>({tekst:t,ferdig:false,kommentar:''}))})))}}
 const psStadium=dk=>prosjInfo[dk]?.stadium||'overlevering';
@@ -2169,9 +2199,9 @@ function psProsjekter(){const P=prosjektData(),dks=new Set([...Object.keys(prosj
   const L=[];for(const dk of dks){const x=Object.values(P).find(p=>docKey(p.key)===dk);const i=prosjInfo[dk]||{},bp=bronnPro[dk]||{};const key=x?.key||i.key||bp.key;if(!key||skjult[dk])continue;
     L.push({dk,key,navn:x?.navn||i.prosjekt||bp.prosjekt||key,i,bp,stad:psStadium(dk),br:psBronn(dk),fak:psFakt(dk),uker:psBoreuker(key)})}
   return L.sort((a,b)=>(a.navn||'').localeCompare(b.navn||'','nb',{numeric:true}))}
-function tegnPs(){
-  const el=$('psInnhold');if(!el)return;const L=psProsjekter();
-  let h=`<div class="tabhode"><h2 style="margin:0">Project management</h2></div><div class="knapper" style="margin:10px 0 16px">${[['oversikt','Overview'],['liste','Project list'],['tidslinje','Timeline']].map(([k,n])=>`<button type="button" data-psfane="${k}" class="${k===psFane?'primar':''}">${esc(n)}</button>`).join('')}</div>`;
+function tegnPs(mal){
+  const el=mal||$('psInnhold');if(!el)return;const L=psProsjekter();
+  let h=mal?'':`<div class="tabhode"><h2 style="margin:0">Project management</h2></div><div class="knapper" style="margin:10px 0 16px">${[['oversikt','Overview'],['liste','Project list'],['tidslinje','Timeline']].map(([k,n])=>`<button type="button" data-psfane="${k}" class="${k===psFane?'primar':''}">${esc(n)}</button>`).join('')}</div>`;
   const apne=x=>`<button type="button" class="lenkeknapp" data-psapne="${esc(x.key)}">${esc(x.navn)}</button>`;
   if(psFane==='oversikt'){
     const tell=STADIER.map(([s,n])=>({n,v:L.filter(x=>x.stad===s).length}));const mx=Math.max(1,...tell.map(t=>t.v));
@@ -2200,51 +2230,56 @@ function tegnPs(){
   }
   el.innerHTML=h;
 }
-// ---- Prosjektsiden: info, plan og fakturaplan ----
-let psDetFane='info',psStadVis={};
-function psDetaljHtml(x){
-  if(!admin)return '';const dk=docKey(x.key),i=prosjInfo[dk]||{},plan=psPlan(dk),stad=psStadium(dk),vis=psStadVis[dk]||stad,f=psFakt(dk);
+// ---- Prosjektsiden: plan (Schedule) og fakturaplan ----
+let psStadVis={};
+const psUke=d=>d?(d instanceof Date?`${ukeNr(d)}/${d.getFullYear()}`:`${ukeNr(pDato(d))}/${pDato(d).getFullYear()}`):'–';
+const psFaseUker=(f,key)=>{if(f.start)return [f.start,f.slutt||f.start];if(f.navn==='Drilling'){const u=psBoreuker(key);if(u)return [u.a,u.b]}return ['','']};
+function psPlanHtml(x){
+  if(!admin)return '';const dk=docKey(x.key),plan=psPlan(dk),stad=psStadium(dk),vis=psStadVis[dk]||stad,b=psBronn(dk),bp=bronnPro[dk]||{};
+  const fs=plan.faser.filter(f=>f.stadium===vis);const iEtter=STADIER.findIndex(s=>s[0]===stad),iVis=STADIER.findIndex(s=>s[0]===vis);
+  const kanBekreft=vis===stad&&fs.every(f=>f.oppgaver.every(o=>o.ferdig))&&iEtter<STADIER.length-1;
+  let mal=0;for(let i=1;i<=b.n;i++){const w=bronner[`${dk}_b${i}`];mal+=+w?.maalDybde||+bp.dybdePlan||0}
+  let kolM=0;for(let i=1;i<=b.n;i++)kolM+=+bronner[`${dk}_b${i}`]?.kolDybde||0;
+  const komp=f=>{if(vis==='utforelse'&&f.navn==='Drilling'&&b.n)return {t:`${b.bo}/${b.n}`,c:mal?`${Math.round(b.m).toLocaleString('nb-NO')} / ${Math.round(mal).toLocaleString('nb-NO')} m (${Math.round(b.m/mal*100)} %)`:`${Math.round(b.m).toLocaleString('nb-NO')} m`};
+    if(vis==='utforelse'&&f.navn==='Collector installation'&&b.n)return {t:`${b.ko}/${b.n}`,c:mal?`${Math.round(kolM).toLocaleString('nb-NO')} / ${Math.round(mal).toLocaleString('nb-NO')} m (${Math.round(kolM/mal*100)} %)`:`${Math.round(kolM).toLocaleString('nb-NO')} m`};
+    const n=f.oppgaver.filter(o=>o.ferdig).length;return {t:`${n}/${f.oppgaver.length}`,c:f.oppgaver.length?Math.round(n/f.oppgaver.length*100)+' %':'–'}};
+  return `<div class="lseksjon"><div class="pg-tabs pg-under" style="margin-top:0">${STADIER.map(([k,n],j)=>`<button type="button" class="${k===vis?'aktiv':''}" data-psstad="${k}">${j+1}. ${esc(n)}${j<iEtter?' ✓':''}</button>`).join('')}</div>
+  <div class="tabhode" style="margin:12px 0 6px"><h3 style="margin:0">Phases</h3><button type="button" class="lite" data-psnyfase="${esc(x.key)}">+ New phase</button></div>
+  ${flTabell(['Start week','End week','Name','Tasks','Completion'],fs.map(f=>{const k=komp(f);const [ua,ub]=psFaseUker(f,x.key);return `<tr><td>${esc(psUke(ua))}</td><td>${esc(psUke(ub))}</td><td><a class="lenke" href="#psf_${esc(f.id)}" data-psgaa="${esc(f.id)}">${esc(f.navn)}</a></td><td class="n">${esc(k.t)}</td><td>${esc(k.c)}</td></tr>`}),'No phases in this stage.')}
+  <div class="knapper" style="margin-top:10px;justify-content:flex-end">${vis===stad&&iEtter<STADIER.length-1?`${kanBekreft?'':'<span class="k">The previous stages and all tasks need to be completed first.</span>'}<button type="button" class="primar" data-psbekreft="${esc(x.key)}"${kanBekreft?'':' disabled'}>Confirm the stage as ready → ${esc(STADIER[iEtter+1][1])}</button>`:''}${iVis<iEtter?'<span class="k">This stage is completed.</span>':''}${admin&&iEtter>0&&vis===stad?`<button type="button" class="lite" data-pstilbake="${esc(x.key)}">Move back one stage</button>`:''}</div></div>
+  ${fs.map(f=>{const k=komp(f),[ua,ub]=psFaseUker(f,x.key);
+    return `<div class="lseksjon ps-fase" id="psf_${esc(f.id)}"><div class="tabhode"><h3 style="margin:0">${esc(f.navn)}</h3><button type="button" class="pg-red" data-psfase="${esc(f.id)}" data-pskey="${esc(x.key)}" title="Edit">✎</button></div>
+    <div class="pg-felt" style="margin:6px 0 8px"><div><span>Start week</span><b>${esc(psUke(ua))}</b></div><div><span>End week</span><b>${esc(psUke(ub))}</b></div><div><span>Completion</span><b>${esc(k.c)}</b></div>${f.beskr?`<div class="bred"><span>Description</span><b>${esc(f.beskr)}</b></div>`:''}</div>
+    ${f.oppgaver.length?`<h4 style="margin:6px 0 4px">Task list</h4>${f.oppgaver.map((o,j)=>`<label class="chk ps-opp"><input type="checkbox" data-psopp="${esc(f.id)}|${j}" data-pskey="${esc(x.key)}"${o.ferdig?' checked':''}> <span>${esc(o.tekst)}${o.kommentar?` <small class="k">– ${esc(o.kommentar)}</small>`:''}${o.ferdigAv?` <small class="k">(${esc(o.ferdigAv)}${o.ferdigDato?', '+esc(kort(o.ferdigDato)):''})</small>`:''}</span></label>`).join('')}`:(vis==='utforelse'&&(f.navn==='Drilling'||f.navn==='Collector installation')?'<p class="k" style="margin:0">Progress comes from the well reports (Basic information → Wells and reports).</p>':'<p class="k" style="margin:0">No tasks.</p>')}</div>`}).join('')}`;
+}
+function psFakHtml(x){
+  if(!admin)return '';const dk=docKey(x.key),i=prosjInfo[dk]||{},f=psFakt(dk),bp=bronnPro[dk]||{},a=proAdr[dk]||{};
   const kr0=v=>Math.round(+v||0).toLocaleString('nb-NO')+' kr';
-  const fane=`<div class="knapper" style="margin:0 0 10px">${[['info','Project information'],['plan','Schedule & tasks'],['faktura','Invoicing plan']].map(([k,n])=>`<button type="button" class="lite${k===psDetFane?' aktivlite':''}" data-psdet="${k}">${esc(n)}</button>`).join('')}</div>`;
-  let h='';
-  if(psDetFane==='info'){const r=(t,v)=>`<div><span class="k" style="font-size:13px">${esc(t)}</span><div>${v?esc(v):'–'}</div></div>`;
-    h=`<div class="ps-grid">${r('Stage',psStadNavn(stad))}${r('Project manager',i.pl)}${r('Sales rep',i.selger)}${r('Designer',i.prosjekterende)}${r('Operational area',i.omr)}${r('Requested month',i.onsketMnd)}${r('Customer',bronnPro[dk]?.kunde||i.kunde)}${r('Site contact',[i.kontakt,i.kontaktTlf,i.kontaktEpost].filter(Boolean).join(' · '))}${r('Invoicing reference',i.fakref)}${r('Contract price',i.kontrakt?kr0(i.kontrakt):'')}${r('Containers needed',i.container)}${r('Collector type',i.koltype)}${r('Geothermal fluid',i.vaeske)}${r('Restricted days',i.restriksjon)}${r('Penalties',i.dagmulkt?('Yes'+(i.dagmulktTekst?': '+i.dagmulktTekst:'')):'No')}${r('Flagged for monitoring',i.flagget?('Yes'+(i.flaggTekst?': '+i.flaggTekst:'')):'No')}</div>
-    ${['General','Drilling','Collector installation','Horizontal installation'].some((_,n)=>i['instr'+n])?`<h4 style="margin:12px 0 4px">Work instructions</h4>${['General','Drilling','Collector installation','Horizontal installation'].map((t,n)=>i['instr'+n]?`<p style="margin:4px 0"><b>${esc(t)}:</b> ${esc(i['instr'+n])}</p>`:'').join('')}`:''}
-    ${i.merk?`<p style="margin:8px 0 0"><b>Notes:</b> ${esc(i.merk)}</p>`:''}
-    <div class="knapper" style="margin-top:10px"><button type="button" data-psinfo="${esc(x.key)}">Edit information</button></div>`}
-  if(psDetFane==='plan'){
-    const fs=plan.faser.filter(f=>f.stadium===vis);const iEtter=STADIER.findIndex(s=>s[0]===stad),iVis=STADIER.findIndex(s=>s[0]===vis);
-    const kanBekreft=vis===stad&&fs.every(f=>f.oppgaver.every(o=>o.ferdig))&&iEtter<STADIER.length-1;
-    h=`<div class="knapper" style="margin:0 0 10px;flex-wrap:wrap">${STADIER.map(([k,n],j)=>`<button type="button" class="lite${k===vis?' aktivlite':''}" data-psstad="${k}">${j+1}. ${esc(n)}${j<iEtter?' ✓':''}</button>`).join('')}</div>
-    ${fs.map(f=>{const ferdig=f.oppgaver.filter(o=>o.ferdig).length;const auto=vis==='utforelse'?(()=>{const b=psBronn(dk);return f.navn==='Drilling'?`${b.bo}/${b.n} wells drilled`:f.navn==='Collector installation'?`${b.ko}/${b.n} collectors installed`:''})():'';
-      return `<div class="ps-fase"><div class="tabhode"><b>${esc(f.navn)}</b><span class="k">${f.start?`${esc(kort(f.start))} – ${esc(kort(f.slutt||f.start))}`:'no dates'} · ${auto||`${ferdig}/${f.oppgaver.length} tasks`}</span><button type="button" class="lite" data-psfase="${esc(f.id)}" data-pskey="${esc(x.key)}">Edit</button></div>
-      ${f.beskr?`<p class="k" style="margin:4px 0">${esc(f.beskr)}</p>`:''}${f.oppgaver.map((o,j)=>`<label class="chk ps-opp"><input type="checkbox" data-psopp="${esc(f.id)}|${j}" data-pskey="${esc(x.key)}"${o.ferdig?' checked':''}> <span>${esc(o.tekst)}${o.kommentar?` <small class="k">– ${esc(o.kommentar)}</small>`:''}${o.ferdigAv?` <small class="k">(${esc(o.ferdigAv)})</small>`:''}</span></label>`).join('')}</div>`}).join('')}
-    <div class="knapper" style="margin-top:10px">${vis===stad&&iEtter<STADIER.length-1?`<button type="button" class="primar" data-psbekreft="${esc(x.key)}"${kanBekreft?'':' disabled'}>Confirm the stage as ready → ${esc(STADIER[iEtter+1][1])}</button>${kanBekreft?'':'<span class="k">All tasks in this stage must be ticked first.</span>'}`:''}${iVis<iEtter?'<span class="k">This stage is completed.</span>':''}<button type="button" class="lite" data-psnyfase="${esc(x.key)}">+ New phase</button>${admin&&iEtter>0?`<button type="button" class="lite" data-pstilbake="${esc(x.key)}">Move back one stage</button>`:''}</div>`;
-  }
-  if(psDetFane==='faktura'){const L=(i.fakplan||[]).slice().sort((a,b)=>(a.dato||'').localeCompare(b.dato||''));
-    h=`<p style="margin:0 0 8px">Contract price <b>${f.tot?kr0(f.tot):'not set'}</b> · invoiced <b>${kr0(f.fakt)}</b>${f.pst!==null?` (${f.pst} %)`:''}</p>
-    ${flTabell(['Target date','Milestone','Amount','%','Status','Invoice no.'],L.map((l,j)=>`<tr><td>${esc(l.dato?kort(l.dato):'')}</td><td><button type="button" class="lenkeknapp" data-psfak="${esc(x.key)}|${esc(l.id)}">${esc(l.navn||'')}</button>${l.ekstra?' <small class="k">extra work</small>':''}</td><td class="n">${kr0(l.belop)}</td><td class="n">${f.tot&&!l.ekstra?Math.round((+l.belop||0)/f.tot*100)+' %':''}</td><td>${l.status==='fakturert'?'<span class="ok">Invoiced</span>':'Planned'}</td><td>${esc(l.fnr||'')}</td></tr>`),'No milestones yet.')}
-    <div class="knapper" style="margin-top:8px"><button type="button" data-psfak="${esc(x.key)}|">+ Milestone</button></div>`}
-  return `<div class="lseksjon ps-det">${fane}${h}</div>`;
+  const L=(i.fakplan||[]).slice().sort((a,b)=>(a.dato||'').localeCompare(b.dato||''));
+  const tab=(rader,ekstra)=>{const sum=rader.reduce((s,l)=>s+(+l.belop||0),0);return flTabell(['Target date','Milestone','Total price',...(ekstra?[]:['%']),'Status','Invoice no.'],[...rader.map(l=>`<tr><td>${esc(l.dato?kort(l.dato):'')}</td><td><button type="button" class="lenkeknapp" data-psfak="${esc(x.key)}|${esc(l.id)}">${esc(l.navn||'')}</button></td><td class="n">${kr0(l.belop)}</td>${ekstra?'':`<td class="n">${f.tot?Math.round((+l.belop||0)/f.tot*100)+' %':''}</td>`}<td>${l.status==='fakturert'?'<span class="ok">Invoiced</span>':'Planned'}</td><td>${esc(l.fnr||'')}</td></tr>`),...(rader.length?[`<tr><td></td><td><b>Total</b></td><td class="n"><b>${kr0(sum)}</b></td>${ekstra?'':`<td class="n"><b>${f.tot?Math.round(sum/f.tot*100)+' %':''}</b></td>`}<td></td><td></td></tr>`]:[])],'None yet.')};
+  return `<div class="pg-grid">${pgKort(x.key,'Customer & contract information',[['Contract price',f.tot?kr0(f.tot):''],['Invoicing reference',i.fakref],['Customer',a.kunde||bp.kunde||i.kunde],['Invoiced',`${kr0(f.fakt)}${f.pst!==null?` (${f.pst} %)`:''}`]],'basis')}</div>
+  <div class="lseksjon"><div class="tabhode"><h3 style="margin:0">Project invoices</h3><button type="button" class="lite" data-psfak="${esc(x.key)}|">+ New invoice</button></div>${tab(L.filter(l=>!l.ekstra),false)}</div>
+  <div class="lseksjon"><div class="tabhode"><h3 style="margin:0">Extra work invoices</h3><button type="button" class="lite" data-psfak="${esc(x.key)}||ekstra">+ New extra work invoice</button></div>${tab(L.filter(l=>l.ekstra),true)}</div>`;
 }
 async function psLagreInfo(dk,key,endr){const i={...(prosjInfo[dk]||{}),key,...endr,endret:Date.now()};prosjInfo[dk]=i;await db.doc(`prosjinfo/${dk}`).set(i)}
 async function psLagrePlan(dk,plan){prosjPlan[dk]={...plan};await db.doc(`prosjplan/${dk}`).set({faser:plan.faser,endret:Date.now()})}
 const psDk=key=>docKey(key);
 document.addEventListener('click',async e=>{
   const pf=e.target.closest('[data-psfane]');if(pf){psFane=pf.dataset.psfane;tegnPs();return}
-  const pa=e.target.closest('[data-psapne]');if(pa){aktivPro=pa.dataset.psapne;fane('pro');tegnProsjekter();setTimeout(()=>$('pDet')?.scrollIntoView({block:'start'}),50);return}
-  const pd=e.target.closest('[data-psdet]');if(pd){psDetFane=pd.dataset.psdet;tegnProsjekter();return}
+  const pa=e.target.closest('[data-psapne]');if(pa){aktivPro=pa.dataset.psapne;pgFane='info';fane('pro');tegnProsjekter();window.scrollTo(0,0);return}
+  const pg=e.target.closest('[data-psgaa]');if(pg){e.preventDefault();$('psf_'+pg.dataset.psgaa)?.scrollIntoView({behavior:'smooth',block:'start'});return}
   const ps=e.target.closest('[data-psstad]');if(ps){const x=prosjektData()[aktivPro];if(x)psStadVis[psDk(x.key)]=ps.dataset.psstad;tegnProsjekter();return}
-  const pi=e.target.closest('[data-psinfo]');if(pi){const key=pi.dataset.psinfo,dk=psDk(key),i=prosjInfo[dk]||{};psRed={key,dk};
-    const f=(id,t,v,typ)=>`<label>${esc(t)}<input id="${id}"${typ?` type="${typ}"`:''} value="${esc(v||'')}"></label>`;
-    apnePlanDlg(`<h2 style="grid-column:1/-1">Project information</h2>${f('piPl','Project manager',i.pl)}${f('piSelger','Sales rep',i.selger)}${f('piPros','Designer',i.prosjekterende)}${f('piOmr','Operational area',i.omr)}${f('piMnd','Requested month',i.onsketMnd,'month')}${f('piKunde','Customer (if not set on the wells)',i.kunde)}${f('piKontakt','Site contact name',i.kontakt)}${f('piTlf','Site contact phone',i.kontaktTlf,'tel')}${f('piEpost','Site contact email',i.kontaktEpost,'email')}${f('piRef','Invoicing reference',i.fakref)}${f('piKontrakt','Contract price (kr excl. VAT)',i.kontrakt,'number')}${f('piCont','Containers needed',i.container)}${f('piKol','Collector type',i.koltype)}${f('piVaeske','Geothermal fluid',i.vaeske)}${f('piRestr','Restricted days',i.restriksjon)}
-    <label class="chk"><input type="checkbox" id="piMulkt"${i.dagmulkt?' checked':''}> Penalties (dagmulkt)</label>${f('piMulktT','Penalties description',i.dagmulktTekst)}
-    <label class="chk"><input type="checkbox" id="piFlagg"${i.flagget?' checked':''}> Flagged for monitoring</label>${f('piFlaggT','Flagged description',i.flaggTekst)}
-    ${['General','Drilling','Collector installation','Horizontal installation'].map((t,n)=>`<label style="grid-column:1/-1">Work instructions – ${esc(t)}<textarea id="piInstr${n}" rows="2">${esc(i['instr'+n]||'')}</textarea></label>`).join('')}
-    <label style="grid-column:1/-1">Notes, restrictions and requirements<textarea id="piMerk" rows="2">${esc(i.merk||'')}</textarea></label>
-    <div class="knapper" style="grid-column:1/-1"><button type="button" class="primar" id="piLagre">Save</button><button type="button" data-lukk>Close</button></div>`);return}
-  if(e.target.id==='piLagre'){const v=id=>$(id).value.trim();const endr={pl:v('piPl'),selger:v('piSelger'),prosjekterende:v('piPros'),omr:v('piOmr'),onsketMnd:v('piMnd'),kunde:v('piKunde'),kontakt:v('piKontakt'),kontaktTlf:v('piTlf'),kontaktEpost:v('piEpost'),fakref:v('piRef'),kontrakt:+v('piKontrakt')||0,container:v('piCont'),koltype:v('piKol'),vaeske:v('piVaeske'),restriksjon:v('piRestr'),dagmulkt:$('piMulkt').checked,dagmulktTekst:v('piMulktT'),flagget:$('piFlagg').checked,flaggTekst:v('piFlaggT'),merk:v('piMerk')};
-    [0,1,2,3].forEach(n=>endr['instr'+n]=v('piInstr'+n));const x=prosjektData()[psRed.key];endr.prosjekt=x?.navn||psRed.key;
+  const pi=e.target.closest('[data-psinfo]');if(pi){const [key,gr]=pi.dataset.psinfo.split('|'),dk=psDk(key),i=prosjInfo[dk]||{};psRed={key,dk};
+    const F=PS_GRUPPER[gr]||Object.values(PS_GRUPPER).flatMap(g=>g.f);const tittel=PS_GRUPPER[gr]?.t||'Project information';
+    const felt=([id,t,typ,bred])=>{const v=i[id];if(typ==='chk')return `<label class="chk"${bred?' style="grid-column:1/-1"':''}><input type="checkbox" id="pi_${id}"${v?' checked':''}> ${esc(t)}</label>`;
+      if(typ==='txt')return `<label style="grid-column:1/-1">${esc(t)}<textarea id="pi_${id}" rows="3">${esc(v||'')}</textarea></label>`;
+      return `<label${bred?' style="grid-column:1/-1"':''}>${esc(t)}<input id="pi_${id}"${typ?` type="${typ}"`:''} value="${esc(v||'')}"${id==='pl'||id==='selger'||id==='prosjekterende'?' list="psPersoner"':''}></label>`};
+    const pers=[...new Set([...Object.values(prosjInfo).flatMap(z=>[z.pl,z.selger,z.prosjekterende]),...(typeof ansatte==='object'&&ansatte?Object.values(ansatte).map(a=>a?.navn):[])].filter(Boolean))].sort();
+    apnePlanDlg(`<h2 style="grid-column:1/-1">${esc(tittel)}</h2>${F.map(felt).join('')}<datalist id="psPersoner">${pers.map(p=>`<option value="${esc(p)}">`).join('')}</datalist>
+    <div class="knapper" style="grid-column:1/-1"><button type="button" class="primar" id="piLagre" data-gr="${esc(gr||'')}">Save</button><button type="button" data-lukk>Close</button></div>`);return}
+  if(e.target.id==='piLagre'){const gr=e.target.dataset.gr;const F=PS_GRUPPER[gr]?.f||Object.values(PS_GRUPPER).flatMap(g=>g.f);const endr={};
+    for(const [id,,typ] of F){const el=$('pi_'+id);if(!el)continue;endr[id]=typ==='chk'?el.checked:typ==='number'?(+el.value||0):el.value.trim()}
+    const x=prosjektData()[psRed.key];endr.prosjekt=prosjInfo[psRed.dk]?.prosjekt||x?.navn||psRed.key;
     try{await psLagreInfo(psRed.dk,psRed.key,endr);$('dlgPlan').hidden=true;status('Saved.');tegnProsjekter()}catch(err){status('Could not save: '+(err?.message||err))}return}
   const fa=e.target.closest('[data-psfase],[data-psnyfase]');if(fa){const key=fa.dataset.pskey||fa.dataset.psnyfase,dk=psDk(key),plan=psPlan(dk);const ny=!fa.dataset.psfase;
     const f=ny?{id:'f'+nyId(),stadium:psStadVis[dk]||psStadium(dk),navn:'',start:'',slutt:'',beskr:'',oppgaver:[]}:plan.faser.find(z=>z.id===fa.dataset.psfase);if(!f)return;psRed={key,dk,f:JSON.parse(JSON.stringify(f)),ny};
@@ -2261,7 +2296,7 @@ document.addEventListener('click',async e=>{
   const bk=e.target.closest('[data-psbekreft]');if(bk){const key=bk.dataset.psbekreft,dk=psDk(key),i=STADIER.findIndex(s=>s[0]===psStadium(dk));const nyS=STADIER[i+1]?.[0];if(!nyS)return;
     try{await psLagreInfo(dk,key,{stadium:nyS,['stadDato_'+nyS]:iso(new Date())});psStadVis[dk]=nyS;tegnProsjekter();status(`Moved to ${psStadNavn(nyS)}.`)}catch(err){status('Could not save: '+(err?.message||err))}return}
   const tb=e.target.closest('[data-pstilbake]');if(tb){bekreft(tb,'Tap again to move back',async()=>{const key=tb.dataset.pstilbake,dk=psDk(key),i=STADIER.findIndex(s=>s[0]===psStadium(dk));if(i<1)return;await psLagreInfo(dk,key,{stadium:STADIER[i-1][0]});psStadVis[dk]=STADIER[i-1][0];tegnProsjekter()});return}
-  const fk=e.target.closest('[data-psfak]');if(fk){const [key,id]=fk.dataset.psfak.split('|'),dk=psDk(key),i=prosjInfo[dk]||{};const l=(i.fakplan||[]).find(z=>z.id===id)||{id:'m'+nyId(),status:'planlagt',dato:iso(new Date())};psRed={key,dk,l,ny:!id};
+  const fk=e.target.closest('[data-psfak]');if(fk){const [key,id,eks]=fk.dataset.psfak.split('|'),dk=psDk(key),i=prosjInfo[dk]||{};const l=(i.fakplan||[]).find(z=>z.id===id)||{id:'m'+nyId(),status:'planlagt',dato:iso(new Date()),ekstra:eks==='ekstra'};psRed={key,dk,l,ny:!id};
     apnePlanDlg(`<h2 style="grid-column:1/-1">${id?'Milestone':'New milestone'}</h2><label>Milestone<input id="pmNavn" value="${esc(l.navn||'')}" placeholder="E.g. Drilling of 8 wells"></label><label>Target date<input type="date" id="pmDato" value="${esc(l.dato||'')}"></label>
     <label>Amount (kr excl. VAT)<input type="number" id="pmBelop" step="1" value="${esc(l.belop||'')}"></label><label>Status<select id="pmStatus"><option value="planlagt"${l.status!=='fakturert'?' selected':''}>Planned</option><option value="fakturert"${l.status==='fakturert'?' selected':''}>Invoiced</option></select></label>
     <label>Invoice no.<input id="pmFnr" value="${esc(l.fnr||'')}"></label><label class="chk"><input type="checkbox" id="pmEkstra"${l.ekstra?' checked':''}> Extra work</label>
@@ -2276,6 +2311,88 @@ document.addEventListener('change',async e=>{
   if(e.target.id==='psStad'){psStad=e.target.value;tegnPs()}
 });
 document.addEventListener('input',e=>{if(e.target.id==='psSok'){psSok=e.target.value;const p=e.target.selectionStart;tegnPs();const s=$('psSok');s.focus();s.setSelectionRange(p,p)}});
+
+// ===== Prosjektside i Rock-stil: liste, faner og kort =====
+let prFane='liste',pgFane='info',pgUnder={info:'generelt',okonomi:'faktura'},pgAdrRed=false,prStad='',prPl='',prSort='';
+const PG_FANER=[['info','Basic information',[['generelt','General'],['bronner','Wells and reports']]],['plan','Schedule',[]],['okonomi','Financial',[['faktura','Invoicing plan'],['kost','Costs & hours']]]];
+const pgVal=v=>v===undefined||v===null||v===''?'–':esc(String(v));
+function pgKort(key,tittel,felt,gruppe,ekstra=''){
+  return `<div class="pg-kort"><div class="pg-kh"><h3>${esc(tittel)}</h3>${gruppe?`<button type="button" class="pg-red" data-psinfo="${esc(key)}|${esc(gruppe)}" title="Edit" aria-label="Edit ${esc(tittel)}">✎</button>`:''}</div><div class="pg-felt">${felt.map(([t,v,html])=>`<div${html==='bred'?' class="bred"':''}><span>${esc(t)}</span><b>${html===true?(v||'–'):pgVal(v)}</b></div>`).join('')}</div>${ekstra}</div>`;
+}
+function pgNavn(x){const dk=docKey(x.key),a=proAdr[dk]||{},bp=bronnPro[dk]||{};const n=a.adresse||bp.adresse||'';return n&&nk(n)!==nk(x.navn)?n:''}
+function pgBoreDatoer(dk){const bp=bronnPro[dk]||{},n=+bp.antall||0;let a='',b='';for(let i=1;i<=n;i++){const d=bronner[`${dk}_b${i}`]?.boredato;if(d){if(!a||d<a)a=d;if(!b||d>b)b=d}}return a?`${kort(a)}${b!==a?' – '+kort(b):''}`:''}
+// ---- Prosjektlisten ----
+function prRad(x){const dk=docKey(x.key),i=prosjInfo[dk]||{},bp=bronnPro[dk]||{},a=proAdr[dk]||{};
+  return {x,dk,i,bp,a,navn:pgNavn(x),sted:a.sted||bp.sted||'',kunde:a.kunde||bp.kunde||i.kunde||'',pl:i.pl||'',stad:psStadium(dk),br:psBronn(dk),fak:psFakt(dk),uker:psBoreuker(x.key)}}
+function prListeHtml(liste){
+  if(!liste.length)return '<p class="tom">No projects match. Press New project, or a project appears as soon as someone logs hours, takes material from the warehouse, or an invoice is uploaded.</p>';
+  let R=liste.map(prRad);
+  const pls=[...new Set(R.map(r=>r.pl).filter(Boolean))].sort();const sel=$('prPl');
+  if(sel){const v=prPl;sel.innerHTML=`<option value="">All project managers</option>${pls.map(p=>`<option${p===v?' selected':''}>${esc(p)}</option>`).join('')}`}
+  R=R.filter(r=>(!prStad||(prStad==='aktive'?r.stad!=='garanti':r.stad===prStad))&&(!prPl||r.pl===prPl));
+  const S={navn:(a,b)=>a.x.navn.localeCompare(b.x.navn,'nb',{numeric:true}),stad:(a,b)=>STADIER.findIndex(s=>s[0]===a.stad)-STADIER.findIndex(s=>s[0]===b.stad),uke:(a,b)=>(a.uker?.a||9e15)-(b.uker?.a||9e15),timer:(a,b)=>b.x.timerTot-a.x.timerTot};
+  if(S[prSort])R.sort(S[prSort]);
+  const th=(t,k)=>k?`<th><button type="button" class="pg-sort${prSort===k?' aktiv':''}" data-prsort="${k}">${esc(t)}${prSort===k?' ▾':''}</button></th>`:`<th>${esc(t)}</th>`;
+  const flagg=x=>`${x.mangler.length?'<span class="stat rod">Credit note missing</span>':''}${x.lampe?.length?'<span class="stat lamp">Extra to invoice</span>':''}${x.rapp?.forfalt?'<span class="stat rod">Reports missing</span>':''}`;
+  return `<p class="k" style="margin:0 0 6px">${R.length} project${R.length===1?'':'s'}</p><div class="scroll pg-liste"><table class="stack"><thead><tr>${th('Project','navn')}<th>City</th><th>Customer</th>${th('Drill weeks','uke')}<th>Drilled</th><th>Collectors</th><th>Containers</th><th>Project manager</th><th>Invoiced</th>${th('Stage','stad')}${th('Hours','timer')}</tr></thead><tbody>${R.map(r=>`<tr class="${r.x.mangler.length||r.x.rapp?.forfalt?'rad-rod':r.x.lampe?.length?'rad-lamp':''}"><td><button type="button" class="lenkeknapp" data-pro="${esc(r.x.key)}"><b>${esc(r.navn||r.x.navn)}</b></button>${r.navn?` <small class="k">${esc(r.x.navn)}</small>`:''}${flagg(r.x)}${r.i.flagget?' <span class="bad" title="Flagged for monitoring">⚑</span>':''}</td><td>${esc(r.sted)}</td><td>${esc(r.kunde)}</td><td>${r.uker?esc(r.uker.txt):'–'}</td><td class="n">${r.br.n?`${r.br.bo}/${r.br.n}`:'–'}</td><td class="n">${r.br.n?`${r.br.ko}/${r.br.n}`:'–'}</td><td>${esc(r.i.container||'')}</td><td>${esc(r.pl)}</td><td class="n">${r.fak.pst===null?'–':r.fak.pst+' %'}</td><td><span class="pg-stad s-${r.stad}">${esc(psStadNavn(r.stad))}</span></td><td class="n">${r.x.timerTot?ft(r.x.timerTot):''}</td></tr>`).join('')}</tbody></table></div>`;
+}
+// ---- Toppfaner (oversikt / liste / tidslinje) og synlighet ----
+function prTopp(){
+  const t=$('prFaner');if(!t)return false;
+  t.innerHTML=`<h2 style="margin:0 0 6px">Projects</h2><div class="pg-tabs">${[['oversikt','Project overview'],['liste','List'],['tidslinje','Timeline']].map(([k,n])=>`<button type="button" class="${k===prFane?'aktiv':''}" data-prfane="${k}">${esc(n)}</button>`).join('')}</div>`;
+  const liste=prFane==='liste'||!!aktivPro;
+  $('pPs').hidden=liste;if(!liste){psFane=prFane;tegnPs($('pPs'))}
+  return !liste;
+}
+function prVis(){const apen=!!aktivPro&&!$('pDet').hidden,liste=prFane==='liste';$('prFaner').hidden=apen;$('pPs').hidden=apen||liste;document.querySelector('#vPro .ptopp').hidden=apen||!liste;$('pListe').hidden=apen||!liste;$('pDet').classList.toggle('pg-side',apen)}
+// ---- Prosjektsiden ----
+function prSideHtml(x,D){
+  const dk=docKey(x.key),i=prosjInfo[dk]||{},bp=bronnPro[dk]||{},a=proAdr[dk]||{},stad=psStadium(dk),f=psFakt(dk),uker=psBoreuker(x.key),navn=pgNavn(x),key=x.key;
+  const kr0=v=>Math.round(+v||0).toLocaleString('nb-NO')+' kr';
+  const ok=!x.mangler.length&&!x.lampe?.length&&!x.rapp?.forfalt;
+  const hode=`<div class="pg-sti"><button type="button" class="lenkeknapp" id="pLukk">‹ Project list</button><span class="k">/</span><h2>${esc(navn||x.navn)}${navn?` <span class="k" style="font-weight:400">(${esc(x.navn)})</span>`:''}</h2><span class="pg-stad s-${stad}">${esc(psStadNavn(stad))}</span>${x.mangler.length?'<span class="stat rod">Credit note missing</span>':''}${x.lampe?.length?'<span class="stat lamp">Extra to invoice</span>':''}${x.rapp?.forfalt?'<span class="stat rod">Reports missing</span>':''}${ok?'':''}${eier?`<button type="button" class="lite" id="pNavn" style="margin-left:auto">Rename project</button>`:''}</div>`;
+  const ff=PG_FANER.find(z=>z[0]===pgFane)||PG_FANER[0],under=ff[2].length?(pgUnder[ff[0]]||ff[2][0][0]):'';
+  const faner=`<div class="pg-tabs">${PG_FANER.map(([k,n])=>`<button type="button" class="${k===ff[0]?'aktiv':''}" data-pgfane="${k}">${esc(n)}</button>`).join('')}</div>${ff[2].length?`<div class="pg-tabs pg-under">${ff[2].map(([k,n])=>`<button type="button" class="${k===under?'aktiv':''}" data-pgunder="${ff[0]}|${k}">${esc(n)}</button>`).join('')}</div>`:''}`;
+  let h='';
+  if(ff[0]==='info'&&under==='generelt'){
+    const bd=pgBoreDatoer(dk);
+    const site=pgAdrRed?`<div class="pg-kort pg-bred"><div class="pg-kh"><h3>Site</h3><button type="button" class="pg-red" data-pgadr="0" title="Close">✕</button></div>${D.adr()}</div>`:
+      pgKort(key,'Site',[['Name',navn],['Address',a.adresse||bp.adresse],['Postcode / place',a.sted||bp.sted],['Municipality',bp.kommune],['Property (gnr/bnr)',bp.gnr||bp.bnr?`${bp.gnr||'–'}/${bp.bnr||'–'}`:''],['Map',kartLenke(a.adresse||bp.adresse,a.sted||bp.sted)?`<a class="lenke" href="${esc(kartLenke(a.adresse||bp.adresse,a.sted||bp.sted))}" target="_blank" rel="noopener">Open in Maps</a>`:'',true]],'').replace('</h3>',`</h3>${eier?'<button type="button" class="pg-red" data-pgadr="1" title="Edit" aria-label="Edit site">✎</button>':''}`);
+    h=`<div class="pg-grid">
+      ${pgKort(key,'Basic information',[['Name',navn||x.navn],['Code',x.navn],['Operational area',i.omr],['Invoiced %',f.pst===null?'':f.pst+' %'],['Invoicing reference',i.fakref],['Contract price',i.kontrakt?kr0(i.kontrakt):'']],'basis')}
+      ${pgKort(key,'Schedule',[['Requested month',i.onsketMnd],['Preliminary drilling weeks',i.prelUker],['Planned drilling weeks',uker?.txt],['Drilled',bd]],'plan')}
+      ${site}
+      ${pgKort(key,'Customer',[['Customer',a.kunde||bp.kunde||i.kunde],['Site contact name',i.kontakt],['Site contact phone',i.kontaktTlf?`<a class="lenke" href="tel:${esc(i.kontaktTlf)}">${esc(i.kontaktTlf)}</a>`:'',true],['Site contact email',i.kontaktEpost?`<a class="lenke" href="mailto:${esc(i.kontaktEpost)}">${esc(i.kontaktEpost)}</a>`:'',true]],'kunde')}
+      ${pgKort(key,'Project team',[['Project manager',i.pl],['Sales rep',i.selger],['Designer',i.prosjekterende]],'team')}
+      ${pgKort(key,'Project management information',[['Penalties',i.dagmulkt?'Yes':'No'],['Penalties description',i.dagmulktTekst],['Flagged to monitoring',i.flagget?'Yes':'No'],['Flagged description',i.flaggTekst]],'pm')}
+      ${pgKort(key,'Production planning information',[['Containers',i.container],['Collector type',i.koltype],['Geothermal fluid',i.vaeske],['Restricted days',i.restriksjon],['Notes, restrictions & requirements',i.merk,'bred']],'prod')}
+      ${pgKort(key,'Work instructions',['General','Drilling','Collector installation','Horizontal installation'].map((t,n)=>[t,i['instr'+n]]),'instr')}
+      ${pgKort(key,'Logistics information',[['Logistics additional information',i.logistikk,'bred']],'logistikk')}
+      ${pgKommentarer(x,i)}
+    </div>${D.slett()}`;
+  }
+  if(ff[0]==='info'&&under==='bronner')h=`<div class="pg-stabel">${D.bronn()}${D.rapp()}${D.fdv()}${D.cont()}</div>`;
+  if(ff[0]==='plan')h=`<div class="pg-stabel">${psPlanHtml(x)}</div>`;
+  if(ff[0]==='okonomi'&&under==='faktura')h=`<div class="pg-stabel">${psFakHtml(x)}</div>`;
+  if(ff[0]==='okonomi'&&under==='kost')h=`<div class="pg-stabel">${D.tall()}${D.kol()}${D.kalk()}${D.innkjop()}${D.ordre()}${D.fak()}</div>`;
+  return hode+D.varsel+faner+h;
+}
+function pgKommentarer(x,i){const L=(i.kommentarer||[]).slice().sort((a,b)=>(b.tid||0)-(a.tid||0));
+  return `<div class="pg-kort pg-bred"><div class="pg-kh"><h3>Project comments</h3><button type="button" class="lite" data-pgkom="${esc(x.key)}">+ New comment</button></div>${L.length?L.map(k=>`<div class="pg-kom"><div class="k" style="font-size:13px">${esc(k.av||'')} · ${esc(nar(k.tid||0))}${k.uid===meg||eier?` <button type="button" class="lenkeknapp" data-pgkomslett="${esc(x.key)}|${esc(k.id)}" style="font-size:13px">Delete</button>`:''}</div><div style="white-space:pre-wrap">${esc(k.tekst)}</div></div>`).join(''):'<p class="k" style="margin:0">No comments</p>'}</div>`}
+document.addEventListener('click',async e=>{
+  const pf=e.target.closest('[data-prfane]');if(pf){prFane=pf.dataset.prfane;aktivPro=null;$('pDet').hidden=true;tegnProsjekter();return}
+  const gf=e.target.closest('[data-pgfane]');if(gf){pgFane=gf.dataset.pgfane;pgAdrRed=false;tegnProsjekter();return}
+  const gu=e.target.closest('[data-pgunder]');if(gu){const [f,u]=gu.dataset.pgunder.split('|');pgUnder[f]=u;pgAdrRed=false;tegnProsjekter();return}
+  const ga=e.target.closest('[data-pgadr]');if(ga){pgAdrRed=ga.dataset.pgadr==='1';tegnProsjekter();return}
+  const so=e.target.closest('[data-prsort]');if(so){prSort=prSort===so.dataset.prsort?'':so.dataset.prsort;tegnProsjekter();return}
+  const km=e.target.closest('[data-pgkom]');if(km){psRed={key:km.dataset.pgkom,dk:docKey(km.dataset.pgkom)};apnePlanDlg(`<h2 style="grid-column:1/-1">New comment</h2><label style="grid-column:1/-1">Comment<textarea id="pgKomT" rows="4"></textarea></label><div class="knapper" style="grid-column:1/-1"><button type="button" class="primar" id="pgKomLagre">Save</button><button type="button" data-lukk>Close</button></div>`);setTimeout(()=>$('pgKomT')?.focus(),50);return}
+  if(e.target.id==='pgKomLagre'){const t=$('pgKomT').value.trim();if(!t){$('pgKomT').focus();return}const {key,dk}=psRed;const L=[...(prosjInfo[dk]?.kommentarer||[]),{id:'c'+nyId(),tekst:t,av:navnPa(meg),uid:meg,tid:Date.now()}];
+    try{await psLagreInfo(dk,key,{kommentarer:L});$('dlgPlan').hidden=true;tegnProsjekter()}catch(err){status('Could not save: '+(err?.message||err))}return}
+  const ks=e.target.closest('[data-pgkomslett]');if(ks){bekreft(ks,'Tap again to delete',async()=>{const [key,id]=ks.dataset.pgkomslett.split('|'),dk=docKey(key);try{await psLagreInfo(dk,key,{kommentarer:(prosjInfo[dk]?.kommentarer||[]).filter(k=>k.id!==id)});tegnProsjekter()}catch{status('Could not delete.')}});return}
+  if(e.target.id==='pLukk'){aktivPro=null;pgAdrRed=false;$('pDet').hidden=true;setTimeout(()=>{tegnProsjekter();window.scrollTo(0,0)},0);return}
+  if(e.target.closest('#tPro')){prFane='liste';aktivPro=null;if($('pDet'))$('pDet').hidden=true}
+},true);
+document.addEventListener('change',e=>{if(e.target.id==='prStad'){prStad=e.target.value;tegnProsjekter()}if(e.target.id==='prPl'){prPl=e.target.value;tegnProsjekter()}});
 
 // ===== Kart: prosjekter og TRT-tester, med lagvelger og klynger =====
 let nomKo=Promise.resolve(),geoKache=null,geoEndret=false,kartObj=null,kartLag={},kartSok='',kartGeoKo=[],kartGeoAktiv=0;
@@ -2586,6 +2703,8 @@ function prosjektData(){
   for(const f of Object.values(fakturaer)){const x=hent(f.prosjekt);if(!x)continue;x.fak.push(f);x.sist=Math.max(x.sist,f.opprettet||0)}
   for(const r of Object.values(returer)){const x=hent(r.prosjekt);if(x)x.ret.push(r)}
   for(const a of Object.values(proAdr)){const x=hent(a.prosjekt);if(x)x.sist=Math.max(x.sist,a.opprettet||0)}
+  for(const b of Object.values(bronnPro))hent(b.prosjekt);
+  try{for(const i of Object.values(prosjInfo))hent(i.prosjekt)}catch(e){}
   for(const o of opphold()){const x=hent(o.prosjekt);if(x){x.sist=Math.max(x.sist,o.tid||0);st(x,o.ut)}}
   for(const o of Object.values(ordrer).flatMap(m=>Object.values(m))){const x=hent(o.prosjekt);if(!x)continue;x.ordre.push(o);st(x,o.dato);x.sist=Math.max(x.sist,o.opprettet||0)}
   for(const x of Object.values(P)){
@@ -2599,14 +2718,16 @@ function prosjektData(){
 function tegnProsjekter(){
   if(!admin){tegnMateriell();return}
   if($('vPro').hidden)return;
+  if(prTopp()){$('pDet').hidden=true;prVis();return}
   const P=prosjektData(),q=proKey($('pSok').value),vis=$('pVis').value;
   for(const x of Object.values(P))x.sokTekst=nk(x.navn+' '+adrTekst(x.navn)+' '+(adrFor(x.navn)?.kunde||''));
   if(vis==='slettet'){const l=Object.entries(skjult).sort((a,b)=>(b[1].tid||0)-(a[1].tid||0));$('pListe').innerHTML=l.length?l.map(([dk,v])=>`<div class="pk" style="cursor:default"><span class="pn">${esc(v.prosjekt||'')}<small style="display:block;font-weight:400;color:var(--soft);font-size:13px">deleted ${esc(nar(v.tid||0))}</small></span><span></span><span></span><span class="pt">${eier?`<button type="button" class="lite" data-gjenpro="${esc(dk)}">Restore</button>`:''}</span></div>`).join(''):'<p class="tom">No deleted projects.</p>';$('pDet').hidden=true;return}
   for(const k of Object.keys(P))if(skjult[docKey(k)])delete P[k];
   for(const x of Object.values(P)){const av=avvik(x);x.lampe=av?av.lampe:[];try{const co=contOver(x).filter(z=>z.umeldt>0);if(co.length)x.lampe=[...x.lampe,...co.map(z=>({key:'cont:'+z.type,tekst:z.type+' (change order)',ekstra:z.umeldt,kvittert:0,enhet:'pcs'}))]}catch{}x.rapp=rappStatus(x)}
   const liste=Object.values(P).filter(x=>(!q||x.key.includes(q)||x.sokTekst.includes(q))&&(vis!=='rod'||x.mangler.length)&&(vis!=='lampe'||x.lampe.length)&&(vis!=='rapp'||x.rapp?.forfalt)).sort((a,b)=>(!!b.rapp?.forfalt)-(!!a.rapp?.forfalt)||(b.mangler.length>0)-(a.mangler.length>0)||(b.lampe.length>0)-(a.lampe.length>0)||b.sist-a.sist||a.navn.localeCompare(b.navn));
-  $('pListe').innerHTML=liste.length?liste.map(x=>`<button type="button" class="pk${x.mangler.length||x.rapp?.forfalt?' rod':x.lampe.length?' lamp':''}" data-pro="${esc(x.key)}"><span class="pn">${esc(x.navn)}${adrTekst(x.navn)?`<small style="display:block;font-weight:400;color:var(--soft);font-size:13px">${esc(adrTekst(x.navn))}</small>`:''}${x.mangler.length?'<span class="stat rod">Credit note missing</span>':''}${x.lampe.length?'<span class="stat lamp">Extra to invoice</span>':''}${x.rapp?.forfalt?'<span class="stat rod">Reports missing</span>':''}</span><span class="pt"><b>${ft(x.timerTot)} h</b><small>hours</small></span><span class="pt x"><b>${Object.keys(x.lager).length}</b><small>warehouse items</small></span><span class="pt"><b>${kr(x.matKost-x.retVerdi)}</b><small>invoiced material</small></span></button>`).join(''):'<p class="tom">No projects match.</p>';
-  if(aktivPro){if(P[aktivPro])tegnProsjekt(P[aktivPro]);else{aktivPro=null;$('pDet').hidden=true}}
+  $('pListe').innerHTML=prListeHtml(liste);
+  if(aktivPro){if(P[aktivPro])tegnProsjekt(P[aktivPro]);else{aktivPro=null;$('pDet').hidden=true}}else $('pDet').hidden=true;
+  prVis();
 }
 ['input','change'].forEach(ev=>['pSok','pVis'].forEach(id=>$(id).addEventListener(ev,tegnProsjekter)));
 document.addEventListener('click',e=>{const b=e.target.closest('[data-pro]');if(!b)return;aktivPro=b.dataset.pro;tegnProsjekter();$('pDet').scrollIntoView({behavior:'smooth',block:'start'})});
@@ -2631,22 +2752,14 @@ function tegnProsjekt(x){
       return `<tr><td class="n">${esc(l.varenr)}</td><td>${esc(l.navn)}${rtxt}</td><td class="n">${visTall(+l.antall||0)} ${esc(l.enhet||'')}</td><td class="n">${kr(l.pris)}</td><td class="n">${kr(l.sum)}</td><td class="ret">${eier&&(+l.antall||0)-rq>0?`<button type="button" class="lite" data-retf="${esc(f.id)}" data-retl="${i}">Return</button>`:''}</td></tr>`}).join('');
     return `<div class="fak"><div class="fh"><b>${esc(f.leverandor||'Supplier')} · invoice ${esc(f.fakturanr||'–')}</b><span>${f.dato?esc(kort(f.dato)):''} · ${kr((f.linjer||[]).reduce((s,l)=>s+(+l.sum||0),0),f.valuta||'NOK')} excl. VAT${f.fil?.url&&/^(\/_blob\/|https:\/\/)/.test(f.fil.url)?` · <a href="${esc(f.fil.url)}" target="_blank" rel="noopener">Open file</a>`:''}${eier?` · <button type="button" class="lite" data-fakred="${esc(f.id)}">Edit</button>`:''}</span></div><div class="scroll"><table class="stack"><thead><tr><th>Item no.</th><th>Description</th><th>Qty</th><th>Unit price</th><th>Amount</th><th></th></tr></thead><tbody>${lin}</tbody></table></div></div>`}).join('');
   const mangler=x.mangler;
-  $('pDet').innerHTML=`${eier?`<div class="rk" id="pNavnBoks"><button type="button" class="lite" id="pNavn">Rename project</button></div>`:''}<div><h2>Project ${esc(x.navn)}${mangler.length?'<span class="stat rod">Credit note missing</span>':''}${x.lampe?.length?'<span class="stat lamp">Extra to invoice</span>':''}${x.rapp?.forfalt?'<span class="stat rod">Reports missing</span>':''}${!mangler.length&&!x.lampe?.length&&!x.rapp?.forfalt?'<span class="stat ok">OK</span>':''}</h2></div>`+
-    (mangler.length?`<div class="varsel-rod"><span><b>${mangler.length} return${mangler.length===1?'':'s'} to supplier without credit note</b> (value ${kr(mangler.reduce((t,r)=>t+(+r.antall||0)*(+r.pris||0),0))} excl. VAT).</span>${eier?'<button type="button" class="primar" id="pKred">Register credit note</button>':''}</div>`:'')+
-    adrHtml(x)+psDetaljHtml(x)+
-    `<div class="tall" style="margin:0"><div><b class="r">${ft(x.timerTot)}</b><span>hours</span></div><div><b>${ft(x.arb)}</b><span>work hours</span></div><div><b>${ft(x.kj)}</b><span>driving hours</span></div><div><b>${fKm(x.km)}</b><span>km</span></div><div><b>${kr(x.matKost-x.retVerdi)}</b><span>invoiced material, net of returns</span></div></div>`+
-    `<div class="kol" style="margin:0"><div><h3>Hours by employee</h3>${timerRader?`<table class="stack"><thead><tr><th>Employee</th><th>Hours</th></tr></thead><tbody>${timerRader}</tbody></table>`:'<p class="tom">No hours logged.</p>'}</div>`+
-    `<div><h3>From our warehouse</h3>${lagerRader?`<div class="scroll"><table class="stack"><thead><tr><th>Item no.</th><th>Name</th><th>Taken</th><th>Returned</th><th>Used</th></tr></thead><tbody>${lagerRader}</tbody></table></div>`:'<p class="tom">Nothing taken from the warehouse.</p>'}</div></div>`+
-    rappAdminHtml(x)+
-    bronnHtml(x)+
-    fdvHtml(x)+
-    contHtml(x)+
-    kalkHtml(x)+
-    innkjopHtml(x)+
-    ordreHtml(x)+
-    `<div><div class="tabhode"><h3 style="margin:0">Invoices</h3>${eier?'<button type="button" id="pLastOppHer">Upload invoice to this project</button>':''}</div>${fakHtml||'<p class="tom">No invoices uploaded.</p>'}</div>`+
-    slettHtml(x)+
-    `<div><button type="button" id="pLukk">Close project</button></div>`;
+  $('pDet').innerHTML=prSideHtml(x,{
+    varsel:(mangler.length?`<div class="varsel-rod"><span><b>${mangler.length} return${mangler.length===1?'':'s'} to supplier without credit note</b> (value ${kr(mangler.reduce((t,r)=>t+(+r.antall||0)*(+r.pris||0),0))} excl. VAT).</span>${eier?'<button type="button" class="primar" id="pKred">Register credit note</button>':''}</div>`:''),
+    adr:()=>adrHtml(x),
+    tall:()=>`<div class="tall" style="margin:0"><div><b class="r">${ft(x.timerTot)}</b><span>hours</span></div><div><b>${ft(x.arb)}</b><span>work hours</span></div><div><b>${ft(x.kj)}</b><span>driving hours</span></div><div><b>${fKm(x.km)}</b><span>km</span></div><div><b>${kr(x.matKost-x.retVerdi)}</b><span>invoiced material, net of returns</span></div></div>`,
+    kol:()=>`<div class="kol" style="margin:0"><div><h3>Hours by employee</h3>${timerRader?`<table class="stack"><thead><tr><th>Employee</th><th>Hours</th></tr></thead><tbody>${timerRader}</tbody></table>`:'<p class="tom">No hours logged.</p>'}</div><div><h3>From our warehouse</h3>${lagerRader?`<div class="scroll"><table class="stack"><thead><tr><th>Item no.</th><th>Name</th><th>Taken</th><th>Returned</th><th>Used</th></tr></thead><tbody>${lagerRader}</tbody></table></div>`:'<p class="tom">Nothing taken from the warehouse.</p>'}</div></div>`,
+    rapp:()=>rappAdminHtml(x),bronn:()=>bronnHtml(x),fdv:()=>fdvHtml(x),cont:()=>contHtml(x),kalk:()=>kalkHtml(x),innkjop:()=>innkjopHtml(x),ordre:()=>ordreHtml(x),
+    fak:()=>`<div><div class="tabhode"><h3 style="margin:0">Supplier invoices</h3>${eier?'<button type="button" id="pLastOppHer">Upload invoice to this project</button>':''}</div>${fakHtml||'<p class="tom">No invoices uploaded.</p>'}</div>`,
+    slett:()=>slettHtml(x)});
   $('pDet').hidden=false;
   hentNavnFor([...Object.keys(x.timer),...x.ordre.map(o=>o.uid)]);
 }
@@ -5067,6 +5180,6 @@ async function hentNavn(){
 })();
 }
 </script>
-<script>(function(){var V="1797621423",vist=false;function sjekk(){if(vist)return;fetch("versjon.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(t&&t!==V){vist=true;var b=document.createElement("div");b.className="mt-banner";b.style.cssText="position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9999;background:#F37A0A;color:#141619;padding:10px 16px;border-radius:10px;font-weight:600;display:flex;gap:12px;align-items:center;box-shadow:0 4px 18px rgba(0,0,0,.4)";b.innerHTML="<span>"+(window.mtSprak==="no"?"Ny versjon av appen er klar.":"A new version of the app is ready.")+"</span>";var k=document.createElement("button");k.textContent=window.mtSprak==="no"?"Oppdater":"Update";k.style.cssText="background:#141619;color:#fff;border:0;border-radius:8px;padding:6px 12px;cursor:pointer";k.onclick=function(){location.reload()};b.appendChild(k);document.body.appendChild(b)}}).catch(function(){})}sjekk();setInterval(sjekk,180000);document.addEventListener("visibilitychange",function(){if(!document.hidden)sjekk()})})();</script>
+<script>(function(){var V="1797623384",vist=false;function sjekk(){if(vist)return;fetch("versjon.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(t&&t!==V){vist=true;var b=document.createElement("div");b.className="mt-banner";b.style.cssText="position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9999;background:#F37A0A;color:#141619;padding:10px 16px;border-radius:10px;font-weight:600;display:flex;gap:12px;align-items:center;box-shadow:0 4px 18px rgba(0,0,0,.4)";b.innerHTML="<span>"+(window.mtSprak==="no"?"Ny versjon av appen er klar.":"A new version of the app is ready.")+"</span>";var k=document.createElement("button");k.textContent=window.mtSprak==="no"?"Oppdater":"Update";k.style.cssText="background:#141619;color:#fff;border:0;border-radius:8px;padding:6px 12px;cursor:pointer";k.onclick=function(){location.reload()};b.appendChild(k);document.body.appendChild(b)}}).catch(function(){})}sjekk();setInterval(sjekk,180000);document.addEventListener("visibilitychange",function(){if(!document.hidden)sjekk()})})();</script>
 </body>
 </html>
