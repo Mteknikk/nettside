@@ -44,6 +44,10 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .pl-ikke{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:8px}
 .pl-kort{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;text-align:left;min-height:0;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:inherit;font-size:14px;cursor:pointer}.pl-kort small{flex-basis:100%}
 .pl-prikk{width:10px;height:10px;border-radius:50%;display:inline-block}.pl-prikk.rod{background:#c0392b}.pl-prikk.gul{background:#e0a30b}
+.lenkeknapp{background:none;border:0;padding:0;min-height:0;font:inherit;color:#F37A0A;text-decoration:underline;cursor:pointer;text-align:left}
+.fl-tiltak{display:flex;justify-content:space-between;align-items:center;gap:10px;border:1px solid #b9770e;background:rgba(224,163,11,.1);border-radius:10px;padding:8px 12px;margin-top:8px}
+.fl-mrad{padding:6px 0;border-bottom:1px solid var(--line)}.fl-velg{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:6px}
+.fl-enhet{margin-bottom:12px}.aktivlite{border-color:#F37A0A!important;color:#F37A0A}
 .mn-snart{font-size:11px;border:1px solid var(--line);border-radius:6px;padding:1px 6px;margin-left:6px;color:var(--soft)}
 .mn-p{display:flex;justify-content:space-between;align-items:center;width:100%;background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;color:var(--ink);font:inherit;font-size:15px;padding:12px 16px;min-height:0;text-align:left;cursor:pointer}
 .mn-p:hover,.mn-p:focus-visible{background:rgba(255,255,255,.06)}.mn-p.aktiv{box-shadow:inset 3px 0 0 #F37A0A;background:rgba(243,122,10,.12);font-weight:600}
@@ -59,14 +63,14 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
-<script src="supabase.js?v=1797580252"></script>
-<link rel="stylesheet" href="mt-runtime.css?v=1797580252">
-<script src="mt-sprak.js?v=1797580252"></script>
-<script src="mt-runtime.js?v=1797580252"></script>
-<script src="mt-les.js?v=1797580252"></script>
+<script src="supabase.js?v=1797581657"></script>
+<link rel="stylesheet" href="mt-runtime.css?v=1797581657">
+<script src="mt-sprak.js?v=1797581657"></script>
+<script src="mt-runtime.js?v=1797581657"></script>
+<script src="mt-les.js?v=1797581657"></script>
 <link rel="stylesheet" href="leaflet/leaflet.css">
 <script src="leaflet/leaflet.js"></script>
-<script src="mt-kart.js?v=1797580252"></script>
+<script src="mt-kart.js?v=1797581657"></script>
 
 <style>
 header{padding:28px 0 8px}
@@ -79,7 +83,7 @@ nav button[aria-pressed=true]{background:var(--rose);color:#141619;border-color:
 </style>
 <header><div class="wrap">
   <div style="display:flex;align-items:center"><button type="button" id="mnKnapp" class="mn-knapp" aria-label="Menu" aria-expanded="false" aria-controls="mnMeny">☰</button><div><h1></h1><p id="hei"></p></div></div>
-  <nav id="faner" hidden><button id="tHjem" aria-pressed="false">Home</button><button id="tKommer" aria-pressed="false">Soon</button><button id="tPlan" aria-pressed="false">Planning</button><button id="tFor" aria-pressed="true">Log hours</button><button id="tCont" aria-pressed="false">Containers</button><button id="tBronn" aria-pressed="false">Wells &amp; reports</button><button id="tLager" aria-pressed="false">Warehouse</button><button id="tTrt" aria-pressed="false" hidden>TRT/EED</button><button id="tPro" aria-pressed="false" hidden>Projects</button><button id="tOver" aria-pressed="false" hidden>Overview (admin)</button><button id="tAns" aria-pressed="false" hidden>Employees</button></nav>
+  <nav id="faner" hidden><button id="tHjem" aria-pressed="false">Home</button><button id="tKommer" aria-pressed="false">Soon</button><button id="tPlan" aria-pressed="false">Planning</button><button id="tFlate" aria-pressed="false">Fleet</button><button id="tFor" aria-pressed="true">Log hours</button><button id="tCont" aria-pressed="false">Containers</button><button id="tBronn" aria-pressed="false">Wells &amp; reports</button><button id="tLager" aria-pressed="false">Warehouse</button><button id="tTrt" aria-pressed="false" hidden>TRT/EED</button><button id="tPro" aria-pressed="false" hidden>Projects</button><button id="tOver" aria-pressed="false" hidden>Overview (admin)</button><button id="tAns" aria-pressed="false" hidden>Employees</button></nav>
 </div><div class="wrap"><p id="status" role="status">Connecting …</p><button type="button" id="cVarsel" class="cvarsel" hidden></button><button type="button" id="rVarsel" class="cvarsel rv" hidden></button><button type="button" id="oVarsel" class="cvarsel rv" hidden></button><input type="file" id="rFil" accept="application/pdf,image/*" hidden><input type="file" id="bFotoFil" accept="image/*" capture="environment" hidden><input type="file" id="pDokFil" accept="application/pdf,image/*" hidden></div></header>
 
 <style>
@@ -122,6 +126,7 @@ input[type=date]::-webkit-calendar-picker-indicator{position:absolute;inset:0;wi
 <section id="vHjem" hidden><div class="wrap"><div id="hjemInnhold"></div></div></section>
 <section id="vPlan" hidden><div class="wrap" style="max-width:none"><div id="planInnhold"></div></div></section>
 <div class="dlg" id="dlgPlan" hidden><form novalidate onsubmit="return false" id="plDlgInn" style="display:grid;grid-template-columns:1fr 1fr;gap:12px"></form></div>
+<section id="vFlate" hidden><div class="wrap"><div id="flateInnhold"></div></div></section>
 <section id="vKommer" hidden><div class="wrap"><div id="kommerInnhold"></div></div></section>
 <section id="vFor"><div class="wrap">
   <form id="skjema" novalidate>
@@ -1051,9 +1056,9 @@ $('reqForm').addEventListener('submit',async e=>{
 // Faner
 function fane(n){
   if(n===true)n='over';if(n===false)n='for';
-  const F={hjem:['vHjem','tHjem'],kommer:['vKommer','tKommer'],plan:['vPlan','tPlan'],for:['vFor','tFor'],cont:['vCont','tCont'],ue:['vUe','tCont'],trt:['vTrt','tTrt'],bronn:['vBronn','tBronn'],lager:['vLager','tLager'],pro:['vPro','tPro'],over:['vOver','tOver'],ans:['vAns','tAns']};
+  const F={hjem:['vHjem','tHjem'],kommer:['vKommer','tKommer'],plan:['vPlan','tPlan'],flate:['vFlate','tFlate'],for:['vFor','tFor'],cont:['vCont','tCont'],ue:['vUe','tCont'],trt:['vTrt','tTrt'],bronn:['vBronn','tBronn'],lager:['vLager','tLager'],pro:['vPro','tPro'],over:['vOver','tOver'],ans:['vAns','tAns']};
   for(const[k,[v,t]]of Object.entries(F)){$(v).hidden=k!==n;$(t).setAttribute('aria-pressed',k===n)}if(n==='ue')$('tCont').setAttribute('aria-pressed',true);
-  if(n==='hjem')tegnHjem();if(n==='kommer')tegnKommer();if(n==='plan')tegnPlan();if(n==='over')visOversikt();if(n==='lager')tegnLager();if(n==='pro')tegnProsjekter();if(n==='cont')tegnCont();if(n==='ue')tegnUe();if(n==='trt')tegnTrt();if(n==='bronn')tegnBronner(true);if(n==='ans')tegnAnsatte();
+  if(n==='hjem')tegnHjem();if(n==='kommer')tegnKommer();if(n==='plan')tegnPlan();if(n==='flate')tegnFlate();if(n==='over')visOversikt();if(n==='lager')tegnLager();if(n==='pro')tegnProsjekter();if(n==='cont')tegnCont();if(n==='ue')tegnUe();if(n==='trt')tegnTrt();if(n==='bronn')tegnBronner(true);if(n==='ans')tegnAnsatte();
 }
 $('tFor').addEventListener('click',()=>fane('for'));
 $('tLager').addEventListener('click',()=>fane('lager'));
@@ -1687,15 +1692,15 @@ async function byttVarenr(gml,ny){
 const MENY=[
   ['',[['tHjem','Home']]],
   ['Production planning',[['pl:boring','Drilling'],['pl:kollektor','Collector installation'],['k:horisontal','Horizontal & digging'],['tOver','Overview & reports'],['tBronn','Wells & reports']]],
-  ['Fleet, subcontractors & logistics',[['k:flate','Fleet & maintenance'],['ue','Subcontractors'],['tCont','Containers'],['tLager','Logistics & warehouse']]],
+  ['Fleet, subcontractors & logistics',[['fl','Fleet & maintenance'],['ue','Subcontractors'],['tCont','Containers'],['tLager','Logistics & warehouse']]],
   ['Projects',[['tPro','Project management'],['k:kart','Project map'],['k:reklamasjon','Claims']]],
   ['Sales & tendering',[['k:salg','Sales'],['tTrt','Tendering & design (TRT/EED)']]],
   ['Staff',[['tFor','Log hours'],['tAns','Employees']]]
 ];
-const KOMMER={horisontal:'Horizontal & digging',flate:'Fleet & maintenance',kart:'Project map',reklamasjon:'Claims',salg:'Sales'};
+const KOMMER={horisontal:'Horizontal & digging',kart:'Project map',reklamasjon:'Claims',salg:'Sales'};
 let kommerAktiv='';
-const mnSynlig=id=>id.startsWith('pl:')?(admin||($('tBronn')&&!$('tBronn').hidden)):id.startsWith('k:')?(admin||eier):id==='ue'?($('tCont')&&!$('tCont').hidden):($(id)&&!$(id).hidden);
-const mnAktiv=id=>id.startsWith('pl:')?(!$('vPlan').hidden&&planTavle===id.slice(3)):id.startsWith('k:')?(!$('vKommer').hidden&&kommerAktiv===id.slice(2)):id==='ue'?!$('vUe').hidden:id==='tCont'?!$('vCont').hidden:$(id)?.getAttribute('aria-pressed')==='true';
+const mnSynlig=id=>id==='fl'?(admin||eier):id.startsWith('pl:')?(admin||($('tBronn')&&!$('tBronn').hidden)):id.startsWith('k:')?(admin||eier):id==='ue'?($('tCont')&&!$('tCont').hidden):($(id)&&!$(id).hidden);
+const mnAktiv=id=>id==='fl'?!$('vFlate').hidden:id.startsWith('pl:')?(!$('vPlan').hidden&&planTavle===id.slice(3)):id.startsWith('k:')?(!$('vKommer').hidden&&kommerAktiv===id.slice(2)):id==='ue'?!$('vUe').hidden:id==='tCont'?!$('vCont').hidden:$(id)?.getAttribute('aria-pressed')==='true';
 function tegnMeny(){
   const m=$('mnMeny');if(!m)return;
   m.innerHTML=`<div class="mn-topp"><b>${esc(window.MT?.firma?.name||'')}</b><button type="button" class="mn-x" data-mnlukk aria-label="Close menu">✕</button></div>`+MENY.map(([g,L])=>{const v=L.filter(([id])=>mnSynlig(id));if(!v.length)return '';
@@ -1706,7 +1711,7 @@ function apneMeny(ja){const m=$('mnMeny');if(!m)return;if(ja)tegnMeny();m.classL
 document.addEventListener('click',e=>{
   if(e.target.closest('#mnKnapp')){apneMeny(!$('mnMeny').classList.contains('apen'));return}
   if(e.target.closest('[data-mnlukk]')||e.target.id==='mnSkygge'){apneMeny(false);return}
-  const g=e.target.closest('[data-mngaa]');if(g){apneMeny(false);const id=g.dataset.mngaa;if(id.startsWith('pl:')){planTavle=id.slice(3);fane('plan')}else if(id.startsWith('k:')){kommerAktiv=id.slice(2);fane('kommer')}else if(id==='ue')fane('ue');else $(id).click();window.scrollTo(0,0)}
+  const g=e.target.closest('[data-mngaa]');if(g){apneMeny(false);const id=g.dataset.mngaa;if(id==='fl')fane('flate');else if(id.startsWith('pl:')){planTavle=id.slice(3);fane('plan')}else if(id.startsWith('k:')){kommerAktiv=id.slice(2);fane('kommer')}else if(id==='ue')fane('ue');else $(id).click();window.scrollTo(0,0)}
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('mnMeny')?.classList.contains('apen'))apneMeny(false)});
 $('tHjem').addEventListener('click',()=>fane('hjem'));
@@ -1877,6 +1882,177 @@ document.addEventListener('drop',async e=>{const d=e.target.closest?.('.pl-drop'
   try{if(v.startsWith('j:')){const j=planJobb[v.slice(2)];if(!j)return;await lagreJobb({...j,ress:d.dataset.plrad,start:dag})}
     else if(v.startsWith('p:')){const nj=nyJobbFraPro(v.slice(2),d.dataset.plrad,dag);if(!nj)return;if(!nj.meter){jobbDlg(nj,true);return}await lagreJobb(nj)}
   }catch(err){status('Could not move: '+(err?.message||err))}});
+
+// ===== Maskinpark og vedlikehold =====
+const maskiner={},vedlikehold={},borenheter={},verksteder={},vprogram={};let flUnder='tidslinje',flFane='oversikt',flSok='',flType='',flDager=7,flRed=null;
+const MTYPER=['Drill','Drilling truck','Compressor','Collector truck','Container truck','Container','Water container','Car / other','Other'];
+const MSTATUS=[['anskaffes','In procurement'],['bruk','In use'],['vedlikehold','In maintenance'],['ute','Out of service']];
+const VTYPER=[['service','Service'],['reparasjon','Repair / breakdown'],['kontroll','Vehicle inspection (EU)'],['trykk','Pressure test'],['annet','Other']];
+function startFlate(){
+  db.collection('maskin').onSnapshot(s=>{for(const k of Object.keys(maskiner))delete maskiner[k];s.docs.forEach(d=>{maskiner[d.id]={...d.data(),id:d.id}});flTegnHvis()},()=>{});
+  db.collection('vedlikehold').onSnapshot(s=>{for(const k of Object.keys(vedlikehold))delete vedlikehold[k];s.docs.forEach(d=>{vedlikehold[d.id]={...d.data(),id:d.id}});flTegnHvis()},()=>{});
+  db.collection('verksted').onSnapshot(s=>{for(const k of Object.keys(verksteder))delete verksteder[k];s.docs.forEach(d=>{verksteder[d.id]={...d.data(),id:d.id}});flTegnHvis()},()=>{});
+  db.collection('vprogram').onSnapshot(s=>{for(const k of Object.keys(vprogram))delete vprogram[k];s.docs.forEach(d=>{vprogram[d.id]={...d.data(),id:d.id}});flTegnHvis()},()=>{});
+  db.collection('borenhet').onSnapshot(s=>{for(const k of Object.keys(borenheter))delete borenheter[k];s.docs.forEach(d=>{borenheter[d.id]={...d.data(),id:d.id}});flTegnHvis()},()=>{});
+}
+function flTegnHvis(){if(!$('vFlate').hidden)tegnFlate()}
+const mNavn=id=>maskiner[id]?.navn||'(removed)';
+const dagerTil=s=>s?Math.round((pDato(s)-pDato(iso(new Date())))/864e5):null;
+function serviceIgjen(m){if(!(+m.intervall>0))return null;return +m.intervall-((+m.teller||0)-(+m.sisteService||0))}
+const enhTxt=m=>m.enhet==='km'?'km':'h';
+function flKort(n,t,ekstra){return `<div class="hj-kort"><b>${n}</b><span class="hj-n">${t}</span>${ekstra||''}</div>`}
+function flTabell(hode,rader,tom){return rader.length?`<div class="scroll"><table class="stack"><thead><tr>${hode.map(h=>`<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${rader.join('')}</tbody></table></div>`:`<p class="tom">${esc(tom)}</p>`}
+const mLenke=id=>`<button type="button" class="lenkeknapp" data-flmaskin="${esc(id)}">${esc(mNavn(id))}</button>`;
+function tegnFlate(){
+  const el=$('flateInnhold');if(!el)return;const kan=admin;const M=Object.values(maskiner),V=Object.values(vedlikehold),idag=iso(new Date());
+  const faner=[['oversikt','Overview'],['liste','Fleet list'],['enheter','Drill units'],['vedlikehold','Maintenance']];
+  let h=`<div class="tabhode"><h2 style="margin:0">Fleet & maintenance</h2></div><div class="knapper" style="margin:10px 0 16px">${faner.map(([k,n])=>`<button type="button" data-flfane="${k}" class="${k===flFane?'primar':''}">${esc(n)}</button>`).join('')}</div>`;
+  if(flFane==='oversikt'){
+    const iBruk=M.filter(m=>m.status==='bruk'||!m.status),perType={};iBruk.forEach(m=>perType[m.type]=(perType[m.type]||0)+1);
+    const fra=iso(pPluss(new Date(),-flDager)),til=iso(pPluss(new Date(),flDager));
+    const brudd=V.filter(v=>v.type==='reparasjon'&&v.fra>=fra&&v.fra<=idag).length,planlagt=V.filter(v=>v.status!=='utfort'&&v.fra>=idag&&v.fra<=til).length;
+    const aktive=Object.values(borenheter).filter(b=>(b.maskiner||[]).length).length;
+    const dagVelg=`<select data-fldager>${[7,14,30,90].map(d=>`<option value="${d}"${d===flDager?' selected':''}>${d} days</option>`).join('')}</select>`;
+    const tiltak=[...V.filter(v=>v.tiltak&&v.status!=='utfort').map(v=>({id:v.maskin,t:`Action required: ${v.tiltak}`})),
+      ...M.filter(m=>{const s=serviceIgjen(m);return s!==null&&s<0}).map(m=>({id:m.id,t:`Service overdue by ${visTall(-serviceIgjen(m))} ${enhTxt(m)}`})),
+      ...M.filter(m=>m.kontroll&&dagerTil(m.kontroll)<0).map(m=>({id:m.id,t:`Vehicle inspection deadline passed (${kort(m.kontroll)})`})),
+      ...M.filter(m=>m.trykktest&&dagerTil(m.trykktest)<0).map(m=>({id:m.id,t:`Pressure test deadline passed (${kort(m.trykktest)})`}))];
+    const kommende=V.filter(v=>v.status!=='utfort'&&(v.til||v.fra)>=idag).sort((a,b)=>a.fra.localeCompare(b.fra)).slice(0,8);
+    const serv=M.filter(m=>serviceIgjen(m)!==null).sort((a,b)=>serviceIgjen(a)-serviceIgjen(b)).slice(0,8);
+    const kontr=M.filter(m=>m.kontroll).sort((a,b)=>a.kontroll.localeCompare(b.kontroll)).slice(0,8);
+    const trykk=M.filter(m=>m.trykktest).sort((a,b)=>a.trykktest.localeCompare(b.trykktest)).slice(0,8);
+    const varsel=n=>n<0?'<span class="bad" aria-label="Overdue">●</span> ':'';
+    h+=`<div class="hj-rad">${flKort(iBruk.length,'Machines in use',`<span class="k">${Object.entries(perType).map(([t,n])=>`${esc(t)}: ${n}`).join(', ')||'–'}</span>`)}${flKort(brudd,'Breakdowns last',dagVelg)}${flKort(planlagt,'Planned events next',`<span class="k">${flDager} days</span>`)}${flKort(aktive,'Active drill units')}</div>
+    <div class="lseksjon"><h3>Required actions (${tiltak.length})</h3>${tiltak.length?tiltak.map(x=>`<div class="fl-tiltak"><span>⚠ ${esc(x.t)} – ${esc(mNavn(x.id))}</span><button type="button" class="lite" data-flmaskin="${esc(x.id)}">Open</button></div>`).join(''):'<p class="tom">Nothing needs action.</p>'}</div>
+    <div class="hj-to"><div class="lseksjon"><h3>Upcoming planned maintenance</h3>${flTabell(['Machine','Type','Planned'],kommende.map(v=>`<tr><td>${mLenke(v.maskin)}</td><td>${esc(VTYPER.find(t=>t[0]===v.type)?.[1]||'')}</td><td>${esc(kort(v.fra))}${v.til&&v.til!==v.fra?' – '+esc(kort(v.til)):''}</td></tr>`),'Nothing planned.')}</div>
+    <div class="lseksjon"><h3>Upcoming periodic services</h3>${flTabell(['Machine','Until service','Interval'],serv.map(m=>{const s=serviceIgjen(m);return `<tr><td>${varsel(s)}${mLenke(m.id)}</td><td class="n${s<0?' bad':''}">${visTall(s)} ${enhTxt(m)}</td><td class="n">${visTall(+m.intervall)} ${enhTxt(m)}</td></tr>`}),'No service intervals set.')}</div>
+    <div class="lseksjon"><h3>Upcoming vehicle inspections</h3>${flTabell(['Machine','Days until','Deadline'],kontr.map(m=>{const d=dagerTil(m.kontroll);return `<tr><td>${varsel(d)}${mLenke(m.id)}</td><td class="n${d<0?' bad':''}">${d} d</td><td>${esc(kort(m.kontroll))}</td></tr>`}),'No deadlines set.')}</div>
+    <div class="lseksjon"><h3>Upcoming pressure tests</h3>${flTabell(['Machine','Days until','Deadline'],trykk.map(m=>{const d=dagerTil(m.trykktest);return `<tr><td>${varsel(d)}${mLenke(m.id)}</td><td class="n${d<0?' bad':''}">${d} d</td><td>${esc(kort(m.trykktest))}</td></tr>`}),'No deadlines set.')}</div></div>`;
+  }
+  if(flFane==='liste'){
+    const q=nk(flSok);const L=M.filter(m=>(!flType||m.type===flType)&&(!q||nk(m.navn+' '+(m.kode||'')+' '+(m.modell||'')).includes(q))).sort((a,b)=>(a.navn||'').localeCompare(b.navn||'','nb',{numeric:true}));
+    h+=`<div class="pl-verktoy"><input type="search" id="flSok" placeholder="Find machine" value="${esc(flSok)}" style="max-width:260px"><select id="flType"><option value="">All types</option>${MTYPER.map(t=>`<option${t===flType?' selected':''}>${esc(t)}</option>`).join('')}</select>${kan?'<button type="button" class="primar" id="flNy">+ New machine</button>':''}<span class="k">${L.length} of ${M.length}</span></div>
+    ${flTabell(['Machine','Type','Hours / km','Service interval','Until service','Inspection','Status',''],L.map(m=>{const s=serviceIgjen(m),alarm=(s!==null&&s<0)||(m.kontroll&&dagerTil(m.kontroll)<0)||(m.trykktest&&dagerTil(m.trykktest)<0)||V.some(v=>v.maskin===m.id&&v.tiltak&&v.status!=='utfort');
+      return `<tr><td>${mLenke(m.id)}${m.kode?`<br><small class="k">${esc(m.kode)}</small>`:''}</td><td>${esc(m.type||'')}</td><td class="n">${+m.teller?visTall(+m.teller)+' '+enhTxt(m):'–'}</td><td class="n">${+m.intervall?visTall(+m.intervall)+' '+enhTxt(m):'–'}</td><td class="n${s<0?' bad':''}">${s===null?'–':visTall(s)+' '+enhTxt(m)}</td><td>${m.kontroll?esc(kort(m.kontroll)):'–'}</td><td>${esc(MSTATUS.find(x=>x[0]===(m.status||'bruk'))?.[1]||'')}</td><td>${alarm?'<span class="bad" title="Needs attention">⚠</span>':''}</td></tr>`}),'No machines yet.')}`;
+  }
+  if(flFane==='enheter'){
+    const brukt=new Set(Object.values(borenheter).flatMap(b=>b.maskiner||[]));
+    const reserve=M.filter(m=>['Drill','Drilling truck','Compressor','Collector truck'].includes(m.type)&&!brukt.has(m.id)&&m.status!=='ute');
+    h+=`<div class="pl-verktoy">${kan?'<button type="button" class="primar" id="flNyEnhet">+ New drill unit</button>':''}</div><div class="hj-to"><div>${Object.values(borenheter).sort((a,b)=>(a.navn||'').localeCompare(b.navn||'','nb')).map(b=>`<div class="lseksjon fl-enhet"><div class="tabhode"><button type="button" class="lenkeknapp" data-flenhet="${esc(b.id)}"><b>${esc(b.navn)}</b></button><span class="k">${esc(b.omr||'')}</span></div>${b.folk?`<p class="k" style="margin:4px 0">${esc(b.folk)}</p>`:''}${(b.maskiner||[]).map(id=>`<div class="fl-mrad">${esc(maskiner[id]?.type||'')}: ${mLenke(id)}${maskiner[id]?.status==='vedlikehold'?' <span class="bad">in maintenance</span>':''}</div>`).join('')||'<p class="tom">No machines.</p>'}</div>`).join('')||'<p class="tom">No drill units yet.</p>'}</div>
+    <div class="lseksjon"><h3>Reserve machines</h3>${reserve.map(m=>`<div class="fl-mrad">${esc(m.type)}: ${mLenke(m.id)}${m.status==='vedlikehold'?' <span class="bad">in maintenance</span>':''}</div>`).join('')||'<p class="tom">None.</p>'}</div></div>`;
+  }
+  if(flFane==='vedlikehold'){
+    h+=`<div class="knapper" style="margin:-6px 0 14px">${[['tidslinje','Timeline & list'],['verksted','Service providers'],['program','Maintenance programs']].map(([k,n])=>`<button type="button" class="lite${k===flUnder?' aktivlite':''}" data-flunder="${k}">${esc(n)}</button>`).join('')}</div>`;
+  }
+  if(flFane==='vedlikehold'&&flUnder==='verksted'){
+    const L=Object.values(verksteder).sort((a,b)=>(a.navn||'').localeCompare(b.navn||'','nb'));
+    h+=`<div class="pl-verktoy">${kan?'<button type="button" class="primar" id="flNyVerk">+ New service provider</button>':''}</div>${flTabell(['Name','Locations','Contact','Org. no.','Status'],L.map(v=>`<tr><td><button type="button" class="lenkeknapp" data-flverk="${esc(v.id)}">${esc(v.navn)}</button></td><td>${esc(v.sted||'')}</td><td>${esc(v.kontakt||'')}</td><td>${esc(v.orgnr||'')}</td><td>${v.aktiv===false?'Inactive':'Active'}</td></tr>`),'No service providers yet.')}`;
+  }
+  if(flFane==='vedlikehold'&&flUnder==='program'){
+    const L=Object.values(vprogram).sort((a,b)=>(a.modell||'').localeCompare(b.modell||'','nb'));
+    h+=`<div class="pl-verktoy">${kan?'<button type="button" class="primar" id="flNyProg">+ New maintenance program</button>':''}</div><p class="k">A program sets the service interval for every machine of that model. New machines with the same manufacturer and model get it automatically.</p>${flTabell(['Model','Manufacturer','Type','Interval','Machines'],L.map(p=>`<tr><td><button type="button" class="lenkeknapp" data-flprog="${esc(p.id)}">${esc(p.modell)}</button></td><td>${esc(p.produsent||'')}</td><td>${esc(p.type||'')}</td><td class="n">${p.intervall?visTall(+p.intervall)+' '+(p.enhet==='km'?'km':'h'):'–'}</td><td class="n">${M.filter(m=>m.program===p.id).length}</td></tr>`),'No programs yet.')}`;
+  }
+  if(flFane==='vedlikehold'&&flUnder==='tidslinje'){
+    const L=V.slice().sort((a,b)=>(b.fra||'').localeCompare(a.fra||''));
+    // tidslinje per maskintype (10 uker)
+    const fra0=(()=>{const m=new Date();m.setHours(0,0,0,0);m.setDate(m.getDate()-((m.getDay()+6)%7));return m})(),W=20,D=70;
+    let uh='';for(let w=0;w<10;w++){const d=pPluss(fra0,w*7);uh+=`<div class="pl-uke" style="width:${7*W}px"><b>${ukeNr(d)}</b>, ${esc(kort(iso(d)))}</div>`}
+    const idx=s=>Math.round((pDato(s)-fra0)/864e5);
+    const rad=t=>{const ev=L.filter(v=>maskiner[v.maskin]?.type===t&&v.fra).map(v=>{const a=Math.max(0,idx(v.fra)),b=Math.min(D-1,idx(v.til||v.fra));if(b<0||a>D-1)return '';return `<button type="button" class="pl-jobb${v.status==='utfort'?' fr':''}" data-flved="${esc(v.id)}" style="left:${a*W+1}px;width:${(b-a+1)*W-3}px" title="${esc(mNavn(v.maskin))}">${esc(mNavn(v.maskin))}</button>`}).join('');
+      return `<div class="pl-rad"><div class="pl-nav"><b>${esc(t)}</b></div><div class="pl-tid" style="width:${D*W}px;background-image:repeating-linear-gradient(90deg,transparent 0 ${7*W-1}px,var(--line) ${7*W-1}px ${7*W}px)">${ev}</div></div>`};
+    h+=`<div class="pl-verktoy">${kan?'<button type="button" class="primar" id="flNyVed">+ New maintenance event</button>':''}</div>
+    <div class="pl-wrap"><div class="pl-rad pl-hode"><div class="pl-nav"><b>Timeline</b></div><div class="pl-tid"><div class="pl-uker">${uh}</div></div></div>${MTYPER.map(rad).join('')}</div>
+    <div class="lseksjon" style="margin-top:16px"><h3>Maintenance list</h3>${flTabell(['Date','Machine','Type','Status','Action required','By / where'],L.map(v=>`<tr><td><button type="button" class="lenkeknapp" data-flved="${esc(v.id)}">${esc(kort(v.fra||''))}${v.til&&v.til!==v.fra?' – '+esc(kort(v.til)):''}</button></td><td>${mLenke(v.maskin)}</td><td>${esc(VTYPER.find(t=>t[0]===v.type)?.[1]||'')}</td><td>${v.status==='utfort'?'<span class="ok">Done</span>':'Planned'}</td><td>${v.tiltak&&v.status!=='utfort'?`<span class="bad">${esc(v.tiltak)}</span>`:esc(v.tiltak||'')}</td><td>${esc(v.utforer||'')}</td></tr>`),'No maintenance registered.')}</div>`;
+  }
+  el.innerHTML=h;
+}
+// ---- dialoger ----
+function maskinDlg(m){flRed={...(m||{status:'bruk',enhet:'h'})};const ro=!admin?' disabled':'';
+  const hist=m?Object.values(vedlikehold).filter(v=>v.maskin===m.id).sort((a,b)=>(b.fra||'').localeCompare(a.fra||'')):[];
+  apnePlanDlg(`<h2 style="grid-column:1/-1">${m?esc(m.navn):'New machine'}</h2>
+  <label>Type<select id="fmType"${ro}>${MTYPER.map(t=>`<option${t===flRed.type?' selected':''}>${esc(t)}</option>`).join('')}</select></label><label>Name<input id="fmNavn" value="${esc(flRed.navn||'')}"${ro}></label>
+  <label>Code / reg. no.<input id="fmKode" value="${esc(flRed.kode||'')}"${ro}></label><label>Manufacturer<input id="fmProd" value="${esc(flRed.produsent||'')}"${ro}></label>
+  <label>Model<input id="fmModell" value="${esc(flRed.modell||'')}"${ro}></label><label>Serial no.<input id="fmSerie" value="${esc(flRed.serie||'')}"${ro}></label>
+  <label>Commissioned<input type="date" id="fmIdrift" value="${esc(flRed.idrift||'')}"${ro}></label><label>Status<select id="fmStatus"${ro}>${MSTATUS.map(([k,n])=>`<option value="${k}"${k===flRed.status?' selected':''}>${esc(n)}</option>`).join('')}</select></label>
+  <label>Area<input id="fmOmr" value="${esc(flRed.omr||'')}"${ro}></label><label>Counter unit<select id="fmEnh"${ro}><option value="h"${flRed.enhet!=='km'?' selected':''}>Hours</option><option value="km"${flRed.enhet==='km'?' selected':''}>Kilometres</option></select></label>
+  <label>Current hours / km<input type="number" id="fmTeller" min="0" step="1" value="${esc(flRed.teller||'')}"></label><label>Service interval<input type="number" id="fmIntervall" min="0" step="1" value="${esc(flRed.intervall||'')}"${ro}></label>
+  <label>Hours / km at last service<input type="number" id="fmSiste" min="0" step="1" value="${esc(flRed.sisteService||'')}"${ro}></label><label>Vehicle inspection deadline<input type="date" id="fmKontroll" value="${esc(flRed.kontroll||'')}"${ro}></label>
+  <label>Maintenance program<select id="fmProg"${ro}><option value="">None</option>${Object.values(vprogram).map(p=>`<option value="${esc(p.id)}"${p.id===flRed.program?' selected':''}>${esc(p.produsent||'')} ${esc(p.modell)}</option>`).join('')}</select></label>
+  <label>Pressure test deadline<input type="date" id="fmTrykk" value="${esc(flRed.trykktest||'')}"${ro}></label><label>Note<input id="fmNotat" value="${esc(flRed.notat||'')}"${ro}></label>
+  ${m?`<div style="grid-column:1/-1"><h3 style="margin:8px 0">History</h3>${hist.map(v=>`<div class="fl-mrad"><button type="button" class="lenkeknapp" data-flved="${esc(v.id)}">${esc(kort(v.fra||''))}</button> · ${esc(VTYPER.find(t=>t[0]===v.type)?.[1]||'')} · ${v.status==='utfort'?'done':'planned'}${v.tiltak?' · '+esc(v.tiltak):''}</div>`).join('')||'<p class="tom">Nothing registered.</p>'}</div>`:''}
+  <div class="knapper" style="grid-column:1/-1"><button type="button" class="primar" id="fmLagre">Save</button>${m&&admin?'<button type="button" id="fmNyVed">+ Maintenance event</button><button type="button" class="fare" id="fmSlett">Delete</button>':''}<button type="button" data-lukk>Close</button></div>`)}
+function vedDlg(v){flRed={...(v||{type:'service',status:'planlagt',fra:iso(new Date())})};const M=Object.values(maskiner).sort((a,b)=>(a.navn||'').localeCompare(b.navn||'','nb',{numeric:true}));
+  apnePlanDlg(`<h2 style="grid-column:1/-1">${v?'Maintenance event':'New maintenance event'}</h2>
+  <label>Machine<select id="fvMaskin">${M.map(m=>`<option value="${esc(m.id)}"${m.id===flRed.maskin?' selected':''}>${esc(m.navn)}</option>`).join('')}</select></label><label>Type<select id="fvType">${VTYPER.map(([k,n])=>`<option value="${k}"${k===flRed.type?' selected':''}>${esc(n)}</option>`).join('')}</select></label>
+  <label>From<input type="date" id="fvFra" value="${esc(flRed.fra||'')}"></label><label>To<input type="date" id="fvTil" value="${esc(flRed.til||'')}"></label>
+  <label>Status<select id="fvStatus"><option value="planlagt"${flRed.status!=='utfort'?' selected':''}>Planned</option><option value="utfort"${flRed.status==='utfort'?' selected':''}>Done</option></select></label><label>Hours / km at the time<input type="number" id="fvTeller" min="0" step="1" value="${esc(flRed.teller||'')}"></label>
+  <label>Done by / workshop<input id="fvUtforer" list="flVerkListe" value="${esc(flRed.utforer||'')}"><datalist id="flVerkListe">${Object.values(verksteder).filter(v=>v.aktiv!==false).map(v=>`<option value="${esc(v.navn)}">`).join('')}</datalist></label>${(()=>{const p=vprogram[maskiner[flRed.maskin]?.program];return p?.punkter&&flRed.type==='service'?`<div style="grid-column:1/-1" class="k"><b>Service includes:</b><br>${esc(p.punkter).replace(/\n/g,'<br>')}</div>`:''})()}<label>Action required (open item)<input id="fvTiltak" value="${esc(flRed.tiltak||'')}" placeholder="Empty when nothing is outstanding"></label>
+  <label style="grid-column:1/-1">Description<textarea id="fvBesk">${esc(flRed.beskr||'')}</textarea></label>
+  <p class="k" style="grid-column:1/-1">A service marked Done with hours/km resets the service interval for the machine. A vehicle inspection or pressure test marked Done moves the deadline one year ahead.</p>
+  <div class="knapper" style="grid-column:1/-1">${admin?`<button type="button" class="primar" id="fvLagre">Save</button>${v?'<button type="button" class="fare" id="fvSlett">Delete</button>':''}`:''}<button type="button" data-lukk>Close</button></div>`)}
+function enhetDlg(b){flRed={...(b||{maskiner:[]})};const M=Object.values(maskiner).filter(m=>m.status!=='ute').sort((a,b)=>(a.type||'').localeCompare(b.type||'')||(a.navn||'').localeCompare(b.navn||'','nb',{numeric:true}));
+  apnePlanDlg(`<h2 style="grid-column:1/-1">${b?'Drill unit':'New drill unit'}</h2>
+  <label>Name<input id="feNavn" value="${esc(flRed.navn||'')}"></label><label>Area<input id="feOmr" value="${esc(flRed.omr||'')}"></label>
+  <label style="grid-column:1/-1">Crew (names)<input id="feFolk" value="${esc(flRed.folk||'')}" placeholder="E.g. Einars Jansons, Davis Lasmanis"></label>
+  <fieldset style="grid-column:1/-1;border:1px solid var(--line);border-radius:10px;padding:10px"><legend>Machines in this unit</legend><div class="fl-velg">${M.map(m=>`<label class="chk"><input type="checkbox" data-femaskin="${esc(m.id)}"${(flRed.maskiner||[]).includes(m.id)?' checked':''}> ${esc(m.navn)} <small class="k">${esc(m.type||'')}</small></label>`).join('')||'<p class="tom">Add machines in the fleet list first.</p>'}</div></fieldset>
+  <div class="knapper" style="grid-column:1/-1">${admin?`<button type="button" class="primar" id="feLagre">Save</button>${b?'<button type="button" class="fare" id="feSlett">Delete</button>':''}`:''}<button type="button" data-lukk>Close</button></div>`)}
+function verkDlg(v){flRed={...(v||{aktiv:true})};apnePlanDlg(`<h2 style="grid-column:1/-1">${v?'Service provider':'New service provider'}</h2>
+  <label>Name<input id="fwNavn" value="${esc(flRed.navn||'')}"></label><label>Org. no.<input id="fwOrg" value="${esc(flRed.orgnr||'')}"></label>
+  <label>Locations<input id="fwSted" value="${esc(flRed.sted||'')}" placeholder="E.g. Jessheim, Oslo"></label><label>Contact (phone / email)<input id="fwKontakt" value="${esc(flRed.kontakt||'')}"></label>
+  <label>Status<select id="fwAktiv"><option value="1"${flRed.aktiv!==false?' selected':''}>Active</option><option value="0"${flRed.aktiv===false?' selected':''}>Inactive</option></select></label>
+  <div class="knapper" style="grid-column:1/-1">${admin?`<button type="button" class="primar" id="fwLagre">Save</button>${v?'<button type="button" class="fare" id="fwSlett">Delete</button>':''}`:''}<button type="button" data-lukk>Close</button></div>`)}
+function progDlg(p){flRed={...(p||{enhet:'h'})};apnePlanDlg(`<h2 style="grid-column:1/-1">${p?'Maintenance program':'New maintenance program'}</h2>
+  <label>Model<input id="fpModell" value="${esc(flRed.modell||'')}"></label><label>Manufacturer<input id="fpProd" value="${esc(flRed.produsent||'')}"></label>
+  <label>Type<select id="fpType">${MTYPER.map(t=>`<option${t===flRed.type?' selected':''}>${esc(t)}</option>`).join('')}</select></label><label>Interval unit<select id="fpEnh"><option value="h"${flRed.enhet!=='km'?' selected':''}>Hours</option><option value="km"${flRed.enhet==='km'?' selected':''}>Kilometres</option></select></label>
+  <label>Service interval<input type="number" id="fpInt" min="0" step="1" value="${esc(flRed.intervall||'')}"></label>
+  <label style="grid-column:1/-1">What the service includes (one point per line)<textarea id="fpPunkt" rows="5">${esc(flRed.punkter||'')}</textarea></label>
+  <div class="knapper" style="grid-column:1/-1">${admin?`<button type="button" class="primar" id="fpLagre">Save</button>${p?'<button type="button" class="fare" id="fpSlett">Delete</button>':''}`:''}<button type="button" data-lukk>Close</button></div>`)}
+const flVal=id=>$(id)?.value?.trim?.()??'';
+document.addEventListener('click',async e=>{
+  const f=e.target.closest('[data-flfane]');if(f){flFane=f.dataset.flfane;tegnFlate();return}
+  const mm=e.target.closest('[data-flmaskin]');if(mm){maskinDlg(maskiner[mm.dataset.flmaskin]);return}
+  const vv=e.target.closest('[data-flved]');if(vv){vedDlg(vedlikehold[vv.dataset.flved]);return}
+  const en=e.target.closest('[data-flenhet]');if(en){enhetDlg(borenheter[en.dataset.flenhet]);return}
+  const fu=e.target.closest('[data-flunder]');if(fu){flUnder=fu.dataset.flunder;tegnFlate();return}
+  const fw=e.target.closest('[data-flverk]');if(fw){verkDlg(verksteder[fw.dataset.flverk]);return}
+  const fp=e.target.closest('[data-flprog]');if(fp){progDlg(vprogram[fp.dataset.flprog]);return}
+  if(e.target.id==='flNyVerk'){verkDlg(null);return}
+  if(e.target.id==='flNyProg'){progDlg(null);return}
+  if(e.target.id==='fwLagre'){const x=flRed;Object.assign(x,{navn:flVal('fwNavn'),orgnr:flVal('fwOrg'),sted:flVal('fwSted'),kontakt:flVal('fwKontakt'),aktiv:flVal('fwAktiv')==='1'});if(!x.navn){$('fwNavn').focus();return}const id=x.id||nyId();const d={...x};delete d.id;try{await db.doc(`verksted/${id}`).set(d);$('dlgPlan').hidden=true;status('Saved.')}catch(err){status('Could not save: '+(err?.message||err))}return}
+  if(e.target.id==='fwSlett'){bekreft(e.target,'Tap again to delete',async()=>{try{await db.doc(`verksted/${flRed.id}`).delete();$('dlgPlan').hidden=true}catch{status('Could not delete.')}});return}
+  if(e.target.id==='fpLagre'){const x=flRed;Object.assign(x,{modell:flVal('fpModell'),produsent:flVal('fpProd'),type:flVal('fpType'),enhet:flVal('fpEnh'),intervall:+$('fpInt').value||0,punkter:$('fpPunkt').value.trim()});if(!x.modell){$('fpModell').focus();return}const id=x.id||nyId();const d={...x};delete d.id;
+    try{await db.doc(`vprogram/${id}`).set(d);for(const m of Object.values(maskiner))if(m.program===id||(!m.program&&nk(m.modell)===nk(x.modell)&&nk(m.produsent)===nk(x.produsent))){const nm={...m,program:id,intervall:x.intervall,enhet:x.enhet};delete nm.id;await db.doc(`maskin/${m.id}`).set(nm)}$('dlgPlan').hidden=true;status('Saved.')}catch(err){status('Could not save: '+(err?.message||err))}return}
+  if(e.target.id==='fpSlett'){bekreft(e.target,'Tap again to delete',async()=>{try{await db.doc(`vprogram/${flRed.id}`).delete();$('dlgPlan').hidden=true}catch{status('Could not delete.')}});return}
+  if(e.target.id==='flNy'){maskinDlg(null);return}
+  if(e.target.id==='flNyVed'){vedDlg(null);return}
+  if(e.target.id==='flNyEnhet'){enhetDlg(null);return}
+  if(e.target.id==='fmNyVed'){const id=flRed.id;vedDlg({maskin:id,type:'service',status:'planlagt',fra:iso(new Date())});flRed.id=undefined;return}
+  if(e.target.id==='fmLagre'){const x=flRed;const tel=+$('fmTeller').value||0;
+    if(admin){Object.assign(x,{type:flVal('fmType'),navn:flVal('fmNavn'),kode:flVal('fmKode'),produsent:flVal('fmProd'),modell:flVal('fmModell'),serie:flVal('fmSerie'),idrift:flVal('fmIdrift'),status:flVal('fmStatus'),omr:flVal('fmOmr'),enhet:flVal('fmEnh'),intervall:+$('fmIntervall').value||0,sisteService:+$('fmSiste').value||0,kontroll:flVal('fmKontroll'),trykktest:flVal('fmTrykk'),notat:flVal('fmNotat'),program:flVal('fmProg')});
+      if(!x.program){const p=Object.values(vprogram).find(p=>nk(p.modell)===nk(x.modell)&&nk(p.produsent)===nk(x.produsent));if(p)x.program=p.id}
+      const p=vprogram[x.program];if(p&&!x.intervall){x.intervall=+p.intervall||0;x.enhet=p.enhet||x.enhet}}
+    x.teller=tel;x.tellerDato=iso(new Date());if(!x.navn){$('fmNavn').focus();return}
+    const id=x.id||nyId();const d={...x};delete d.id;d.endret=Date.now();try{await db.doc(`maskin/${id}`).set(d);$('dlgPlan').hidden=true;status('Saved.')}catch(err){status('Could not save: '+(err?.message||err))}return}
+  if(e.target.id==='fmSlett'){bekreft(e.target,'Tap again to delete',async()=>{try{await db.doc(`maskin/${flRed.id}`).delete();$('dlgPlan').hidden=true}catch{status('Could not delete.')}});return}
+  if(e.target.id==='fvLagre'){const x=flRed;Object.assign(x,{maskin:flVal('fvMaskin'),type:flVal('fvType'),fra:flVal('fvFra'),til:flVal('fvTil')||flVal('fvFra'),status:flVal('fvStatus'),teller:+$('fvTeller').value||0,utforer:flVal('fvUtforer'),tiltak:flVal('fvTiltak'),beskr:flVal('fvBesk')});
+    if(!x.maskin||!x.fra){status('Choose machine and date.');return}
+    const id=x.id||nyId();const d={...x};delete d.id;d.endret=Date.now();
+    try{await db.doc(`vedlikehold/${id}`).set(d);const m=maskiner[x.maskin];
+      if(m&&x.status==='utfort'){const nm={...m};delete nm.id;let endret=false;
+        if(x.type==='service'&&x.teller){nm.sisteService=x.teller;if(x.teller>(+nm.teller||0))nm.teller=x.teller;endret=true}
+        if(x.type==='kontroll'){nm.kontroll=iso(pPluss(pDato(x.til||x.fra),365));endret=true}
+        if(x.type==='trykk'){nm.trykktest=iso(pPluss(pDato(x.til||x.fra),365));endret=true}
+        if(endret)await db.doc(`maskin/${x.maskin}`).set(nm)}
+      $('dlgPlan').hidden=true;status('Saved.')}catch(err){status('Could not save: '+(err?.message||err))}return}
+  if(e.target.id==='fvSlett'){bekreft(e.target,'Tap again to delete',async()=>{try{await db.doc(`vedlikehold/${flRed.id}`).delete();$('dlgPlan').hidden=true}catch{status('Could not delete.')}});return}
+  if(e.target.id==='feLagre'){const x=flRed;x.navn=flVal('feNavn');x.omr=flVal('feOmr');x.folk=flVal('feFolk');x.maskiner=[...document.querySelectorAll('[data-femaskin]:checked')].map(c=>c.dataset.femaskin);
+    if(!x.navn){$('feNavn').focus();return}const id=x.id||nyId();const d={...x};delete d.id;
+    try{for(const b of Object.values(borenheter))if(b.id!==id&&(b.maskiner||[]).some(m=>x.maskiner.includes(m))){const nb={...b,maskiner:b.maskiner.filter(m=>!x.maskiner.includes(m))};delete nb.id;await db.doc(`borenhet/${b.id}`).set(nb)}
+      await db.doc(`borenhet/${id}`).set(d);$('dlgPlan').hidden=true;status('Saved.')}catch(err){status('Could not save: '+(err?.message||err))}return}
+  if(e.target.id==='feSlett'){bekreft(e.target,'Tap again to delete',async()=>{try{await db.doc(`borenhet/${flRed.id}`).delete();$('dlgPlan').hidden=true}catch{status('Could not delete.')}});return}
+});
+document.addEventListener('change',e=>{if(e.target.matches?.('[data-fldager]')){flDager=+e.target.value;tegnFlate()}if(e.target.id==='flType'){flType=e.target.value;tegnFlate()}});
+document.addEventListener('input',e=>{if(e.target.id==='flSok'){flSok=e.target.value;const p=e.target.selectionStart;tegnFlate();const s=$('flSok');s.focus();s.setSelectionRange(p,p)}});
 
 function tegnLager(){
   if(!artLastet)return;
@@ -4578,7 +4754,7 @@ async function hentNavn(){
   try{eier=!!(await user.isOwner())}catch{}
   try{fyllForHvem()}catch{}
   $('faner').hidden=false;$('tOver').hidden=!admin;$('tPro').hidden=!admin&&!(window.mtFanerListe||[]).includes('tPro');$('tAns').hidden=!admin;fane('hjem');setTimeout(()=>window.mtFaner&&mtFaner());$('ansForm').hidden=!admin;$('lAdmin').hidden=!eier;$('pLastOpp').hidden=!eier;$('pNy').hidden=!eier;
-  startLager();lesHash();registrerBruker();startOrdre();startPlan();startCont();startContKalk();startUe();startUeBest();startMateriell();startHjem();startPlan();if(window.mtTrtTilgang)startTrt();startBronner();startAdr();startSkjult();startRapporter();startProdukter();startFdv();
+  startLager();lesHash();registrerBruker();startOrdre();startPlan();startCont();startContKalk();startUe();startUeBest();startMateriell();startHjem();startPlan();if(admin)startFlate();if(window.mtTrtTilgang)startTrt();startBronner();startAdr();startSkjult();startRapporter();startProdukter();startFdv();
   if(!admin){clearTimeout(tid);status('');return}
   startProsjekter();startAnsatte();startKalk();
   settPreset(2);
@@ -4591,6 +4767,6 @@ async function hentNavn(){
 })();
 }
 </script>
-<script>(function(){var V="1797580252",vist=false;function sjekk(){if(vist)return;fetch("versjon.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(t&&t!==V){vist=true;var b=document.createElement("div");b.className="mt-banner";b.style.cssText="position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9999;background:#F37A0A;color:#141619;padding:10px 16px;border-radius:10px;font-weight:600;display:flex;gap:12px;align-items:center;box-shadow:0 4px 18px rgba(0,0,0,.4)";b.innerHTML="<span>"+(window.mtSprak==="no"?"Ny versjon av appen er klar.":"A new version of the app is ready.")+"</span>";var k=document.createElement("button");k.textContent=window.mtSprak==="no"?"Oppdater":"Update";k.style.cssText="background:#141619;color:#fff;border:0;border-radius:8px;padding:6px 12px;cursor:pointer";k.onclick=function(){location.reload()};b.appendChild(k);document.body.appendChild(b)}}).catch(function(){})}sjekk();setInterval(sjekk,180000);document.addEventListener("visibilitychange",function(){if(!document.hidden)sjekk()})})();</script>
+<script>(function(){var V="1797581657",vist=false;function sjekk(){if(vist)return;fetch("versjon.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(t&&t!==V){vist=true;var b=document.createElement("div");b.className="mt-banner";b.style.cssText="position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9999;background:#F37A0A;color:#141619;padding:10px 16px;border-radius:10px;font-weight:600;display:flex;gap:12px;align-items:center;box-shadow:0 4px 18px rgba(0,0,0,.4)";b.innerHTML="<span>"+(window.mtSprak==="no"?"Ny versjon av appen er klar.":"A new version of the app is ready.")+"</span>";var k=document.createElement("button");k.textContent=window.mtSprak==="no"?"Oppdater":"Update";k.style.cssText="background:#141619;color:#fff;border:0;border-radius:8px;padding:6px 12px;cursor:pointer";k.onclick=function(){location.reload()};b.appendChild(k);document.body.appendChild(b)}}).catch(function(){})}sjekk();setInterval(sjekk,180000);document.addEventListener("visibilitychange",function(){if(!document.hidden)sjekk()})})();</script>
 </body>
 </html>
