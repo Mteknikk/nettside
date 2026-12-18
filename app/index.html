@@ -22,33 +22,33 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 #faner{display:none!important}
 .mn-knapp{width:46px;height:46px;min-height:0;padding:0;border-radius:10px;font-size:24px;line-height:1;display:inline-flex;align-items:center;justify-content:center;margin-right:12px;vertical-align:middle}
 #mnSkygge{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:900}
-#mnMeny{position:fixed;top:0;left:0;bottom:0;width:min(300px,86vw);background:#1f6f45;color:#fff;z-index:901;overflow-y:auto;transform:translateX(-102%);transition:transform .2s ease;box-shadow:4px 0 24px rgba(0,0,0,.4);padding-bottom:30px}
+#mnMeny{position:fixed;top:0;left:0;bottom:0;width:min(320px,86vw);background:var(--panel);border-right:1px solid var(--line);color:var(--ink);z-index:901;overflow-y:auto;transform:translateX(-102%);transition:transform .2s ease;box-shadow:4px 0 24px rgba(0,0,0,.4);padding-bottom:30px}
 #mnMeny.apen{transform:none}
 .mn-topp{display:flex;align-items:center;justify-content:space-between;padding:14px 14px 6px 16px}
-.mn-x{background:none;border:0;color:#fff;font-size:20px;min-height:0;padding:6px 10px;cursor:pointer}
-.mn-gr{margin-top:14px}.mn-gt{font-weight:700;font-size:14px;padding:8px 16px}
-.mn-p{display:flex;justify-content:space-between;align-items:center;width:100%;background:none;border:0;border-bottom:1px solid rgba(255,255,255,.55);border-radius:0;color:#fff;font:inherit;font-size:15px;padding:12px 16px;min-height:0;text-align:left;cursor:pointer}
-.mn-p:hover,.mn-p:focus-visible{background:rgba(255,255,255,.12)}.mn-p.aktiv{background:rgba(255,255,255,.18);font-weight:600}
+.mn-x{background:none;border:0;color:var(--ink);font-size:20px;min-height:0;padding:6px 10px;cursor:pointer}
+.mn-gr{margin-top:14px}.mn-gt{font-weight:700;font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:var(--soft);padding:8px 16px}.mn-snart{font-size:11px;border:1px solid var(--line);border-radius:6px;padding:1px 6px;margin-left:6px;color:var(--soft)}
+.mn-p{display:flex;justify-content:space-between;align-items:center;width:100%;background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;color:var(--ink);font:inherit;font-size:15px;padding:12px 16px;min-height:0;text-align:left;cursor:pointer}
+.mn-p:hover,.mn-p:focus-visible{background:rgba(255,255,255,.06)}.mn-p.aktiv{box-shadow:inset 3px 0 0 #F37A0A;background:rgba(243,122,10,.12);font-weight:600}
 .hj-rad{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:12px}
 .hj-kort{border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:4px;background:var(--bg)}
 .hj-kort b{font-size:32px;line-height:1.1}.hj-kort b small{font-size:16px;font-weight:500;color:var(--soft)}.hj-n{color:var(--soft);font-size:14px}
 .hj-to{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px}
 .hj-graf{display:flex;align-items:flex-end;gap:6px;height:180px;margin-top:10px}
 .hj-s{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;min-width:0}
-.hj-b{width:100%;background:#2f9e63;border-radius:4px 4px 0 0;min-height:2px}.hj-b.na{background:#F37A0A}
+.hj-b{width:100%;background:#8a8f98;border-radius:4px 4px 0 0;min-height:2px}.hj-b.na{background:#F37A0A}
 .hj-v{font-size:11px;color:var(--soft);white-space:nowrap}.hj-u{font-size:11px;color:var(--soft);margin-top:4px}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
-<script src="supabase.js?v=1797578981"></script>
-<link rel="stylesheet" href="mt-runtime.css?v=1797578981">
-<script src="mt-sprak.js?v=1797578981"></script>
-<script src="mt-runtime.js?v=1797578981"></script>
-<script src="mt-les.js?v=1797578981"></script>
+<script src="supabase.js?v=1797579258"></script>
+<link rel="stylesheet" href="mt-runtime.css?v=1797579258">
+<script src="mt-sprak.js?v=1797579258"></script>
+<script src="mt-runtime.js?v=1797579258"></script>
+<script src="mt-les.js?v=1797579258"></script>
 <link rel="stylesheet" href="leaflet/leaflet.css">
 <script src="leaflet/leaflet.js"></script>
-<script src="mt-kart.js?v=1797578981"></script>
+<script src="mt-kart.js?v=1797579258"></script>
 
 <style>
 header{padding:28px 0 8px}
@@ -61,7 +61,7 @@ nav button[aria-pressed=true]{background:var(--rose);color:#141619;border-color:
 </style>
 <header><div class="wrap">
   <div style="display:flex;align-items:center"><button type="button" id="mnKnapp" class="mn-knapp" aria-label="Menu" aria-expanded="false" aria-controls="mnMeny">☰</button><div><h1></h1><p id="hei"></p></div></div>
-  <nav id="faner" hidden><button id="tHjem" aria-pressed="false">Home</button><button id="tFor" aria-pressed="true">Log hours</button><button id="tCont" aria-pressed="false">Containers</button><button id="tBronn" aria-pressed="false">Wells &amp; reports</button><button id="tLager" aria-pressed="false">Warehouse</button><button id="tTrt" aria-pressed="false" hidden>TRT/EED</button><button id="tPro" aria-pressed="false" hidden>Projects</button><button id="tOver" aria-pressed="false" hidden>Overview (admin)</button><button id="tAns" aria-pressed="false" hidden>Employees</button></nav>
+  <nav id="faner" hidden><button id="tHjem" aria-pressed="false">Home</button><button id="tKommer" aria-pressed="false">Soon</button><button id="tFor" aria-pressed="true">Log hours</button><button id="tCont" aria-pressed="false">Containers</button><button id="tBronn" aria-pressed="false">Wells &amp; reports</button><button id="tLager" aria-pressed="false">Warehouse</button><button id="tTrt" aria-pressed="false" hidden>TRT/EED</button><button id="tPro" aria-pressed="false" hidden>Projects</button><button id="tOver" aria-pressed="false" hidden>Overview (admin)</button><button id="tAns" aria-pressed="false" hidden>Employees</button></nav>
 </div><div class="wrap"><p id="status" role="status">Connecting …</p><button type="button" id="cVarsel" class="cvarsel" hidden></button><button type="button" id="rVarsel" class="cvarsel rv" hidden></button><button type="button" id="oVarsel" class="cvarsel rv" hidden></button><input type="file" id="rFil" accept="application/pdf,image/*" hidden><input type="file" id="bFotoFil" accept="image/*" capture="environment" hidden><input type="file" id="pDokFil" accept="application/pdf,image/*" hidden></div></header>
 
 <style>
@@ -102,6 +102,7 @@ input[type=date]::-webkit-calendar-picker-indicator{position:absolute;inset:0;wi
 </style>
 <div id="mnSkygge" hidden></div><nav id="mnMeny" aria-label="Main menu"></nav>
 <section id="vHjem" hidden><div class="wrap"><div id="hjemInnhold"></div></div></section>
+<section id="vKommer" hidden><div class="wrap"><div id="kommerInnhold"></div></div></section>
 <section id="vFor"><div class="wrap">
   <form id="skjema" novalidate>
     <h2 id="fTittel">New entry</h2>
@@ -1030,9 +1031,9 @@ $('reqForm').addEventListener('submit',async e=>{
 // Faner
 function fane(n){
   if(n===true)n='over';if(n===false)n='for';
-  const F={hjem:['vHjem','tHjem'],for:['vFor','tFor'],cont:['vCont','tCont'],ue:['vUe','tCont'],trt:['vTrt','tTrt'],bronn:['vBronn','tBronn'],lager:['vLager','tLager'],pro:['vPro','tPro'],over:['vOver','tOver'],ans:['vAns','tAns']};
+  const F={hjem:['vHjem','tHjem'],kommer:['vKommer','tKommer'],for:['vFor','tFor'],cont:['vCont','tCont'],ue:['vUe','tCont'],trt:['vTrt','tTrt'],bronn:['vBronn','tBronn'],lager:['vLager','tLager'],pro:['vPro','tPro'],over:['vOver','tOver'],ans:['vAns','tAns']};
   for(const[k,[v,t]]of Object.entries(F)){$(v).hidden=k!==n;$(t).setAttribute('aria-pressed',k===n)}if(n==='ue')$('tCont').setAttribute('aria-pressed',true);
-  if(n==='hjem')tegnHjem();if(n==='over')visOversikt();if(n==='lager')tegnLager();if(n==='pro')tegnProsjekter();if(n==='cont')tegnCont();if(n==='ue')tegnUe();if(n==='trt')tegnTrt();if(n==='bronn')tegnBronner(true);if(n==='ans')tegnAnsatte();
+  if(n==='hjem')tegnHjem();if(n==='kommer')tegnKommer();if(n==='over')visOversikt();if(n==='lager')tegnLager();if(n==='pro')tegnProsjekter();if(n==='cont')tegnCont();if(n==='ue')tegnUe();if(n==='trt')tegnTrt();if(n==='bronn')tegnBronner(true);if(n==='ans')tegnAnsatte();
 }
 $('tFor').addEventListener('click',()=>fane('for'));
 $('tLager').addEventListener('click',()=>fane('lager'));
@@ -1664,22 +1665,28 @@ async function byttVarenr(gml,ny){
 
 // ===== Sidemeny (som Rock) og startside med produksjonsstatistikk =====
 const MENY=[
-  ['Home',[['tHjem','Home']]],
-  ['Production',[['tBronn','Wells & reports'],['tTrt','TRT/EED'],['tCont','Containers']]],
-  ['Logistics & warehouse',[['tLager','Warehouse']]],
-  ['Projects',[['tPro','Projects'],['tOver','Overview']]],
+  ['',[['tHjem','Home']]],
+  ['Production planning',[['tBronn','Drilling'],['k:kollektor','Collectors, horizontal & digging'],['tOver','Overview & reports']]],
+  ['Fleet, subcontractors & logistics',[['k:flate','Fleet & maintenance'],['ue','Subcontractors'],['tCont','Containers'],['tLager','Logistics & warehouse']]],
+  ['Projects',[['tPro','Project management'],['k:kart','Project map'],['k:reklamasjon','Claims']]],
+  ['Sales & tendering',[['k:salg','Sales'],['tTrt','Tendering & design (TRT/EED)']]],
   ['Staff',[['tFor','Log hours'],['tAns','Employees']]]
 ];
+const KOMMER={kollektor:'Collectors, horizontal & digging',flate:'Fleet & maintenance',kart:'Project map',reklamasjon:'Claims',salg:'Sales'};
+let kommerAktiv='';
+const mnSynlig=id=>id.startsWith('k:')?(admin||eier):id==='ue'?($('tCont')&&!$('tCont').hidden):($(id)&&!$(id).hidden);
+const mnAktiv=id=>id.startsWith('k:')?(!$('vKommer').hidden&&kommerAktiv===id.slice(2)):id==='ue'?!$('vUe').hidden:id==='tCont'?!$('vCont').hidden:$(id)?.getAttribute('aria-pressed')==='true';
 function tegnMeny(){
   const m=$('mnMeny');if(!m)return;
-  m.innerHTML=`<div class="mn-topp"><b>${esc(window.MT?.firma?.name||'')}</b><button type="button" class="mn-x" data-mnlukk aria-label="Close menu">✕</button></div>`+MENY.map(([g,L])=>{const v=L.filter(([id])=>$(id)&&!$(id).hidden);if(!v.length)return '';
-    return `<div class="mn-gr"><div class="mn-gt">${esc(g)}</div>${v.map(([id,n])=>`<button type="button" class="mn-p${$(id).getAttribute('aria-pressed')==='true'?' aktiv':''}" data-mngaa="${id}"><span>${esc(n)}</span><span aria-hidden="true">›</span></button>`).join('')}</div>`}).join('');
+  m.innerHTML=`<div class="mn-topp"><b>${esc(window.MT?.firma?.name||'')}</b><button type="button" class="mn-x" data-mnlukk aria-label="Close menu">✕</button></div>`+MENY.map(([g,L])=>{const v=L.filter(([id])=>mnSynlig(id));if(!v.length)return '';
+    return `<div class="mn-gr">${g?`<div class="mn-gt">${esc(g)}</div>`:''}${v.map(([id,n])=>`<button type="button" class="mn-p${mnAktiv(id)?' aktiv':''}" data-mngaa="${id}"><span>${esc(n)}${id.startsWith('k:')?' <small class="mn-snart">Soon</small>':''}</span><span aria-hidden="true">›</span></button>`).join('')}</div>`}).join('');
 }
+function tegnKommer(){const t=KOMMER[kommerAktiv]||'';$('kommerInnhold').innerHTML=`<div class="lseksjon"><h2>${esc(t)}</h2><p class="k">This part is not built yet. Only admins see it in the menu. Tell us what it should contain, and it will be added.</p></div>`}
 function apneMeny(ja){const m=$('mnMeny');if(!m)return;if(ja)tegnMeny();m.classList.toggle('apen',ja);$('mnSkygge').hidden=!ja;$('mnKnapp').setAttribute('aria-expanded',ja)}
 document.addEventListener('click',e=>{
   if(e.target.closest('#mnKnapp')){apneMeny(!$('mnMeny').classList.contains('apen'));return}
   if(e.target.closest('[data-mnlukk]')||e.target.id==='mnSkygge'){apneMeny(false);return}
-  const g=e.target.closest('[data-mngaa]');if(g){apneMeny(false);$(g.dataset.mngaa).click();window.scrollTo(0,0)}
+  const g=e.target.closest('[data-mngaa]');if(g){apneMeny(false);const id=g.dataset.mngaa;if(id.startsWith('k:')){kommerAktiv=id.slice(2);fane('kommer')}else if(id==='ue')fane('ue');else $(id).click();window.scrollTo(0,0)}
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('mnMeny')?.classList.contains('apen'))apneMeny(false)});
 $('tHjem').addEventListener('click',()=>fane('hjem'));
@@ -4443,6 +4450,6 @@ async function hentNavn(){
 })();
 }
 </script>
-<script>(function(){var V="1797578981",vist=false;function sjekk(){if(vist)return;fetch("versjon.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(t&&t!==V){vist=true;var b=document.createElement("div");b.className="mt-banner";b.style.cssText="position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9999;background:#F37A0A;color:#141619;padding:10px 16px;border-radius:10px;font-weight:600;display:flex;gap:12px;align-items:center;box-shadow:0 4px 18px rgba(0,0,0,.4)";b.innerHTML="<span>"+(window.mtSprak==="no"?"Ny versjon av appen er klar.":"A new version of the app is ready.")+"</span>";var k=document.createElement("button");k.textContent=window.mtSprak==="no"?"Oppdater":"Update";k.style.cssText="background:#141619;color:#fff;border:0;border-radius:8px;padding:6px 12px;cursor:pointer";k.onclick=function(){location.reload()};b.appendChild(k);document.body.appendChild(b)}}).catch(function(){})}sjekk();setInterval(sjekk,180000);document.addEventListener("visibilitychange",function(){if(!document.hidden)sjekk()})})();</script>
+<script>(function(){var V="1797579258",vist=false;function sjekk(){if(vist)return;fetch("versjon.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(t&&t!==V){vist=true;var b=document.createElement("div");b.className="mt-banner";b.style.cssText="position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9999;background:#F37A0A;color:#141619;padding:10px 16px;border-radius:10px;font-weight:600;display:flex;gap:12px;align-items:center;box-shadow:0 4px 18px rgba(0,0,0,.4)";b.innerHTML="<span>"+(window.mtSprak==="no"?"Ny versjon av appen er klar.":"A new version of the app is ready.")+"</span>";var k=document.createElement("button");k.textContent=window.mtSprak==="no"?"Oppdater":"Update";k.style.cssText="background:#141619;color:#fff;border:0;border-radius:8px;padding:6px 12px;cursor:pointer";k.onclick=function(){location.reload()};b.appendChild(k);document.body.appendChild(b)}}).catch(function(){})}sjekk();setInterval(sjekk,180000);document.addEventListener("visibilitychange",function(){if(!document.hidden)sjekk()})})();</script>
 </body>
 </html>
