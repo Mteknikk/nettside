@@ -70,14 +70,14 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
-<script src="supabase.js?v=1797620996"></script>
-<link rel="stylesheet" href="mt-runtime.css?v=1797620996">
-<script src="mt-sprak.js?v=1797620996"></script>
-<script src="mt-runtime.js?v=1797620996"></script>
-<script src="mt-les.js?v=1797620996"></script>
+<script src="supabase.js?v=1797621411"></script>
+<link rel="stylesheet" href="mt-runtime.css?v=1797621411">
+<script src="mt-sprak.js?v=1797621411"></script>
+<script src="mt-runtime.js?v=1797621411"></script>
+<script src="mt-les.js?v=1797621411"></script>
 <link rel="stylesheet" href="leaflet/leaflet.css">
 <script src="leaflet/leaflet.js"></script>
-<script src="mt-kart.js?v=1797620996"></script>
+<script src="mt-kart.js?v=1797621411"></script>
 
 <style>
 header{padding:28px 0 8px}
@@ -3574,7 +3574,7 @@ function startCont(){
 // ================= Brønner =================
 const bronnPro={},bronner={};let bAktiv=null;
 const STD=15;
-const bNavn=n=>{let k='';try{k=bronner[`${docKey(bAktiv)}_b${n}`]?.rockKode||''}catch(e){}return k?k.replace(/^EB\s*/,'EB'):'EB'+String(n).padStart(2,'0')};
+const bNavn=(n,b)=>{let k='';try{k=(b===undefined?bronner[`${docKey(bAktiv)}_b${n}`]:b)?.rockKode||''}catch(e){}return k||'EB'+String(n).padStart(2,'0')};
 const bBoreOk=b=>!!(b&&+b.dybde>0&&+b.fjell>=0&&b.fjell!==null&&b.fjell!==undefined&&b.fjell!==''&&+b.fores>0);
 const MATERIALER=['Leire','Sand','Grus','Morene','Fyllmasse','Stein','Grå stein','Rød stein','Sort stein','Granitt','Gneis','Skifer','Kalkstein','Kvarts'];
 function bLag(b){if(Array.isArray(b?.lag)&&b.lag.length)return b.lag;const r=[];const fj=b?.fjell!==undefined&&b?.fjell!==null&&b?.fjell!=='';
@@ -3784,7 +3784,7 @@ function bronnHtml(x){
   const avvik=B?B.liste.map((b,i)=>({b,i,av:bronnAvvik(b,std)})).filter(z=>z.av):[];
   return `<div><div class="tabhode"><h3 style="margin:0">Wells</h3>${n?`<span class="${ferdig===n?'ok':'bad'}">${ferdig} of ${n} grouted</span>`:''}</div>
   ${eier?`<div class="ansform" style="margin-top:8px"><label>Number of wells<input type="number" min="0" step="1" id="bpAnt" value="${esc(s.antall||'')}"></label><label>Customer<input id="bpKunde" value="${esc(s.kunde||'')}" autocomplete="off"></label><label>Site address<input id="bpAdr" value="${esc(s.adresse||'')}" autocomplete="off"></label><label>Min. depth below casing (m)<input type="number" min="0" step="0.5" id="bpStd" value="${esc(s.standard||STD)}"></label><label>Planned depth per well (m)<input type="number" min="0" step="1" id="bpDyb" value="${esc(s.dybdePlan||'')}"></label><label>Postcode / town<input id="bpSted" value="${esc(s.sted||'')}" autocomplete="off" placeholder="8516 Narvik"></label><label>Municipality<input id="bpKommune" value="${esc(s.kommune||'')}" autocomplete="off"></label><label>Farm no. (gnr)<input id="bpGnr" value="${esc(s.gnr||'')}" autocomplete="off"></label><label>Holding no. (bnr)<input id="bpBnr" value="${esc(s.bnr||'')}" autocomplete="off"></label><label>Well owner (if not customer)<input id="bpEier" value="${esc(s.eier||'')}" autocomplete="off"></label><div class="knapper"><button type="button" class="primar" id="bpLagre">Save wells</button><button type="button" id="bpRapport"${n?'':' disabled'}>Download FDV report</button><button type="button" id="bpNgu"${n?'':' disabled'}>Download well forms (NGU)</button></div></div>`:''}
-  ${n?`<div class="scroll" style="margin-top:10px"><table class="stack"><thead><tr><th>Well</th><th>Drilled</th><th>Depth</th><th>Casing</th><th>Plug at</th><th>Below casing</th><th>Collector</th><th>Status</th></tr></thead><tbody>${B.liste.map((b,i)=>{const st=bronnStatus(b);const under=+b?.plugg>0&&+b?.fores>0?+b.plugg-+b.fores:null;return `<tr><td>${bNavn(i+1)}</td><td class="n">${b?.boredato?esc(kort(b.boredato)):''}</td><td class="n">${b?.dybde?visTall(+b.dybde)+' m':''}</td><td class="n">${b?.fores?visTall(+b.fores)+' m':''}</td><td class="n">${b?.plugg?visTall(+b.plugg)+' m':''}</td><td class="n ${under!==null&&under<std?'bad':''}">${under!==null?visTall(Math.round(under*10)/10)+' m':''}</td><td class="${bKolOk(b)?'ok':'bad'}">${b?.vaeske||b?.kolDybde?esc([b.vaeske,+b.kolDybde>0?visTall(+b.kolDybde)+' m':''].filter(Boolean).join(' · '))+(b.trykktest?' · tested':' · not tested'):'Missing'}</td><td class="${st==='ok'?'ok':'bad'}">${st==='ok'?`Grouted ${esc(kort(b.stopt.dato||''))}`:st==='halv'?'Not confirmed grouted':'Not documented'}</td></tr>`}).join('')}</tbody></table></div>`:''}
+  ${n?`<div class="scroll" style="margin-top:10px"><table class="stack"><thead><tr><th>Well</th><th>Drilled</th><th>Depth</th><th>Casing</th><th>Plug at</th><th>Below casing</th><th>Collector</th><th>Status</th></tr></thead><tbody>${B.liste.map((b,i)=>{const st=bronnStatus(b);const under=+b?.plugg>0&&+b?.fores>0?+b.plugg-+b.fores:null;return `<tr><td>${bNavn(i+1,b)}</td><td class="n">${b?.boredato?esc(kort(b.boredato)):''}</td><td class="n">${b?.dybde?visTall(+b.dybde)+' m':''}</td><td class="n">${b?.fores?visTall(+b.fores)+' m':''}</td><td class="n">${b?.plugg?visTall(+b.plugg)+' m':''}</td><td class="n ${under!==null&&under<std?'bad':''}">${under!==null?visTall(Math.round(under*10)/10)+' m':''}</td><td class="${bKolOk(b)?'ok':'bad'}">${b?.vaeske||b?.kolDybde?esc([b.vaeske,+b.kolDybde>0?visTall(+b.kolDybde)+' m':''].filter(Boolean).join(' · '))+(b.trykktest?' · tested':' · not tested'):'Missing'}</td><td class="${st==='ok'?'ok':'bad'}">${st==='ok'?`Grouted ${esc(kort(b.stopt.dato||''))}`:st==='halv'?'Not confirmed grouted':'Not documented'}</td></tr>`}).join('')}</tbody></table></div>`:''}
   ${produktHtml(x)}
   ${avvik.length?`<p class="bad" style="margin-top:6px">Deviation: ${avvik.map(z=>`${bNavn(z.i+1)} plug ${visTall(Math.round(z.av.diff*10)/10)} m too high${z.b?.avvikGrunn?' ('+esc(z.b.avvikGrunn)+')':''}`).join('; ')}</p>`:''}</div>`;
 }
@@ -3804,7 +3804,7 @@ async function fdvRapport(x){
   await hentNavnFor(B.liste.filter(b=>b?.stopt).map(b=>b.stopt.uid));
   const m=v=>v||v===0?String(v).replace('.',','):'';
   const ufull=B.liste.filter(b=>bronnStatus(b)!=='ok').length;
-  const rader=B.liste.map((b,i)=>{const under=+b?.plugg>0&&+b?.fores>0?Math.round((+b.plugg-+b.fores)*10)/10:null;return `<tr><td>${bNavn(i+1)}</td><td>${b?.boredato?esc(kort(b.boredato)):''}</td><td>${m(b?.dybde)}</td><td>${m(b?.fores)}</td><td>${m(b?.plugg)}</td><td>${under!==null?m(under):''}</td><td>${b?.stopt?esc(kort(b.stopt.dato||'')):'Ikke bekreftet'}</td><td>${b?.stopt?esc(navnPa(b.stopt.uid)):''}</td><td>${esc([b?.vanntap?'Vanntapsmåling utført og ok':'',b?.masse?'Masse: '+b.masse+(b?.mengde?' ('+b.mengde+')':''):'',b?.kom,b?.avvikGrunn?'Avvik: '+b.avvikGrunn:''].filter(Boolean).join(' · '))}</td></tr>`}).join('');
+  const rader=B.liste.map((b,i)=>{const under=+b?.plugg>0&&+b?.fores>0?Math.round((+b.plugg-+b.fores)*10)/10:null;return `<tr><td>${bNavn(i+1,b)}</td><td>${b?.boredato?esc(kort(b.boredato)):''}</td><td>${m(b?.dybde)}</td><td>${m(b?.fores)}</td><td>${m(b?.plugg)}</td><td>${under!==null?m(under):''}</td><td>${b?.stopt?esc(kort(b.stopt.dato||'')):'Ikke bekreftet'}</td><td>${b?.stopt?esc(navnPa(b.stopt.uid)):''}</td><td>${esc([b?.vanntap?'Vanntapsmåling utført og ok':'',b?.masse?'Masse: '+b.masse+(b?.mengde?' ('+b.mengde+')':''):'',b?.kom,b?.avvikGrunn?'Avvik: '+b.avvikGrunn:''].filter(Boolean).join(' · '))}</td></tr>`}).join('');
   const html=`<!DOCTYPE html><html lang="no"><head><meta charset="utf-8"><title>FDV – Energibrønner – ${esc(x.navn)}</title><style>
 body{font-family:Arial,Helvetica,sans-serif;color:#111;margin:18mm 16mm;font-size:10.5pt;line-height:1.45}
 h1{font-size:20pt;margin:0 0 2mm}h2{font-size:13pt;margin:8mm 0 3mm;border-bottom:1px solid #999;padding-bottom:1mm}
@@ -3848,12 +3848,12 @@ async function nguHtml(x,opt={}){
 <div><b>Brukskode – Energi</b><ol><li>Enkelthusholdning</li><li>Gårdsbruk</li><li>Turistnæring</li><li>Større anlegg (f.eks. kontor, sykehus, industri, boligkompleks)</li></ol></div>
 <div><b>Brukskode – Undersøkelse / sonderboring</b><ol><li>Vannforsyning</li><li>Energi</li><li>Miljøundersøkelse / overvåking</li><li>Forskning</li></ol></div></div>
 </div></section>`;
-  const sider=B.liste.map((b,i)=>{b=b||{};const nr=bNavn(i+1);
+  const sider=B.liste.map((b,i)=>{b=b||{};const nr=bNavn(i+1,b);
     const lag=bLag(b).filter(r=>(r.til!==''&&r.til!==null)||r.mat);
     const rader=lag.map(r=>`<tr><td>${m(r.fra)}</td><td>${m(r.til)}</td><td></td><td></td><td></td><td></td><td class="v">${esc(r.mat||'')}</td></tr>`).join('')+'<tr><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>'.repeat(Math.max(0,7-lag.length));
     const spr=bSprekk(b).filter(r=>r.fra!==''&&r.fra!==null).map(r=>m(r.fra)+(r.til!==''&&r.til!==null&&r.til!==r.fra?'-'+m(r.til):'')+'m').join(', ');
     const slange=b.slange||(s.slange||'');
-    const del1=[`Brønnummer: ${nr.replace('EB','EB ')}`,b.vaeske?`Kollektorvæske: ${esc(b.vaeske)}`:'',slange?`Kollektorslangens material: ${esc(slange)}`:'',s.kollektor?`Kollektortype: ${esc(s.kollektor.split(' – ')[0])}`:'',+b.slangeLengde>0?`Kollektorslangenes lengde: ${m(b.slangeLengde)} m`:'',+b.kolDybde>0?`Kollektordybde: ${m(b.kolDybde)} m`:'',b.trykktest?`Trykktesting kollektorsystem: Trykktesting ${m(b.trykkBar||4)} bar, trykktesting tid ${m(b.trykkMin||30)} min, visuell inspeksjon (trykktest før installasjon)`:'',b.vanntap?'Vanntapsmåling utført og ok':''].filter(Boolean).join(', ');
+    const del1=[`Brønnummer: ${nr.replace(/^EB\s*/,'EB ')}`,b.vaeske?`Kollektorvæske: ${esc(b.vaeske)}`:'',slange?`Kollektorslangens material: ${esc(slange)}`:'',s.kollektor?`Kollektortype: ${esc(s.kollektor.split(' – ')[0])}`:'',+b.slangeLengde>0?`Kollektorslangenes lengde: ${m(b.slangeLengde)} m`:'',+b.kolDybde>0?`Kollektordybde: ${m(b.kolDybde)} m`:'',b.trykktest?`Trykktesting kollektorsystem: Trykktesting ${m(b.trykkBar||4)} bar, trykktesting tid ${m(b.trykkMin||30)} min, visuell inspeksjon (trykktest før installasjon)`:'',b.vanntap?'Vanntapsmåling utført og ok':''].filter(Boolean).join(', ');
     const del2=[spr?`Sprekker: ${spr}`:'',b.masse?`Gyst med: ${esc(b.masse)}${+b.plugg>0?`, plugg satt på ${m(b.plugg)} m`:''}`:'',b.kom?esc(b.kom):''].filter(Boolean).join('<br>');
     const [lat,lon]=String(b.koord||'').split(/[,;\s]+/).filter(Boolean);
     const borer=esc(b.borer||navnPa(b.boretAv||b.endretAv)||'');
@@ -3922,8 +3922,8 @@ async function nguSkjema(x){
   try{await dl.save({filename:navn,data:html});status('Well forms downloaded. Open the file and choose Save as PDF.')}catch{status('Download was cancelled.')}
 }
 function startBronner(){
-  db.collection('bronnpro').onSnapshot(s=>{for(const k of Object.keys(bronnPro))delete bronnPro[k];s.docs.forEach(d=>{bronnPro[d.id]=d.data()});tegnBronner();tegnProsjekter()},()=>{});
-  db.collection('bronner').onSnapshot(s=>{for(const k of Object.keys(bronner))delete bronner[k];s.docs.forEach(d=>{bronner[d.id]=d.data()});tegnBronner();tegnProsjekter()},()=>{});
+  db.collection('bronnpro').onSnapshot(s=>{for(const k of Object.keys(bronnPro))delete bronnPro[k];s.docs.forEach(d=>{bronnPro[d.id]=d.data()});tegnBronner();tegnProsjekter();if(typeof tegnHjem==='function')tegnHjem()},()=>{});
+  db.collection('bronner').onSnapshot(s=>{for(const k of Object.keys(bronner))delete bronner[k];s.docs.forEach(d=>{bronner[d.id]=d.data()});tegnBronner();tegnProsjekter();if(typeof tegnHjem==='function')tegnHjem()},()=>{});
 }
 
 // ================= Prosjektadresser og prosjektvelger =================
@@ -4344,7 +4344,7 @@ const fTall=v=>v||v===0?String(v).replace('.',','):'';
 const parseKoord=k=>{const z=String(k||'').split(/[,;\s]+/).filter(Boolean).map(Number);return z.length>=2&&isFinite(z[0])&&isFinite(z[1])&&Math.abs(z[0])<=90?{lat:z[0],lon:z[1]}:null};
 
 async function bronnplanBilde(B){
-  const pts=B.liste.map((b,i)=>({nr:bNavn(i+1),k:parseKoord(b?.koord)})).filter(p=>p.k);
+  const pts=B.liste.map((b,i)=>({nr:bNavn(i+1,b),k:parseKoord(b?.koord)})).filter(p=>p.k);
   if(!pts.length)return null;
   const W=1500,H=1050,pad=110;
   const px=(lat,lon,z)=>{const s=256*Math.pow(2,z),r=lat*Math.PI/180;return {x:(lon+180)/360*s,y:(1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*s}};
@@ -4416,7 +4416,7 @@ table{width:100%;border-collapse:collapse;font-size:8.6pt}table.kort td{white-sp
     // 1. Brønnplan
     status('FDV: lager brønnplan …');
     const plan=await bronnplanBilde(B);
-    {const rader=L.map((b,i)=>{const k=parseKoord(b?.koord);return `<tr><td>${bNavn(i+1)}</td><td class="n">${k?k.lat.toFixed(6):'–'}</td><td class="n">${k?k.lon.toFixed(6):'–'}</td><td class="n">${fTall(b?.dybde)}</td><td>${b?.boredato?esc(kort(b.boredato)):''}</td></tr>`});
+    {const rader=L.map((b,i)=>{const k=parseKoord(b?.koord);return `<tr><td>${bNavn(i+1,b)}</td><td class="n">${k?k.lat.toFixed(6):'–'}</td><td class="n">${k?k.lon.toFixed(6):'–'}</td><td class="n">${fTall(b?.dybde)}</td><td>${b?.boredato?esc(kort(b.boredato)):''}</td></tr>`});
       const sider=[];const forste=plan?`<div class="plan"><img src="${plan.url}"></div><p style="font-size:8.5pt;color:#555;margin-top:2mm">Koordinater i WGS84 (desimalgrader). ${plan.pts.length} av ${B.n} brønner har registrert posisjon.</p>`:'<div class="tom">Ingen brønner har registrert posisjon ennå.</div>';
       const tab=r=>`<table class="kort"><thead><tr><th>Brønn</th><th>Breddegrad (N)</th><th>Lengdegrad (Ø)</th><th>Dybde (m)</th><th>Boredato</th></tr></thead><tbody>${r.join('')}</tbody></table>`;
       const forsteRader=rader.slice(0,plan?12:30),rest=chunk(rader.slice(forsteRader.length),38);
@@ -4432,7 +4432,7 @@ table{width:100%;border-collapse:collapse;font-size:8.6pt}table.kort td{white-sp
 
     // 3. Støperapport
     {const std=+s.standard||STD;
-      const rader=L.map((b,i)=>{const under=+b?.plugg>0&&+b?.fores>0?Math.round((+b.plugg-+b.fores)*10)/10:null;return `<tr><td>${bNavn(i+1)}</td><td class="n">${fTall(b?.dybde)}</td><td class="n">${fTall(b?.fores)}</td><td class="n">${fTall(b?.plugg)}</td><td class="n">${under!==null?fTall(under):''}</td><td>${esc(b?.masse||'')}${b?.mengde?' ('+esc(b.mengde)+')':''}</td><td>${b?.stopt?esc(kort(b.stopt.dato||'')):'Ikke bekreftet'}</td><td>${b?.stopt?esc(navnPa(b.stopt.uid)):''}</td></tr>`});
+      const rader=L.map((b,i)=>{const under=+b?.plugg>0&&+b?.fores>0?Math.round((+b.plugg-+b.fores)*10)/10:null;return `<tr><td>${bNavn(i+1,b)}</td><td class="n">${fTall(b?.dybde)}</td><td class="n">${fTall(b?.fores)}</td><td class="n">${fTall(b?.plugg)}</td><td class="n">${under!==null?fTall(under):''}</td><td>${esc(b?.masse||'')}${b?.mengde?' ('+esc(b.mengde)+')':''}</td><td>${b?.stopt?esc(kort(b.stopt.dato||'')):'Ikke bekreftet'}</td><td>${b?.stopt?esc(navnPa(b.stopt.uid)):''}</td></tr>`});
       const ufull=L.filter(b=>!b?.stopt).length;const tab=r=>`<table class="kort"><thead><tr><th>Brønn</th><th>Dybde (m)</th><th>Foringsrør (m)</th><th>Plugg (m)</th><th>Under foringsrør (m)</th><th>Masse</th><th>Støpt dato</th><th>Utført av</th></tr></thead><tbody>${r.join('')}</tbody></table>`;
       const intro=`<table class="meta"><tr><td>Prosjekt</td><td><b>${esc(x.navn)}</b></td></tr>${s.kunde?`<tr><td>Kunde</td><td>${esc(s.kunde)}</td></tr>`:''}${s.adresse?`<tr><td>Adresse</td><td>${esc([s.adresse,s.sted].filter(Boolean).join(', '))}</td></tr>`:''}<tr><td>Antall brønner</td><td>${B.n}</td></tr></table>
       <h2>Utførelse</h2><p>Brønnene er tettet ved at det er satt plugg og støpt opp mot foringsrør. Krav: plugg satt minst ${fTall(std)} m under foringsrørets underkant.</p><h2>Brønnoversikt</h2>`;
@@ -4442,7 +4442,7 @@ table{width:100%;border-collapse:collapse;font-size:8.6pt}table.kort td{white-sp
       deler.push({tittel:'Støperapport',sider});}
 
     // 4. Trykktesting
-    {const rader=L.map((b,i)=>`<tr><td>${bNavn(i+1)}</td><td>${esc(b?.slange||s.slange||'')}</td><td>${esc(b?.vaeske||'')}</td><td class="n">${fTall(b?.kolDybde)}</td><td class="n">${fTall(b?.slangeLengde)}</td><td class="n">${b?.trykktest?fTall(b.trykkBar||4):''}</td><td class="n">${b?.trykktest?fTall(b.trykkMin||30):''}</td><td>${b?.trykktest?'OK':'Ikke registrert'}</td></tr>`);
+    {const rader=L.map((b,i)=>`<tr><td>${bNavn(i+1,b)}</td><td>${esc(b?.slange||s.slange||'')}</td><td>${esc(b?.vaeske||'')}</td><td class="n">${fTall(b?.kolDybde)}</td><td class="n">${fTall(b?.slangeLengde)}</td><td class="n">${b?.trykktest?fTall(b.trykkBar||4):''}</td><td class="n">${b?.trykktest?fTall(b.trykkMin||30):''}</td><td>${b?.trykktest?'OK':'Ikke registrert'}</td></tr>`);
       const tab=r=>`<table class="kort"><thead><tr><th>Brønn</th><th>Kollektorslange</th><th>Væske</th><th>Kollektordybde (m)</th><th>Slangelengde (m)</th><th>Trykk (bar)</th><th>Tid (min)</th><th>Resultat</th></tr></thead><tbody>${r.join('')}</tbody></table>`;
       const sider=chunk(rader,26).map((r,i)=>({html:side(i?'Trykktesting (forts.)':'Trykktesting',(i?'':`<p>Kollektorene er trykktestet med vann før installasjon, med visuell inspeksjon av koblinger og slange. Testtrykk og testtid per brønn:</p>`)+tab(r))}));
       const r=rapporter[`${dk}_trykk`];if(r?.fil)leggFil(sider,await vedlegg('trykktestrapport',r.fil),r.fil.navn);
@@ -4805,7 +4805,7 @@ function tegnTrtSkjema(){
    ${trtFelt('kwhPuls','kWh per effektpuls',s.kwhPuls,'number',String((TRT_BOKS[s.boks||'15']||TRT_BOKS['15']).kwhPuls))}${trtFelt('lPuls','Liter per strømningspuls',s.lPuls,'number','10')}
    <div class="knapper"><button type="button" id="trtKjor">Kjør analysen på nytt</button></div></div></details>
   <div id="trtResultat">${r?trtResHtml(s,r):s.fil?'<p class="k">Henter og analyserer filen …</p>':''}</div>`;
-  const bp=$('trtBronnPro');if(bp)bp.onchange=()=>{const B=bronnerFor(proKey(bp.value));$('trtBronnNr').innerHTML=B?B.liste.map((b,i)=>`<option value="${i}">${bNavn(i+1)}${b?.dybde?' – '+b.dybde+' m':''}</option>`).join(''):''};
+  const bp=$('trtBronnPro');if(bp)bp.onchange=()=>{const B=bronnerFor(proKey(bp.value));$('trtBronnNr').innerHTML=B?B.liste.map((b,i)=>`<option value="${i}">${bNavn(i+1,b)}${b?.dybde?' – '+b.dybde+' m':''}</option>`).join(''):''};
 }
 function trtResHtml(s,r){
   const fig=trtFigurer(r,s);trtRes.fig=fig;
@@ -4875,7 +4875,7 @@ document.addEventListener('click',async e=>{
     trtLesSkjema();const s=trtAktiv,bs=B.s||{};const jord=(b.lag||[]).find(l=>!/leire|sand|grus|morene|matjord|fyll|jord/i.test(l.mat||''));
     Object.assign(s,{dybde:b.dybde??s.dybde,kollektordyp:b.kolDybde||(b.slangeLengde?b.slangeLengde/2:b.dybde)||s.kollektordyp,grunnvann:b.vannstand??s.grunnvann,jorddyp:jord?jord.fra:(b.fjell||s.jorddyp),foring:b.fores??s.foring,diameter:b.hullDia||s.diameter,vaeske:b.vaeske||s.vaeske,boredato:b.boredato||s.boredato,
       kollektor:s.kollektor||(bs.kollektor?String(bs.kollektor).split(' – ')[0]:''),adresse:s.adresse||bs.adresse||'',sted:s.sted||bs.sted||'',kunde:s.kunde||bs.kunde||'',navn:s.navn||p,berggrunn:s.berggrunn||((b.lag||[]).slice(-1)[0]?.mat||'')});
-    tegnTrtSkjema();if(trtData)await trtKjor();status(`Hentet data fra ${bNavn(i+1)} på ${p}.`);return}
+    tegnTrtSkjema();if(trtData)await trtKjor();status(`Hentet data fra ${bNavn(i+1,b)} på ${p}.`);return}
   if(t.id==='trtRapport'){trtLesSkjema();if(trtAktiv.tekster)trtAktiv.tekster.auto=false;await trtRapport(t);return}
   if(t.id==='trtEed'){if(!trtRes)return;const r=trtRes,s=trtAktiv;const tekst=`EED – inndata fra TRT ${s.navn||''}\nTermisk konduktivitet: ${nf(r.lam,2)} W/mK\nVolumetrisk varmekapasitet: ${nf(r.C/1e6,2)} MJ/m³K\nUforstyrret grunntemperatur: ${nf(r.T0,2)} °C\nBorehullsmotstand (varmetilførsel): ${nf(r.Rb,4)} mK/W\nBorehullsmotstand (varmeuttak, +0,02–0,03): ${nf(r.Rb+0.02,3)}–${nf(r.Rb+0.03,3)} mK/W\nAktivt dyp: ${nf(r.Ha,0)} m · Borehullsdiameter: ${s.diameter||114} mm`;
     try{await navigator.clipboard.writeText(tekst);status('EED-verdiene er kopiert. Lim dem inn der du trenger dem.')}catch{alert(tekst)}return}
@@ -5067,6 +5067,6 @@ async function hentNavn(){
 })();
 }
 </script>
-<script>(function(){var V="1797620996",vist=false;function sjekk(){if(vist)return;fetch("versjon.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(t&&t!==V){vist=true;var b=document.createElement("div");b.className="mt-banner";b.style.cssText="position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9999;background:#F37A0A;color:#141619;padding:10px 16px;border-radius:10px;font-weight:600;display:flex;gap:12px;align-items:center;box-shadow:0 4px 18px rgba(0,0,0,.4)";b.innerHTML="<span>"+(window.mtSprak==="no"?"Ny versjon av appen er klar.":"A new version of the app is ready.")+"</span>";var k=document.createElement("button");k.textContent=window.mtSprak==="no"?"Oppdater":"Update";k.style.cssText="background:#141619;color:#fff;border:0;border-radius:8px;padding:6px 12px;cursor:pointer";k.onclick=function(){location.reload()};b.appendChild(k);document.body.appendChild(b)}}).catch(function(){})}sjekk();setInterval(sjekk,180000);document.addEventListener("visibilitychange",function(){if(!document.hidden)sjekk()})})();</script>
+<script>(function(){var V="1797621411",vist=false;function sjekk(){if(vist)return;fetch("versjon.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(t&&t!==V){vist=true;var b=document.createElement("div");b.className="mt-banner";b.style.cssText="position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9999;background:#F37A0A;color:#141619;padding:10px 16px;border-radius:10px;font-weight:600;display:flex;gap:12px;align-items:center;box-shadow:0 4px 18px rgba(0,0,0,.4)";b.innerHTML="<span>"+(window.mtSprak==="no"?"Ny versjon av appen er klar.":"A new version of the app is ready.")+"</span>";var k=document.createElement("button");k.textContent=window.mtSprak==="no"?"Oppdater":"Update";k.style.cssText="background:#141619;color:#fff;border:0;border-radius:8px;padding:6px 12px;cursor:pointer";k.onclick=function(){location.reload()};b.appendChild(k);document.body.appendChild(b)}}).catch(function(){})}sjekk();setInterval(sjekk,180000);document.addEventListener("visibilitychange",function(){if(!document.hidden)sjekk()})})();</script>
 </body>
 </html>
