@@ -26,7 +26,25 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 #mnMeny.apen{transform:none}
 .mn-topp{display:flex;align-items:center;justify-content:space-between;padding:14px 14px 6px 16px}
 .mn-x{background:none;border:0;color:var(--ink);font-size:20px;min-height:0;padding:6px 10px;cursor:pointer}
-.mn-gr{margin-top:14px}.mn-gt{font-weight:700;font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:var(--soft);padding:8px 16px}.mn-snart{font-size:11px;border:1px solid var(--line);border-radius:6px;padding:1px 6px;margin-left:6px;color:var(--soft)}
+.mn-gr{margin-top:14px}.mn-gt{font-weight:700;font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:var(--soft);padding:8px 16px}.pl-verktoy{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px}.pl-zoom{display:flex;align-items:center;gap:8px;flex-direction:row}
+.pl-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+.pl-rad{display:flex;min-width:max-content;border-bottom:1px solid var(--line)}
+.pl-nav{position:sticky;left:0;z-index:2;flex:0 0 210px;display:flex;align-items:center;gap:6px;padding:6px 10px;background:var(--panel);border-right:1px solid var(--line)}
+.pl-nav .k{margin-left:auto;font-size:12px;white-space:nowrap}
+.pl-rnavn{background:none;border:0;padding:0;min-height:0;font:inherit;font-weight:600;color:var(--ink);cursor:pointer;text-align:left}.pl-rnavn small{font-weight:400;color:var(--soft)}
+.pl-pluss{min-height:0;padding:2px 9px}
+.pl-tid{position:relative;height:38px}
+.pl-hode .pl-tid{height:auto}.pl-uker,.pl-dager{display:flex}.pl-uke{font-size:12px;padding:4px 4px 0;white-space:nowrap;border-left:1px solid var(--line)}
+.pl-dag{font-size:10px;color:var(--soft);text-align:center;padding:2px 0 4px}.pl-dag.helg{opacity:.5}.pl-dag.idag{color:#F37A0A;font-weight:700}
+.pl-omr{background:rgba(255,255,255,.03)}.pl-omr .pl-tid{display:flex;height:auto;padding:4px 0}
+.pl-kap{padding:0 6px}.pl-kapb{position:relative;height:22px;border-radius:11px;background:var(--bg);border:1px solid var(--line);overflow:hidden;font-size:12px}
+.pl-kapb i{position:absolute;inset:0 auto 0 0;background:rgba(143,150,160,.45)}.pl-kapb.over i{background:#c0392b}.pl-kapb span{position:relative;padding:0 8px;line-height:20px;white-space:nowrap}
+.pl-jobb{position:absolute;top:4px;height:30px;min-height:0;padding:0 6px;border-radius:6px;border:1px solid #F37A0A;background:rgba(243,122,10,.22);color:var(--ink);font:inherit;font-size:12px;text-align:left;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;cursor:pointer}
+.pl-jobb.forel{border-style:dashed;background:rgba(243,122,10,.1)}.pl-jobb.fr{border-color:var(--soft);background:var(--bg)}
+.pl-ikke{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:8px}
+.pl-kort{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;text-align:left;min-height:0;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:inherit;font-size:14px;cursor:pointer}.pl-kort small{flex-basis:100%}
+.pl-prikk{width:10px;height:10px;border-radius:50%;display:inline-block}.pl-prikk.rod{background:#c0392b}.pl-prikk.gul{background:#e0a30b}
+.mn-snart{font-size:11px;border:1px solid var(--line);border-radius:6px;padding:1px 6px;margin-left:6px;color:var(--soft)}
 .mn-p{display:flex;justify-content:space-between;align-items:center;width:100%;background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;color:var(--ink);font:inherit;font-size:15px;padding:12px 16px;min-height:0;text-align:left;cursor:pointer}
 .mn-p:hover,.mn-p:focus-visible{background:rgba(255,255,255,.06)}.mn-p.aktiv{box-shadow:inset 3px 0 0 #F37A0A;background:rgba(243,122,10,.12);font-weight:600}
 .hj-rad{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:12px}
@@ -41,14 +59,14 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
-<script src="supabase.js?v=1797579258"></script>
-<link rel="stylesheet" href="mt-runtime.css?v=1797579258">
-<script src="mt-sprak.js?v=1797579258"></script>
-<script src="mt-runtime.js?v=1797579258"></script>
-<script src="mt-les.js?v=1797579258"></script>
+<script src="supabase.js?v=1797580252"></script>
+<link rel="stylesheet" href="mt-runtime.css?v=1797580252">
+<script src="mt-sprak.js?v=1797580252"></script>
+<script src="mt-runtime.js?v=1797580252"></script>
+<script src="mt-les.js?v=1797580252"></script>
 <link rel="stylesheet" href="leaflet/leaflet.css">
 <script src="leaflet/leaflet.js"></script>
-<script src="mt-kart.js?v=1797579258"></script>
+<script src="mt-kart.js?v=1797580252"></script>
 
 <style>
 header{padding:28px 0 8px}
@@ -61,7 +79,7 @@ nav button[aria-pressed=true]{background:var(--rose);color:#141619;border-color:
 </style>
 <header><div class="wrap">
   <div style="display:flex;align-items:center"><button type="button" id="mnKnapp" class="mn-knapp" aria-label="Menu" aria-expanded="false" aria-controls="mnMeny">☰</button><div><h1></h1><p id="hei"></p></div></div>
-  <nav id="faner" hidden><button id="tHjem" aria-pressed="false">Home</button><button id="tKommer" aria-pressed="false">Soon</button><button id="tFor" aria-pressed="true">Log hours</button><button id="tCont" aria-pressed="false">Containers</button><button id="tBronn" aria-pressed="false">Wells &amp; reports</button><button id="tLager" aria-pressed="false">Warehouse</button><button id="tTrt" aria-pressed="false" hidden>TRT/EED</button><button id="tPro" aria-pressed="false" hidden>Projects</button><button id="tOver" aria-pressed="false" hidden>Overview (admin)</button><button id="tAns" aria-pressed="false" hidden>Employees</button></nav>
+  <nav id="faner" hidden><button id="tHjem" aria-pressed="false">Home</button><button id="tKommer" aria-pressed="false">Soon</button><button id="tPlan" aria-pressed="false">Planning</button><button id="tFor" aria-pressed="true">Log hours</button><button id="tCont" aria-pressed="false">Containers</button><button id="tBronn" aria-pressed="false">Wells &amp; reports</button><button id="tLager" aria-pressed="false">Warehouse</button><button id="tTrt" aria-pressed="false" hidden>TRT/EED</button><button id="tPro" aria-pressed="false" hidden>Projects</button><button id="tOver" aria-pressed="false" hidden>Overview (admin)</button><button id="tAns" aria-pressed="false" hidden>Employees</button></nav>
 </div><div class="wrap"><p id="status" role="status">Connecting …</p><button type="button" id="cVarsel" class="cvarsel" hidden></button><button type="button" id="rVarsel" class="cvarsel rv" hidden></button><button type="button" id="oVarsel" class="cvarsel rv" hidden></button><input type="file" id="rFil" accept="application/pdf,image/*" hidden><input type="file" id="bFotoFil" accept="image/*" capture="environment" hidden><input type="file" id="pDokFil" accept="application/pdf,image/*" hidden></div></header>
 
 <style>
@@ -102,6 +120,8 @@ input[type=date]::-webkit-calendar-picker-indicator{position:absolute;inset:0;wi
 </style>
 <div id="mnSkygge" hidden></div><nav id="mnMeny" aria-label="Main menu"></nav>
 <section id="vHjem" hidden><div class="wrap"><div id="hjemInnhold"></div></div></section>
+<section id="vPlan" hidden><div class="wrap" style="max-width:none"><div id="planInnhold"></div></div></section>
+<div class="dlg" id="dlgPlan" hidden><form novalidate onsubmit="return false" id="plDlgInn" style="display:grid;grid-template-columns:1fr 1fr;gap:12px"></form></div>
 <section id="vKommer" hidden><div class="wrap"><div id="kommerInnhold"></div></div></section>
 <section id="vFor"><div class="wrap">
   <form id="skjema" novalidate>
@@ -1031,9 +1051,9 @@ $('reqForm').addEventListener('submit',async e=>{
 // Faner
 function fane(n){
   if(n===true)n='over';if(n===false)n='for';
-  const F={hjem:['vHjem','tHjem'],kommer:['vKommer','tKommer'],for:['vFor','tFor'],cont:['vCont','tCont'],ue:['vUe','tCont'],trt:['vTrt','tTrt'],bronn:['vBronn','tBronn'],lager:['vLager','tLager'],pro:['vPro','tPro'],over:['vOver','tOver'],ans:['vAns','tAns']};
+  const F={hjem:['vHjem','tHjem'],kommer:['vKommer','tKommer'],plan:['vPlan','tPlan'],for:['vFor','tFor'],cont:['vCont','tCont'],ue:['vUe','tCont'],trt:['vTrt','tTrt'],bronn:['vBronn','tBronn'],lager:['vLager','tLager'],pro:['vPro','tPro'],over:['vOver','tOver'],ans:['vAns','tAns']};
   for(const[k,[v,t]]of Object.entries(F)){$(v).hidden=k!==n;$(t).setAttribute('aria-pressed',k===n)}if(n==='ue')$('tCont').setAttribute('aria-pressed',true);
-  if(n==='hjem')tegnHjem();if(n==='kommer')tegnKommer();if(n==='over')visOversikt();if(n==='lager')tegnLager();if(n==='pro')tegnProsjekter();if(n==='cont')tegnCont();if(n==='ue')tegnUe();if(n==='trt')tegnTrt();if(n==='bronn')tegnBronner(true);if(n==='ans')tegnAnsatte();
+  if(n==='hjem')tegnHjem();if(n==='kommer')tegnKommer();if(n==='plan')tegnPlan();if(n==='over')visOversikt();if(n==='lager')tegnLager();if(n==='pro')tegnProsjekter();if(n==='cont')tegnCont();if(n==='ue')tegnUe();if(n==='trt')tegnTrt();if(n==='bronn')tegnBronner(true);if(n==='ans')tegnAnsatte();
 }
 $('tFor').addEventListener('click',()=>fane('for'));
 $('tLager').addEventListener('click',()=>fane('lager'));
@@ -1666,16 +1686,16 @@ async function byttVarenr(gml,ny){
 // ===== Sidemeny (som Rock) og startside med produksjonsstatistikk =====
 const MENY=[
   ['',[['tHjem','Home']]],
-  ['Production planning',[['tBronn','Drilling'],['k:kollektor','Collectors, horizontal & digging'],['tOver','Overview & reports']]],
+  ['Production planning',[['pl:boring','Drilling'],['pl:kollektor','Collector installation'],['k:horisontal','Horizontal & digging'],['tOver','Overview & reports'],['tBronn','Wells & reports']]],
   ['Fleet, subcontractors & logistics',[['k:flate','Fleet & maintenance'],['ue','Subcontractors'],['tCont','Containers'],['tLager','Logistics & warehouse']]],
   ['Projects',[['tPro','Project management'],['k:kart','Project map'],['k:reklamasjon','Claims']]],
   ['Sales & tendering',[['k:salg','Sales'],['tTrt','Tendering & design (TRT/EED)']]],
   ['Staff',[['tFor','Log hours'],['tAns','Employees']]]
 ];
-const KOMMER={kollektor:'Collectors, horizontal & digging',flate:'Fleet & maintenance',kart:'Project map',reklamasjon:'Claims',salg:'Sales'};
+const KOMMER={horisontal:'Horizontal & digging',flate:'Fleet & maintenance',kart:'Project map',reklamasjon:'Claims',salg:'Sales'};
 let kommerAktiv='';
-const mnSynlig=id=>id.startsWith('k:')?(admin||eier):id==='ue'?($('tCont')&&!$('tCont').hidden):($(id)&&!$(id).hidden);
-const mnAktiv=id=>id.startsWith('k:')?(!$('vKommer').hidden&&kommerAktiv===id.slice(2)):id==='ue'?!$('vUe').hidden:id==='tCont'?!$('vCont').hidden:$(id)?.getAttribute('aria-pressed')==='true';
+const mnSynlig=id=>id.startsWith('pl:')?(admin||($('tBronn')&&!$('tBronn').hidden)):id.startsWith('k:')?(admin||eier):id==='ue'?($('tCont')&&!$('tCont').hidden):($(id)&&!$(id).hidden);
+const mnAktiv=id=>id.startsWith('pl:')?(!$('vPlan').hidden&&planTavle===id.slice(3)):id.startsWith('k:')?(!$('vKommer').hidden&&kommerAktiv===id.slice(2)):id==='ue'?!$('vUe').hidden:id==='tCont'?!$('vCont').hidden:$(id)?.getAttribute('aria-pressed')==='true';
 function tegnMeny(){
   const m=$('mnMeny');if(!m)return;
   m.innerHTML=`<div class="mn-topp"><b>${esc(window.MT?.firma?.name||'')}</b><button type="button" class="mn-x" data-mnlukk aria-label="Close menu">✕</button></div>`+MENY.map(([g,L])=>{const v=L.filter(([id])=>mnSynlig(id));if(!v.length)return '';
@@ -1686,7 +1706,7 @@ function apneMeny(ja){const m=$('mnMeny');if(!m)return;if(ja)tegnMeny();m.classL
 document.addEventListener('click',e=>{
   if(e.target.closest('#mnKnapp')){apneMeny(!$('mnMeny').classList.contains('apen'));return}
   if(e.target.closest('[data-mnlukk]')||e.target.id==='mnSkygge'){apneMeny(false);return}
-  const g=e.target.closest('[data-mngaa]');if(g){apneMeny(false);const id=g.dataset.mngaa;if(id.startsWith('k:')){kommerAktiv=id.slice(2);fane('kommer')}else if(id==='ue')fane('ue');else $(id).click();window.scrollTo(0,0)}
+  const g=e.target.closest('[data-mngaa]');if(g){apneMeny(false);const id=g.dataset.mngaa;if(id.startsWith('pl:')){planTavle=id.slice(3);fane('plan')}else if(id.startsWith('k:')){kommerAktiv=id.slice(2);fane('kommer')}else if(id==='ue')fane('ue');else $(id).click();window.scrollTo(0,0)}
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('mnMeny')?.classList.contains('apen'))apneMeny(false)});
 $('tHjem').addEventListener('click',()=>fane('hjem'));
@@ -1736,6 +1756,127 @@ document.addEventListener('click',async e=>{
   const s=e.target.closest('[data-hjslett]');if(s){bekreft(s,'Tap again to delete',async()=>{try{await db.doc(`produksjon/${s.dataset.hjslett}`).delete()}catch{status('Could not delete.')}});return}
   if(e.target.id==='hjInnst'){try{await db.doc('innst/produksjon').set({type:$('hjType').value,navn:$('hjNavn').value.trim()||($('hjType').value==='boring'?'Drilled metres':'Production'),enhet:$('hjEnh').value.trim()});status('Settings saved.')}catch{status('Could not save. Only the owner can change this.')}}
 });
+
+// ===== Planlegging: boring og kollektor (rigger/lag på tidslinje, jobber fra prosjekter) =====
+const planRess={},planJobb={};let planTavle='boring',planFra=null,planDagB=34,planSok='',planRessRed=null,planJobbRed=null;
+const PLAN_UKER=10;
+const PLAN_TAVLER={boring:{navn:'Drilling',ress:'Rig',enh:'m'},kollektor:{navn:'Collector installation',ress:'Crew / truck',enh:'m'}};
+function startPlan(){
+  db.collection('planress').onSnapshot(s=>{for(const k of Object.keys(planRess))delete planRess[k];s.docs.forEach(d=>{planRess[d.id]={...d.data(),id:d.id}});tegnPlanHvisApen()},()=>{});
+  db.collection('planjobb').onSnapshot(s=>{for(const k of Object.keys(planJobb))delete planJobb[k];s.docs.forEach(d=>{planJobb[d.id]={...d.data(),id:d.id}});tegnPlanHvisApen()},()=>{});
+}
+function tegnPlanHvisApen(){if(!$('vPlan').hidden)tegnPlan()}
+const pDato=s=>{const [y,m,d]=String(s).split('-').map(Number);return new Date(y,m-1,d)};
+const pPluss=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
+const pHelg=d=>d.getDay()===0||d.getDay()===6;
+function pTilVirkedag(d){let x=new Date(d);while(pHelg(x))x=pPluss(x,1);return x}
+function pSlutt(start,dager){let x=pTilVirkedag(start),n=Math.max(1,Math.ceil(dager));while(--n>0){x=pPluss(x,1);while(pHelg(x))x=pPluss(x,1)}return x}
+function pVirkedager(fra,til){const L=[];for(let x=new Date(fra);x<=til;x=pPluss(x,1))if(!pHelg(x))L.push(iso(x));return L}
+const pDagIdx=d=>Math.round((pDato(iso(d))-planFra)/864e5);
+function jobbDager(j){if(j.type==='fravaer')return Math.max(1,+j.dager||1);if(+j.dager>0)return +j.dager;const r=planRess[j.ress];return Math.max(1,Math.ceil((+j.meter||0)/Math.max(1,+r?.kap||200)))}
+// Prosjektgrunnlag: brønner, planlagt dybde, ferdig
+function planGrunnlag(){
+  const P=prosjektData(),ut=[];
+  for(const [dk,bp] of Object.entries(bronnPro)){const n=+bp.antall||0;if(!n)continue;
+    const x=Object.values(P).find(p=>docKey(p.key)===dk);const navn=bp.prosjekt||x?.navn||dk;
+    const dyb=+bp.dybdePlan||0,liste=Array.from({length:n},(_,i)=>bronner[`${dk}_b${i+1}`]);
+    const ferdig=liste.filter(b=>planTavle==='kollektor'?+b?.kolDybde>0:+b?.dybde>0).length;
+    const meterTot=n*dyb,planlagt=Object.values(planJobb).filter(j=>j.tavle===planTavle&&j.type!=='fravaer'&&j.key===bp.key).reduce((s,j)=>s+(+j.meter||0),0);
+    const adr=[bp.adresse||adrFor(navn)?.adresse,bp.sted||adrFor(navn)?.sted].filter(Boolean).join(', ');
+    ut.push({dk,key:bp.key||x?.key||dk,navn,adr,n,dyb,ferdig,meterTot,planlagt,rest:Math.max(0,meterTot-planlagt),kunde:bp.kunde||''});
+  }
+  return ut;
+}
+function tegnPlan(){
+  const el=$('planInnhold');if(!el)return;const T=PLAN_TAVLER[planTavle];const kan=admin;
+  if(!planFra){const m=new Date();m.setHours(0,0,0,0);m.setDate(m.getDate()-((m.getDay()+6)%7));planFra=m}
+  const dager=PLAN_UKER*7,W=planDagB,til=pPluss(planFra,dager-1);
+  const R=Object.values(planRess).filter(r=>r.tavle===planTavle).sort((a,b)=>(a.omr||'').localeCompare(b.omr||'','nb')||(+a.rekk||0)-(+b.rekk||0)||(a.navn||'').localeCompare(b.navn||'','nb'));
+  const J=Object.values(planJobb).filter(j=>j.tavle===planTavle);
+  const q=nk(planSok);const treff=j=>!q||nk((j.prosjekt||'')+' '+(j.adresse||'')+' '+(j.tekst||'')).includes(q);
+  // ukehode
+  let uh='',dh='';for(let w=0;w<PLAN_UKER;w++){const d=pPluss(planFra,w*7);uh+=`<div class="pl-uke" style="width:${7*W}px"><b>${ukeNr(d)}</b>, ${esc(kort(iso(d)))}</div>`}
+  const DN=['SU','MO','TU','WE','TH','FR','SA'];const idag=iso(new Date());
+  for(let i=0;i<dager;i++){const d=pPluss(planFra,i);dh+=`<div class="pl-dag${pHelg(d)?' helg':''}${iso(d)===idag?' idag':''}" style="width:${W}px">${DN[d.getDay()]}</div>`}
+  const bakgrunn=`background-image:repeating-linear-gradient(90deg,transparent 0 ${W-1}px,var(--line) ${W-1}px ${W}px),repeating-linear-gradient(90deg,transparent 0 ${5*W}px,rgba(255,255,255,.035) ${5*W}px ${7*W}px)`;
+  // kapasitet per område per uke
+  const omrader=[...new Set(R.map(r=>r.omr||'No area'))];
+  const fordel=(j)=>{const s=pTilVirkedag(pDato(j.start)),e=pSlutt(s,jobbDager(j)),v=pVirkedager(s,e);return {v,perDag:(+j.meter||0)/Math.max(1,v.length)}};
+  const omrRad=omr=>{const rr=R.filter(r=>(r.omr||'No area')===omr);let h='';
+    for(let w=0;w<PLAN_UKER;w++){const a=pPluss(planFra,w*7),b=pPluss(a,6),A=iso(a),B=iso(b);let kap=0,pl=0;
+      for(const r of rr){const fr=J.filter(j=>j.ress===r.id&&j.type==='fravaer'&&j.start).flatMap(j=>{const s=pTilVirkedag(pDato(j.start));return pVirkedager(s,pSlutt(s,jobbDager(j)))});
+        for(const d of pVirkedager(a,b))if(!fr.includes(d))kap+=+r.kap||0;
+        for(const j of J.filter(j=>j.ress===r.id&&j.type!=='fravaer'&&j.start)){const f=fordel(j);pl+=f.v.filter(d=>d>=A&&d<=B).length*f.perDag}}
+      const p=kap?Math.min(100,pl/kap*100):0;h+=`<div class="pl-kap" style="width:${7*W}px"><div class="pl-kapb${pl>kap&&kap?' over':''}"><i style="width:${p}%"></i><span><b>${visTall(Math.round(pl))}</b> / ${visTall(kap)} ${T.enh}</span></div></div>`}
+    return `<div class="pl-rad pl-omr"><div class="pl-nav"><b>${esc(omr)}</b></div><div class="pl-tid">${h}</div></div>`};
+  const ressRad=r=>{const jb=J.filter(j=>j.ress===r.id&&j.start&&treff(j)).map(j=>{const s=pTilVirkedag(pDato(j.start)),e=pSlutt(s,jobbDager(j));const i0=Math.max(0,pDagIdx(s)),i1=Math.min(dager-1,pDagIdx(e));if(pDagIdx(e)<0||pDagIdx(s)>dager-1)return '';
+      const fr=j.type==='fravaer';const g=fr?null:planGrunnlag().find(x=>x.key===j.key);
+      return `<button type="button" class="pl-jobb${fr?' fr':''}${j.status==='forelopig'?' forel':''}" ${kan?'draggable="true"':''} data-pljobb="${esc(j.id)}" style="left:${i0*W+1}px;width:${(i1-i0+1)*W-3}px" title="${esc(fr?(j.tekst||'Absence'):`${j.prosjekt} · ${visTall(+j.meter||0)} ${T.enh}`)}">${fr?`<b>Other</b>, ${esc(j.tekst||'')}`:`<b>${g?`${g.ferdig}/${g.n}, `:''}${visTall(+j.meter||0)} ${T.enh}</b>, ${esc(j.adresse||j.prosjekt||'')}`}</button>`}).join('');
+    return `<div class="pl-rad"><div class="pl-nav"><button type="button" class="pl-rnavn" data-plress="${esc(r.id)}">${esc(r.navn||'')}${r.nr?` <small>(${esc(r.nr)})</small>`:''}</button><span class="k">${visTall(+r.kap||0)} ${T.enh}/d</span>${kan?`<button type="button" class="lite pl-pluss" data-plfravaer="${esc(r.id)}" aria-label="Add absence for ${esc(r.navn||'')}">+</button>`:''}</div><div class="pl-tid pl-drop" data-plrad="${esc(r.id)}" style="${bakgrunn};width:${dager*W}px">${jb}</div></div>`};
+  const grunn=planGrunnlag();
+  const ikke=grunn.filter(g=>g.rest>0||!g.dyb).filter(g=>!q||nk(g.navn+' '+g.adr).includes(q));
+  const uplassert=J.filter(j=>!j.ress||!j.start).filter(treff);
+  el.innerHTML=`<div class="pl-verktoy"><div class="knapper" style="margin:0">${Object.entries(PLAN_TAVLER).map(([k,t])=>`<button type="button" data-pltavle="${k}" class="${k===planTavle?'primar':''}">${esc(t.navn)}</button>`).join('')}</div>
+    <input type="search" id="plSok" placeholder="Find project or address" value="${esc(planSok)}" autocomplete="off" style="max-width:240px">
+    <div class="knapper" style="margin:0"><button type="button" data-plnav="-7" aria-label="Previous week">‹</button><button type="button" data-plnav="0">Today</button><button type="button" data-plnav="7" aria-label="Next week">›</button></div>
+    <label class="pl-zoom">Zoom<input type="range" id="plZoom" min="18" max="70" value="${W}"></label>
+    ${kan?`<button type="button" id="plNyRess">+ ${esc(T.ress)}</button>`:''}</div>
+  ${R.length?'':`<p class="tom">No ${esc(T.ress.toLowerCase())}s yet.${kan?` Press «+ ${esc(T.ress)}» to add one, with its capacity in metres per day.`:''}</p>`}
+  <div class="pl-wrap"><div class="pl-rad pl-hode"><div class="pl-nav"><b>${esc(T.navn)}</b></div><div class="pl-tid"><div class="pl-uker">${uh}</div><div class="pl-dager">${dh}</div></div></div>
+  ${omrader.map(o=>omrRad(o)+R.filter(r=>(r.omr||'No area')===o).map(ressRad).join('')).join('')}</div>
+  <div class="lseksjon" style="margin-top:16px"><div class="tabhode"><h2 style="margin:0">Unallocated</h2><span class="k">${ikke.length} projects · ${visTall(ikke.reduce((s,g)=>s+g.rest,0))} ${T.enh}</span></div>
+  <p class="k" style="margin:6px 0 10px">Projects with wells come here automatically. ${kan?'Drag one onto a row and day, or tap it to plan it.':''}</p>
+  <div class="pl-ikke">${uplassert.map(j=>`<button type="button" class="pl-kort" ${kan?'draggable="true"':''} data-pljobb="${esc(j.id)}"><b>${visTall(+j.meter||0)} ${T.enh}</b> ${esc(j.adresse||j.prosjekt||'')}<small class="k">not placed</small></button>`).join('')}
+  ${ikke.map(g=>`<button type="button" class="pl-kort" ${kan?'draggable="true"':''} data-plpro="${esc(g.key)}"><span class="pl-prikk ${g.ferdig?'gul':'rod'}" aria-hidden="true"></span><b>${g.ferdig}/${g.n}${g.dyb?`, ${visTall(g.rest)} ${T.enh}`:''}</b> ${esc(g.adr||g.navn)}<small class="k">${esc(g.navn)}${g.dyb?'':' · planned depth missing'}${g.planlagt?` · ${visTall(g.planlagt)} ${T.enh} planned`:''}</small></button>`).join('')||'<p class="tom">Nothing waiting.</p>'}</div></div>`;
+}
+// ---- dialog ----
+function apnePlanDlg(html){$('plDlgInn').innerHTML=html;$('dlgPlan').hidden=false}
+function jobbDlg(j,ny){
+  const T=PLAN_TAVLER[planTavle],R=Object.values(planRess).filter(r=>r.tavle===planTavle);planJobbRed={...j};const fr=j.type==='fravaer';
+  apnePlanDlg(`<h2 style="grid-column:1/-1">${fr?'Absence':esc(j.prosjekt||'Job')}</h2>${fr?'':`<p class="k" style="grid-column:1/-1">${esc(j.adresse||'')}</p>`}
+  <label>${esc(T.ress)}<select id="pjRess"><option value="">Not placed</option>${R.map(r=>`<option value="${esc(r.id)}"${r.id===j.ress?' selected':''}>${esc(r.navn)}${r.nr?' ('+esc(r.nr)+')':''}</option>`).join('')}</select></label>
+  <label>Start<input type="date" id="pjStart" value="${esc(j.start||'')}"></label>
+  ${fr?`<label>Text<input id="pjTekst" value="${esc(j.tekst||'')}" placeholder="E.g. Christmas holiday"></label><label>Work days<input type="number" id="pjDager" min="1" step="1" value="${esc(j.dager||5)}"></label>`:
+  `<label>Metres<input type="number" id="pjMeter" min="0" step="1" value="${esc(j.meter||'')}"></label><label>Work days (empty = from capacity)<input type="number" id="pjDager" min="0" step="0.5" value="${esc(j.dager||'')}"></label>
+  <label>Status<select id="pjStatus"><option value="planlagt"${j.status!=='forelopig'?' selected':''}>Planned</option><option value="forelopig"${j.status==='forelopig'?' selected':''}>Preliminary</option></select></label>`}
+  <div class="knapper" style="grid-column:1/-1">${admin?`<button type="button" class="primar" id="pjLagre">Save</button>${ny?'':'<button type="button" class="fare" id="pjSlett">Delete</button>'}`:''}<button type="button" data-lukk>Close</button></div>`);
+}
+function ressDlg(r){const T=PLAN_TAVLER[planTavle];planRessRed=r?{...r}:{tavle:planTavle};
+  apnePlanDlg(`<h2 style="grid-column:1/-1">${r?'Edit':'New'} ${esc(T.ress.toLowerCase())}</h2>
+  <label>Name (e.g. the driller)<input id="prNavn" value="${esc(r?.navn||'')}"></label><label>Number<input id="prNr" value="${esc(r?.nr||'')}" placeholder="E.g. 4432"></label>
+  <label>Capacity (${T.enh} per work day)<input type="number" id="prKap" min="0" step="10" value="${esc(r?.kap||'')}"></label><label>Area<input id="prOmr" value="${esc(r?.omr||'')}" placeholder="E.g. Kløfta"></label>
+  <label>Order<input type="number" id="prRekk" step="1" value="${esc(r?.rekk||0)}"></label>
+  <div class="knapper" style="grid-column:1/-1">${admin?`<button type="button" class="primar" id="prLagre">Save</button>${r?'<button type="button" class="fare" id="prSlett">Delete</button>':''}`:''}<button type="button" data-lukk>Close</button></div>`)}
+function nyJobbFraPro(key,ress,start){const g=planGrunnlag().find(x=>x.key===key);if(!g)return null;
+  return {tavle:planTavle,type:'jobb',key:g.key,prosjekt:g.navn,adresse:g.adr,meter:g.rest||0,ress:ress||'',start:start||'',status:'planlagt'}}
+async function lagreJobb(j){const id=j.id||nyId();const d={...j};delete d.id;d.endret=Date.now();await db.doc(`planjobb/${id}`).set(d);return id}
+document.addEventListener('click',async e=>{
+  if(!$('vPlan')||($('vPlan').hidden&&!e.target.closest('#dlgPlan')))return;
+  const t=e.target.closest('[data-pltavle]');if(t){planTavle=t.dataset.pltavle;tegnPlan();return}
+  const n=e.target.closest('[data-plnav]');if(n){const v=+n.dataset.plnav;if(!v)planFra=null;else planFra=pPluss(planFra,v);tegnPlan();return}
+  if(e.target.id==='plNyRess'){ressDlg(null);return}
+  const r=e.target.closest('[data-plress]');if(r){ressDlg(planRess[r.dataset.plress]);return}
+  const f=e.target.closest('[data-plfravaer]');if(f){jobbDlg({tavle:planTavle,type:'fravaer',ress:f.dataset.plfravaer,start:iso(pTilVirkedag(new Date())),dager:5,tekst:''},true);return}
+  const j=e.target.closest('[data-pljobb]');if(j){jobbDlg(planJobb[j.dataset.pljobb],false);return}
+  const p=e.target.closest('[data-plpro]');if(p){const nj=nyJobbFraPro(p.dataset.plpro);if(nj)jobbDlg(nj,true);return}
+  if(e.target.id==='pjLagre'){const x=planJobbRed;x.ress=$('pjRess').value;x.start=$('pjStart').value;x.dager=+$('pjDager').value||(x.type==='fravaer'?1:0);
+    if(x.type==='fravaer')x.tekst=$('pjTekst').value.trim();else{x.meter=+$('pjMeter').value||0;x.status=$('pjStatus').value}
+    if(x.ress&&!x.start){status('Choose a start date.');return}
+    try{await lagreJobb(x);$('dlgPlan').hidden=true;status('Saved.')}catch(err){status('Could not save: '+(err?.message||err))}return}
+  if(e.target.id==='pjSlett'){bekreft(e.target,'Tap again to delete',async()=>{try{await db.doc(`planjobb/${planJobbRed.id}`).delete();$('dlgPlan').hidden=true}catch{status('Could not delete.')}});return}
+  if(e.target.id==='prLagre'){const x=planRessRed;x.navn=$('prNavn').value.trim();x.nr=$('prNr').value.trim();x.kap=+$('prKap').value||0;x.omr=$('prOmr').value.trim();x.rekk=+$('prRekk').value||0;
+    if(!x.navn){$('prNavn').focus();return}const id=x.id||nyId();delete x.id;try{await db.doc(`planress/${id}`).set(x);$('dlgPlan').hidden=true;status('Saved.')}catch(err){status('Could not save: '+(err?.message||err))}return}
+  if(e.target.id==='prSlett'){bekreft(e.target,'Tap again to delete',async()=>{try{await db.doc(`planress/${planRessRed.id}`).delete();for(const j of Object.values(planJobb))if(j.ress===planRessRed.id)await db.doc(`planjobb/${j.id}`).set({...j,id:undefined,ress:''});$('dlgPlan').hidden=true}catch{status('Could not delete.')}});return}
+});
+document.addEventListener('input',e=>{if(e.target.id==='plSok'){planSok=e.target.value;const p=e.target.selectionStart;tegnPlan();const s=$('plSok');s.focus();s.setSelectionRange(p,p)}if(e.target.id==='plZoom'){planDagB=+e.target.value;tegnPlan()}});
+// dra og slipp
+document.addEventListener('dragstart',e=>{const j=e.target.closest?.('[data-pljobb],[data-plpro]');if(!j||!admin)return;e.dataTransfer.setData('text/plain',j.dataset.pljobb?'j:'+j.dataset.pljobb:'p:'+j.dataset.plpro);e.dataTransfer.effectAllowed='move'});
+document.addEventListener('dragover',e=>{const d=e.target.closest?.('.pl-drop');if(d&&admin){e.preventDefault();e.dataTransfer.dropEffect='move'}});
+document.addEventListener('drop',async e=>{const d=e.target.closest?.('.pl-drop');if(!d||!admin)return;e.preventDefault();
+  const v=e.dataTransfer.getData('text/plain');const x=e.clientX-d.getBoundingClientRect().left;const dag=iso(pTilVirkedag(pPluss(planFra,Math.max(0,Math.floor(x/planDagB)))));
+  try{if(v.startsWith('j:')){const j=planJobb[v.slice(2)];if(!j)return;await lagreJobb({...j,ress:d.dataset.plrad,start:dag})}
+    else if(v.startsWith('p:')){const nj=nyJobbFraPro(v.slice(2),d.dataset.plrad,dag);if(!nj)return;if(!nj.meter){jobbDlg(nj,true);return}await lagreJobb(nj)}
+  }catch(err){status('Could not move: '+(err?.message||err))}});
 
 function tegnLager(){
   if(!artLastet)return;
@@ -3166,7 +3307,7 @@ function bronnHtml(x){
   const std=+s.standard||STD;
   const avvik=B?B.liste.map((b,i)=>({b,i,av:bronnAvvik(b,std)})).filter(z=>z.av):[];
   return `<div><div class="tabhode"><h3 style="margin:0">Wells</h3>${n?`<span class="${ferdig===n?'ok':'bad'}">${ferdig} of ${n} grouted</span>`:''}</div>
-  ${eier?`<div class="ansform" style="margin-top:8px"><label>Number of wells<input type="number" min="0" step="1" id="bpAnt" value="${esc(s.antall||'')}"></label><label>Customer<input id="bpKunde" value="${esc(s.kunde||'')}" autocomplete="off"></label><label>Site address<input id="bpAdr" value="${esc(s.adresse||'')}" autocomplete="off"></label><label>Min. depth below casing (m)<input type="number" min="0" step="0.5" id="bpStd" value="${esc(s.standard||STD)}"></label><label>Postcode / town<input id="bpSted" value="${esc(s.sted||'')}" autocomplete="off" placeholder="8516 Narvik"></label><label>Municipality<input id="bpKommune" value="${esc(s.kommune||'')}" autocomplete="off"></label><label>Farm no. (gnr)<input id="bpGnr" value="${esc(s.gnr||'')}" autocomplete="off"></label><label>Holding no. (bnr)<input id="bpBnr" value="${esc(s.bnr||'')}" autocomplete="off"></label><label>Well owner (if not customer)<input id="bpEier" value="${esc(s.eier||'')}" autocomplete="off"></label><div class="knapper"><button type="button" class="primar" id="bpLagre">Save wells</button><button type="button" id="bpRapport"${n?'':' disabled'}>Download FDV report</button><button type="button" id="bpNgu"${n?'':' disabled'}>Download well forms (NGU)</button></div></div>`:''}
+  ${eier?`<div class="ansform" style="margin-top:8px"><label>Number of wells<input type="number" min="0" step="1" id="bpAnt" value="${esc(s.antall||'')}"></label><label>Customer<input id="bpKunde" value="${esc(s.kunde||'')}" autocomplete="off"></label><label>Site address<input id="bpAdr" value="${esc(s.adresse||'')}" autocomplete="off"></label><label>Min. depth below casing (m)<input type="number" min="0" step="0.5" id="bpStd" value="${esc(s.standard||STD)}"></label><label>Planned depth per well (m)<input type="number" min="0" step="1" id="bpDyb" value="${esc(s.dybdePlan||'')}"></label><label>Postcode / town<input id="bpSted" value="${esc(s.sted||'')}" autocomplete="off" placeholder="8516 Narvik"></label><label>Municipality<input id="bpKommune" value="${esc(s.kommune||'')}" autocomplete="off"></label><label>Farm no. (gnr)<input id="bpGnr" value="${esc(s.gnr||'')}" autocomplete="off"></label><label>Holding no. (bnr)<input id="bpBnr" value="${esc(s.bnr||'')}" autocomplete="off"></label><label>Well owner (if not customer)<input id="bpEier" value="${esc(s.eier||'')}" autocomplete="off"></label><div class="knapper"><button type="button" class="primar" id="bpLagre">Save wells</button><button type="button" id="bpRapport"${n?'':' disabled'}>Download FDV report</button><button type="button" id="bpNgu"${n?'':' disabled'}>Download well forms (NGU)</button></div></div>`:''}
   ${n?`<div class="scroll" style="margin-top:10px"><table class="stack"><thead><tr><th>Well</th><th>Drilled</th><th>Depth</th><th>Casing</th><th>Plug at</th><th>Below casing</th><th>Collector</th><th>Status</th></tr></thead><tbody>${B.liste.map((b,i)=>{const st=bronnStatus(b);const under=+b?.plugg>0&&+b?.fores>0?+b.plugg-+b.fores:null;return `<tr><td>${bNavn(i+1)}</td><td class="n">${b?.boredato?esc(kort(b.boredato)):''}</td><td class="n">${b?.dybde?visTall(+b.dybde)+' m':''}</td><td class="n">${b?.fores?visTall(+b.fores)+' m':''}</td><td class="n">${b?.plugg?visTall(+b.plugg)+' m':''}</td><td class="n ${under!==null&&under<std?'bad':''}">${under!==null?visTall(Math.round(under*10)/10)+' m':''}</td><td class="${bKolOk(b)?'ok':'bad'}">${b?.vaeske||b?.kolDybde?esc([b.vaeske,+b.kolDybde>0?visTall(+b.kolDybde)+' m':''].filter(Boolean).join(' · '))+(b.trykktest?' · tested':' · not tested'):'Missing'}</td><td class="${st==='ok'?'ok':'bad'}">${st==='ok'?`Grouted ${esc(kort(b.stopt.dato||''))}`:st==='halv'?'Not confirmed grouted':'Not documented'}</td></tr>`}).join('')}</tbody></table></div>`:''}
   ${produktHtml(x)}
   ${avvik.length?`<p class="bad" style="margin-top:6px">Deviation: ${avvik.map(z=>`${bNavn(z.i+1)} plug ${visTall(Math.round(z.av.diff*10)/10)} m too high${z.b?.avvikGrunn?' ('+esc(z.b.avvikGrunn)+')':''}`).join('; ')}</p>`:''}</div>`;
@@ -3174,7 +3315,7 @@ function bronnHtml(x){
 document.addEventListener('click',async e=>{
   if(e.target.id==='bpLagre'){
     const x=prosjektData()[aktivPro];if(!x)return;const dk=docKey(x.key);
-    const d={key:x.key,prosjekt:x.navn,antall:Math.max(0,Math.floor(+$('bpAnt').value||0)),kunde:$('bpKunde').value.trim(),adresse:$('bpAdr').value.trim(),standard:+$('bpStd').value||STD,sted:$('bpSted').value.trim(),kommune:$('bpKommune').value.trim(),gnr:$('bpGnr').value.trim(),bnr:$('bpBnr').value.trim(),eier:$('bpEier').value.trim(),oppdatert:Date.now()};
+    const d={key:x.key,prosjekt:x.navn,antall:Math.max(0,Math.floor(+$('bpAnt').value||0)),kunde:$('bpKunde').value.trim(),adresse:$('bpAdr').value.trim(),standard:+$('bpStd').value||STD,dybdePlan:+$('bpDyb').value||0,sted:$('bpSted').value.trim(),kommune:$('bpKommune').value.trim(),gnr:$('bpGnr').value.trim(),bnr:$('bpBnr').value.trim(),eier:$('bpEier').value.trim(),oppdatert:Date.now()};
     try{const g=bronnPro[dk]||{};if(+g.antall!==d.antall)d.antallAuto=false;await db.doc(`bronnpro/${dk}`).set({...g,...d});status(`Saved: ${d.antall} wells on ${x.navn}. The crew can now document them under Wells.`)}catch{status('Could not save.')}
   }
   if(e.target.id==='bpRapport'){const x=prosjektData()[aktivPro];if(x)fdvRapport(x)}
@@ -4437,7 +4578,7 @@ async function hentNavn(){
   try{eier=!!(await user.isOwner())}catch{}
   try{fyllForHvem()}catch{}
   $('faner').hidden=false;$('tOver').hidden=!admin;$('tPro').hidden=!admin&&!(window.mtFanerListe||[]).includes('tPro');$('tAns').hidden=!admin;fane('hjem');setTimeout(()=>window.mtFaner&&mtFaner());$('ansForm').hidden=!admin;$('lAdmin').hidden=!eier;$('pLastOpp').hidden=!eier;$('pNy').hidden=!eier;
-  startLager();lesHash();registrerBruker();startOrdre();startPlan();startCont();startContKalk();startUe();startUeBest();startMateriell();startHjem();if(window.mtTrtTilgang)startTrt();startBronner();startAdr();startSkjult();startRapporter();startProdukter();startFdv();
+  startLager();lesHash();registrerBruker();startOrdre();startPlan();startCont();startContKalk();startUe();startUeBest();startMateriell();startHjem();startPlan();if(window.mtTrtTilgang)startTrt();startBronner();startAdr();startSkjult();startRapporter();startProdukter();startFdv();
   if(!admin){clearTimeout(tid);status('');return}
   startProsjekter();startAnsatte();startKalk();
   settPreset(2);
@@ -4450,6 +4591,6 @@ async function hentNavn(){
 })();
 }
 </script>
-<script>(function(){var V="1797579258",vist=false;function sjekk(){if(vist)return;fetch("versjon.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(t&&t!==V){vist=true;var b=document.createElement("div");b.className="mt-banner";b.style.cssText="position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9999;background:#F37A0A;color:#141619;padding:10px 16px;border-radius:10px;font-weight:600;display:flex;gap:12px;align-items:center;box-shadow:0 4px 18px rgba(0,0,0,.4)";b.innerHTML="<span>"+(window.mtSprak==="no"?"Ny versjon av appen er klar.":"A new version of the app is ready.")+"</span>";var k=document.createElement("button");k.textContent=window.mtSprak==="no"?"Oppdater":"Update";k.style.cssText="background:#141619;color:#fff;border:0;border-radius:8px;padding:6px 12px;cursor:pointer";k.onclick=function(){location.reload()};b.appendChild(k);document.body.appendChild(b)}}).catch(function(){})}sjekk();setInterval(sjekk,180000);document.addEventListener("visibilitychange",function(){if(!document.hidden)sjekk()})})();</script>
+<script>(function(){var V="1797580252",vist=false;function sjekk(){if(vist)return;fetch("versjon.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(t&&t!==V){vist=true;var b=document.createElement("div");b.className="mt-banner";b.style.cssText="position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9999;background:#F37A0A;color:#141619;padding:10px 16px;border-radius:10px;font-weight:600;display:flex;gap:12px;align-items:center;box-shadow:0 4px 18px rgba(0,0,0,.4)";b.innerHTML="<span>"+(window.mtSprak==="no"?"Ny versjon av appen er klar.":"A new version of the app is ready.")+"</span>";var k=document.createElement("button");k.textContent=window.mtSprak==="no"?"Oppdater":"Update";k.style.cssText="background:#141619;color:#fff;border:0;border-radius:8px;padding:6px 12px;cursor:pointer";k.onclick=function(){location.reload()};b.appendChild(k);document.body.appendChild(b)}}).catch(function(){})}sjekk();setInterval(sjekk,180000);document.addEventListener("visibilitychange",function(){if(!document.hidden)sjekk()})})();</script>
 </body>
 </html>
