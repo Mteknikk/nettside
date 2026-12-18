@@ -359,7 +359,7 @@
   window.mtFaner = function () {
     const nav = document.getElementById('faner'); if (!nav) return;
     const tt = document.getElementById('tTrt'); if (tt) tt.hidden = !trtLov();
-    const lov = id0 => { const id = id0 === 'tUe' ? 'tCont' : id0; if (id === 'tTrt') return trtLov(); return firmaHar(MT.firma, id) && (!MT.faner || MT.faner.includes(id)); };
+    const lov = id0 => { const id = id0 === 'tUe' ? 'tCont' : id0; if (id === 'tHjem') return true; if (id === 'tTrt') return trtLov(); return firmaHar(MT.firma, id) && (!MT.faner || MT.faner.includes(id)); };
     if (!MT.faner && !MT.firma?.modules) return;
     let aktivSkjult = false;
     nav.querySelectorAll('button[id]').forEach(b => {
