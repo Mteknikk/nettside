@@ -70,14 +70,14 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
-<script src="supabase.js?v=1797584537"></script>
-<link rel="stylesheet" href="mt-runtime.css?v=1797584537">
-<script src="mt-sprak.js?v=1797584537"></script>
-<script src="mt-runtime.js?v=1797584537"></script>
-<script src="mt-les.js?v=1797584537"></script>
+<script src="supabase.js?v=1797610474"></script>
+<link rel="stylesheet" href="mt-runtime.css?v=1797610474">
+<script src="mt-sprak.js?v=1797610474"></script>
+<script src="mt-runtime.js?v=1797610474"></script>
+<script src="mt-les.js?v=1797610474"></script>
 <link rel="stylesheet" href="leaflet/leaflet.css">
 <script src="leaflet/leaflet.js"></script>
-<script src="mt-kart.js?v=1797584537"></script>
+<script src="mt-kart.js?v=1797610474"></script>
 
 <style>
 header{padding:28px 0 8px}
@@ -1898,6 +1898,7 @@ const MTYPER=['Drill','Drilling truck','Compressor','Collector truck','Container
 const MSTATUS=[['anskaffes','In procurement'],['bruk','In use'],['vedlikehold','In maintenance'],['ute','Out of service']];
 const VTYPER=[['service','Service'],['reparasjon','Repair / breakdown'],['kontroll','Vehicle inspection (EU)'],['trykk','Pressure test'],['annet','Other']];
 function startFlate(){
+  startToll();
   db.collection('maskin').onSnapshot(s=>{for(const k of Object.keys(maskiner))delete maskiner[k];s.docs.forEach(d=>{maskiner[d.id]={...d.data(),id:d.id}});flTegnHvis()},()=>{});
   db.collection('vedlikehold').onSnapshot(s=>{for(const k of Object.keys(vedlikehold))delete vedlikehold[k];s.docs.forEach(d=>{vedlikehold[d.id]={...d.data(),id:d.id}});flTegnHvis()},()=>{});
   db.collection('verksted').onSnapshot(s=>{for(const k of Object.keys(verksteder))delete verksteder[k];s.docs.forEach(d=>{verksteder[d.id]={...d.data(),id:d.id}});flTegnHvis()},()=>{});
@@ -1914,7 +1915,7 @@ function flTabell(hode,rader,tom){return rader.length?`<div class="scroll"><tabl
 const mLenke=id=>`<button type="button" class="lenkeknapp" data-flmaskin="${esc(id)}">${esc(mNavn(id))}</button>`;
 function tegnFlate(){
   const el=$('flateInnhold');if(!el)return;const kan=admin;const M=Object.values(maskiner),V=Object.values(vedlikehold),idag=iso(new Date());
-  const faner=[['oversikt','Overview'],['liste','Fleet list'],['enheter','Drill units'],['vedlikehold','Maintenance']];
+  const faner=[['oversikt','Overview'],['liste','Fleet list'],['enheter','Drill units'],['vedlikehold','Maintenance'],['toll','Customs']];
   let h=`<div class="tabhode"><h2 style="margin:0">Fleet & maintenance</h2></div><div class="knapper" style="margin:10px 0 16px">${faner.map(([k,n])=>`<button type="button" data-flfane="${k}" class="${k===flFane?'primar':''}">${esc(n)}</button>`).join('')}</div>`;
   if(flFane==='oversikt'){
     const iBruk=M.filter(m=>m.status==='bruk'||!m.status),perType={};iBruk.forEach(m=>perType[m.type]=(perType[m.type]||0)+1);
@@ -1973,6 +1974,7 @@ function tegnFlate(){
     <div class="pl-wrap"><div class="pl-rad pl-hode"><div class="pl-nav"><b>Timeline</b></div><div class="pl-tid"><div class="pl-uker">${uh}</div></div></div>${MTYPER.map(rad).join('')}</div>
     <div class="lseksjon" style="margin-top:16px"><h3>Maintenance list</h3>${flTabell(['Date','Machine','Type','Status','Action required','By / where'],L.map(v=>`<tr><td><button type="button" class="lenkeknapp" data-flved="${esc(v.id)}">${esc(kort(v.fra||''))}${v.til&&v.til!==v.fra?' – '+esc(kort(v.til)):''}</button></td><td>${mLenke(v.maskin)}</td><td>${esc(VTYPER.find(t=>t[0]===v.type)?.[1]||'')}</td><td>${v.status==='utfort'?'<span class="ok">Done</span>':'Planned'}</td><td>${v.tiltak&&v.status!=='utfort'?`<span class="bad">${esc(v.tiltak)}</span>`:esc(v.tiltak||'')}</td><td>${esc(v.utforer||'')}</td></tr>`),'No maintenance registered.')}</div>`;
   }
+  if(flFane==='toll')h+=tollHtml();
   el.innerHTML=h;
 }
 // ---- dialoger ----
@@ -1987,7 +1989,8 @@ function maskinDlg(m){flRed={...(m||{status:'bruk',enhet:'h'})};const ro=!admin?
   <label>Current hours / km<input type="number" id="fmTeller" min="0" step="1" value="${esc(flRed.teller||'')}"></label><label>Service interval<input type="number" id="fmIntervall" min="0" step="1" value="${esc(flRed.intervall||'')}"${ro}></label>
   <label>Hours / km at last service<input type="number" id="fmSiste" min="0" step="1" value="${esc(flRed.sisteService||'')}"${ro}></label><label>Vehicle inspection deadline<input type="date" id="fmKontroll" value="${esc(flRed.kontroll||'')}"${ro}></label>
   <label>Maintenance program<select id="fmProg"${ro}><option value="">None</option>${Object.values(vprogram).map(p=>`<option value="${esc(p.id)}"${p.id===flRed.program?' selected':''}>${esc(p.produsent||'')} ${esc(p.modell)}</option>`).join('')}</select></label>
-  <label>Pressure test deadline<input type="date" id="fmTrykk" value="${esc(flRed.trykktest||'')}"${ro}></label><label>Note<input id="fmNotat" value="${esc(flRed.notat||'')}"${ro}></label>
+  <label>Pressure test deadline<input type="date" id="fmTrykk" value="${esc(flRed.trykktest||'')}"${ro}></label><label>Customs value (for proforma)<input type="number" id="fmToll" min="0" step="1" value="${esc(flRed.tollverdi||'')}"${ro}></label><label>Weight (kg)<input type="number" id="fmVekt" min="0" step="1" value="${esc(flRed.vekt||'')}"${ro}></label>
+  <label>Note<input id="fmNotat" value="${esc(flRed.notat||'')}"${ro}></label>
   ${m?`<div style="grid-column:1/-1"><h3 style="margin:8px 0">History</h3>${hist.map(v=>`<div class="fl-mrad"><button type="button" class="lenkeknapp" data-flved="${esc(v.id)}">${esc(kort(v.fra||''))}</button> · ${esc(VTYPER.find(t=>t[0]===v.type)?.[1]||'')} · ${v.status==='utfort'?'done':'planned'}${v.tiltak?' · '+esc(v.tiltak):''}</div>`).join('')||'<p class="tom">Nothing registered.</p>'}</div>`:''}
   <div class="knapper" style="grid-column:1/-1"><button type="button" class="primar" id="fmLagre">Save</button>${m&&admin?'<button type="button" id="fmNyVed">+ Maintenance event</button><button type="button" class="fare" id="fmSlett">Delete</button>':''}<button type="button" data-lukk>Close</button></div>`)}
 function vedDlg(v){flRed={...(v||{type:'service',status:'planlagt',fra:iso(new Date())})};const M=Object.values(maskiner).sort((a,b)=>(a.navn||'').localeCompare(b.navn||'','nb',{numeric:true}));
@@ -2037,7 +2040,7 @@ document.addEventListener('click',async e=>{
   if(e.target.id==='flNyEnhet'){enhetDlg(null);return}
   if(e.target.id==='fmNyVed'){const id=flRed.id;vedDlg({maskin:id,type:'service',status:'planlagt',fra:iso(new Date())});flRed.id=undefined;return}
   if(e.target.id==='fmLagre'){const x=flRed;const tel=+$('fmTeller').value||0;
-    if(admin){Object.assign(x,{type:flVal('fmType'),navn:flVal('fmNavn'),kode:flVal('fmKode'),produsent:flVal('fmProd'),modell:flVal('fmModell'),serie:flVal('fmSerie'),idrift:flVal('fmIdrift'),status:flVal('fmStatus'),omr:flVal('fmOmr'),enhet:flVal('fmEnh'),intervall:+$('fmIntervall').value||0,sisteService:+$('fmSiste').value||0,kontroll:flVal('fmKontroll'),trykktest:flVal('fmTrykk'),notat:flVal('fmNotat'),program:flVal('fmProg')});
+    if(admin){Object.assign(x,{type:flVal('fmType'),navn:flVal('fmNavn'),kode:flVal('fmKode'),produsent:flVal('fmProd'),modell:flVal('fmModell'),serie:flVal('fmSerie'),idrift:flVal('fmIdrift'),status:flVal('fmStatus'),omr:flVal('fmOmr'),enhet:flVal('fmEnh'),intervall:+$('fmIntervall').value||0,sisteService:+$('fmSiste').value||0,kontroll:flVal('fmKontroll'),trykktest:flVal('fmTrykk'),notat:flVal('fmNotat'),program:flVal('fmProg'),tollverdi:+$('fmToll').value||0,vekt:+$('fmVekt').value||0});
       if(!x.program){const p=Object.values(vprogram).find(p=>nk(p.modell)===nk(x.modell)&&nk(p.produsent)===nk(x.produsent));if(p)x.program=p.id}
       const p=vprogram[x.program];if(p&&!x.intervall){x.intervall=+p.intervall||0;x.enhet=p.enhet||x.enhet}}
     x.teller=tel;x.tellerDato=iso(new Date());if(!x.navn){$('fmNavn').focus();return}
@@ -2062,6 +2065,82 @@ document.addEventListener('click',async e=>{
 });
 document.addEventListener('change',e=>{if(e.target.matches?.('[data-fldager]')){flDager=+e.target.value;tegnFlate()}if(e.target.id==='flType'){flType=e.target.value;tegnFlate()}});
 document.addEventListener('input',e=>{if(e.target.id==='flSok'){flSok=e.target.value;const p=e.target.selectionStart;tegnFlate();const s=$('flSok');s.focus();s.setSelectionRange(p,p)}});
+
+// ===== Toll: proforma ved utførsel og innførsel av maskiner =====
+let tollInnst=null;const tollDoks={};let tollRed=null;
+const TOLL_STD={
+  no:{navn:'Rototec AS',adr1:'Myrvangvegen 2',adr2:'2040 Kløfta',land:'Norge',orgnr:'997 689 992',epost:'okonomi@rototec.no',web:'www.rototec.no',iban:'FI1381439710015951',swift:'DaBAFIHH'},
+  se:{navn:'Rototec AB',adr1:'Vallentunavägen 411',adr2:'19492 Uplands Väsby',land:'Sverige',orgnr:'556755 9249',epost:'okonomi@rototec.se',web:'www.rototec.se',iban:'FI1381439710015951',swift:'DaBAFIHH'},
+  ref:'Bjørn Snellmann',valuta:'EUR',lev:'Fritt levert',tekstUt:'Retur etter sluttført arbeid',tekstInn:'Tolles ut etter sluttført arbeid'};
+function startToll(){
+  db.doc('innst/toll').onSnapshot(s=>{tollInnst=s.exists?s.data():null;flTegnHvis()},()=>{});
+  db.collection('toll').onSnapshot(s=>{for(const k of Object.keys(tollDoks))delete tollDoks[k];s.docs.forEach(d=>{tollDoks[d.id]={...d.data(),id:d.id}});flTegnHvis()},()=>{});
+}
+const tI=()=>({...TOLL_STD,...(tollInnst||{}),no:{...TOLL_STD.no,...(tollInnst?.no||{})},se:{...TOLL_STD.se,...(tollInnst?.se||{})}});
+const TTYPE={'Drilling truck':'Lastbil','Collector truck':'Lastbil','Container truck':'Lastbil','Car / other':'Bil','Compressor':'Kompressor','Drill':'Borerigg'};
+function tollTekst(m){const t=TTYPE[m.type]||m.type||'';const navn=[m.produsent,m.modell].filter(Boolean).join(' ')||m.navn;
+  if(/Lastbil|Bil/.test(t))return `${t} ${navn} reg nr: ${m.kode||''}${m.serie?' chassis nummer: '+m.serie:''}`.trim();
+  return `${t} ${navn}${m.serie?' '+m.serie:''}${m.kode&&!m.serie?' '+m.kode:''}`.trim()}
+// Hvilke maskiner er ute av Norge nå (siste dokument er utførsel)
+function tollUte(){const sist={};for(const d of Object.values(tollDoks).sort((a,b)=>(a.dato||'').localeCompare(b.dato||'')||(a.tid||0)-(b.tid||0)))for(const id of d.maskiner||[])sist[id]=d;
+  return Object.entries(sist).filter(([,d])=>d.retning==='ut').map(([id,d])=>({id,d}))}
+function tollNummer(dato){const b=dato.replace(/-/g,'');const n=Object.values(tollDoks).filter(d=>String(d.nr||'').startsWith(b)).length;return n?`${b}.${String(n).padStart(2,'0')}`:b}
+function tollHtml(){
+  const I=tI(),L=Object.values(tollDoks).sort((a,b)=>(b.dato||'').localeCompare(a.dato||'')||(b.tid||0)-(a.tid||0)),ute=tollUte();
+  return `<div class="pl-verktoy">${admin?`<button type="button" class="primar" data-tollny="ut">+ Out of Norway (to ${esc(I.se.navn)})</button><button type="button" class="primar" data-tollny="inn">+ Into Norway (from ${esc(I.se.navn)})</button><button type="button" id="tollInnst">Settings</button>`:''}</div>
+  <div class="lseksjon"><h3>Machines abroad now (${ute.length})</h3>${ute.length?ute.map(({id,d})=>`<div class="fl-tiltak" style="border-color:var(--line);background:none"><span>${mLenke(id)} · out since ${esc(kort(d.dato))} (proforma ${esc(d.nr)})</span>${admin?`<button type="button" class="lite" data-tollhjem="${esc(id)}">Bring home</button>`:''}</div>`).join(''):'<p class="tom">All machines are in Norway.</p>'}</div>
+  <div class="lseksjon"><h3>Customs documents</h3>${flTabell(['Date','No.','Direction','Machines','Value',''],L.map(d=>`<tr><td>${esc(kort(d.dato))}</td><td>${esc(d.nr)}</td><td>${d.retning==='ut'?'Out of Norway':'Into Norway'}</td><td>${(d.maskiner||[]).map(id=>esc(mNavn(id))).join(', ')}</td><td class="n">${visTall((d.linjer||[]).reduce((s,l)=>s+(+l.verdi||0)*(+l.antall||1),0))} ${esc(d.valuta||'')}</td><td><button type="button" class="lite" data-tollvis="${esc(d.id)}">Show / print</button></td></tr>`),'No customs documents yet.')}</div>`;
+}
+function tollDlg(retning,forvalg){const I=tI();const M=Object.values(maskiner).sort((a,b)=>(a.navn||'').localeCompare(b.navn||'','nb',{numeric:true}));
+  const ute=new Set(tollUte().map(u=>u.id));const valgt=new Set(forvalg||[]);
+  tollRed={retning,dato:iso(new Date())};
+  apnePlanDlg(`<h2 style="grid-column:1/-1">${retning==='ut'?`Out of Norway → ${esc(I.se.navn)}`:`Into Norway ← ${esc(I.se.navn)}`}</h2>
+  <label>Date<input type="date" id="tdDato" value="${tollRed.dato}"></label><label>Drill unit (fills in its machines)<select id="tdEnhet"><option value="">–</option>${Object.values(borenheter).map(b=>`<option value="${esc(b.id)}">${esc(b.navn)}</option>`).join('')}</select></label>
+  <fieldset style="grid-column:1/-1;border:1px solid var(--line);border-radius:10px;padding:10px"><legend>Machines</legend><div class="fl-velg">${M.map(m=>`<label class="chk"><input type="checkbox" data-tdm="${esc(m.id)}"${valgt.has(m.id)?' checked':''}> ${esc(m.navn)} <small class="k">${esc(m.type||'')}${ute.has(m.id)?' · abroad':''}${+m.tollverdi?'':' · no customs value'}</small></label>`).join('')}</div></fieldset>
+  <label style="grid-column:1/-1">Extra lines (one per line: text ; value)<textarea id="tdEkstra" rows="2" placeholder="E.g. Drill rods and tools ; 169458"></textarea></label>
+  <label>Weight (kg, empty = sum of machines)<input type="number" id="tdVekt" min="0" step="1"></label><label>Text on the document<input id="tdTekst" value="${esc(retning==='ut'?I.tekstUt:I.tekstInn)}"></label>
+  <div class="knapper" style="grid-column:1/-1"><button type="button" class="primar" id="tdLag">Make proforma</button><button type="button" data-lukk>Close</button></div>`);
+}
+function tollPdfHtml(d){const I=tI(),fra=d.retning==='ut'?I.no:I.se,til=d.retning==='ut'?I.se:I.no;const sum=(d.linjer||[]).reduce((s,l)=>s+(+l.verdi||0)*(+l.antall||1),0);const f=v=>Math.round(+v||0).toLocaleString('nb-NO');const dt=d.dato.split('-').reverse().join('.');
+  return `<!doctype html><html><head><meta charset="utf-8"><title>Proforma ${esc(d.nr)}</title><style>@page{size:A4;margin:0}body{font:11px/1.35 Calibri,Arial,sans-serif;color:#000;margin:0;padding:18mm 16mm}
+  .blå{background:#dce6f1}.hode{background:#b8cce4}table{border-collapse:collapse;width:100%}td,th{padding:2px 4px;text-align:left;font-weight:normal;vertical-align:top}.n{text-align:right}h1{font-size:18px;font-weight:normal;margin:0 0 12px 60px}
+  .tit{color:#1f4e79;font-weight:bold}.ram{border:1px solid #4f81bd}@media print{.ikke{display:none}}</style></head><body>
+  <h1>${esc(fra.navn)}</h1>
+  <table style="width:48%;margin-left:52%"><tr class="hode" style="background:#f2f2f2"><td class="tit" style="font-size:14px">Proforma faktura</td><td class="tit">Nummer</td><td class="tit n">${esc(d.nr)}</td></tr></table>
+  <table style="width:48%;margin-left:52%;margin-top:6px"><tr><td class="tit" style="text-align:center">Fakturadatum</td><td class="tit" style="text-align:center">Förfallodatum</td></tr><tr class="blå"><td class="tit" style="text-align:center">${dt}</td><td class="tit" style="text-align:center">${dt}</td></tr></table>
+  <table style="margin-top:12px"><tr><td style="width:52%;vertical-align:bottom;padding:0"><table class="blå"><tr><td style="width:30%">Referens:</td><td>${esc(I.ref)}</td></tr><tr><td>Dröjsmålsränta:</td><td></td></tr><tr><td>Leveransvillkor:</td><td>${esc(I.lev)}</td></tr></table></td><td class="blå ram"><b>${esc(til.navn)}</b><br>${esc(til.adr1)}<br>${esc(til.adr2)}<br>${esc(til.land)}<br>Organisationsnummer: ${esc(til.orgnr)}</td></tr></table>
+  <table class="ram" style="margin-top:14px"><tr class="hode"><td style="width:55%">Text</td><td>Antal</td><td class="n"></td><td class="n">exkl.moms</td><td class="n">Moms</td></tr>
+  ${(d.linjer||[]).map(l=>`<tr class="blå"><td>${esc(l.tekst)}</td><td class="n">${l.antall||1}</td><td class="n">${f(l.verdi)}</td><td class="n">${f((+l.verdi||0)*(+l.antall||1))}</td><td class="n">0 %</td></tr>`).join('')}
+  <tr class="blå"><td style="padding-top:18px">Vikt:&nbsp; ${f(d.vekt)} kg</td><td></td><td></td><td></td><td></td></tr>
+  <tr class="blå"><td style="padding:30px 4px 120px">${esc(d.tekst||'')}</td><td></td><td></td><td></td><td></td></tr></table>
+  <table style="margin-top:12px"><tr><td style="width:55%;padding:0"><table class="ram"><tr class="hode"><td colspan="4">Momsspec.</td></tr><tr class="hode"><td>Moms</td><td>Ex.moms</td><td>Moms</td><td>Summa</td></tr><tr class="blå"><td class="n">0 %</td><td class="n">${f(sum)}</td><td class="n">0</td><td class="n">${f(sum)}</td></tr></table></td><td style="width:15%"></td>
+  <td style="padding:0"><table class="ram"><tr class="hode"><td>Att betala&nbsp; ${esc(d.valuta||I.valuta)}</td></tr><tr class="blå"><td class="n" style="font-weight:bold;font-size:13px;text-align:center">${f(sum)}</td></tr></table></td></tr></table>
+  <table style="margin-top:50px;width:85%"><tr class="hode"><td>Adress</td><td>Telefon</td><td>Webb/E-post</td><td>Bank</td></tr>
+  <tr class="blå"><td>${esc(fra.navn)}</td><td></td><td>${esc(fra.epost)}</td><td>IBAN: ${esc(fra.iban)}</td></tr><tr class="blå"><td>${esc(fra.adr1)}</td><td></td><td>${esc(fra.web)}</td><td></td></tr><tr class="blå"><td>${esc(fra.adr2)}</td><td>Organisationsnummer: ${esc(fra.orgnr)}</td><td></td><td>SWIFT/BIC: ${esc(fra.swift)}</td></tr></table>
+  </body></html>`}
+function visTollDok(d){const html=tollPdfHtml(d);let v=document.getElementById('dlgMal');if(!v){v=document.createElement('div');v.id='dlgMal';v.className='dlg';v.style.zIndex=30;document.body.appendChild(v)}
+  v.innerHTML=`<div style="width:min(900px,100%);height:min(92vh,1100px);background:#fff;border-radius:12px;display:grid;grid-template-rows:auto 1fr;overflow:hidden"><div class="knapper" style="padding:10px;background:var(--panel);margin:0"><button type="button" class="primar" id="tdPrint">Print / save as PDF</button><button type="button" id="tdLukk">Close</button></div><iframe id="tdF" style="width:100%;height:100%;border:0;background:#fff" title="Proforma"></iframe></div>`;
+  v.hidden=false;const f=v.querySelector('#tdF');f.srcdoc=html;v.querySelector('#tdLukk').onclick=()=>{v.hidden=true};v.querySelector('#tdPrint').onclick=()=>{try{f.contentWindow.focus();f.contentWindow.print()}catch{}}}
+document.addEventListener('change',e=>{if(e.target.id==='tdEnhet'){const b=borenheter[e.target.value];if(!b)return;document.querySelectorAll('[data-tdm]').forEach(c=>c.checked=(b.maskiner||[]).includes(c.dataset.tdm))}});
+document.addEventListener('click',async e=>{
+  const n=e.target.closest('[data-tollny]');if(n){tollDlg(n.dataset.tollny,n.dataset.tollny==='inn'?tollUte().map(u=>u.id):[]);return}
+  const hj=e.target.closest('[data-tollhjem]');if(hj){tollDlg('inn',[hj.dataset.tollhjem]);return}
+  const vi=e.target.closest('[data-tollvis]');if(vi){visTollDok(tollDoks[vi.dataset.tollvis]);return}
+  if(e.target.id==='tdLag'){const I=tI();const ids=[...document.querySelectorAll('[data-tdm]:checked')].map(c=>c.dataset.tdm);
+    const ekstra=$('tdEkstra').value.split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{const [t,v]=l.split(';');return {tekst:(t||'').trim(),antall:1,verdi:+String(v||'').replace(/\s/g,'').replace(',','.')||0}});
+    if(!ids.length&&!ekstra.length){status('Choose at least one machine.');return}
+    const utenVerdi=ids.filter(id=>!(+maskiner[id]?.tollverdi>0));if(utenVerdi.length){status('Customs value is missing for '+utenVerdi.map(mNavn).join(', ')+'. Set it on the machine first.');return}
+    const dato=$('tdDato').value||iso(new Date());const vekt=+$('tdVekt').value||ids.reduce((s,id)=>s+(+maskiner[id]?.vekt||0),0);
+    const d={retning:tollRed.retning,dato,nr:tollNummer(dato),maskiner:ids,linjer:[...ids.map(id=>({tekst:tollTekst(maskiner[id]),antall:1,verdi:+maskiner[id].tollverdi})),...ekstra],vekt,tekst:$('tdTekst').value.trim(),valuta:I.valuta,av:navnPa(meg),tid:Date.now()};
+    const id=nyId();try{await db.doc(`toll/${id}`).set(d);$('dlgPlan').hidden=true;visTollDok(d);status(`Proforma ${d.nr} made.`)}catch(err){status('Could not save: '+(err?.message||err))}return}
+  if(e.target.id==='tollInnst'){const I=tI();const p=(k,t)=>`<fieldset style="border:1px solid var(--line);border-radius:10px;padding:10px;display:grid;gap:8px"><legend>${esc(t)}</legend>${[['navn','Name'],['adr1','Address'],['adr2','Postcode and place'],['land','Country'],['orgnr','Org. no.'],['epost','Email'],['web','Web'],['iban','IBAN'],['swift','SWIFT/BIC']].map(([f,n])=>`<label>${esc(n)}<input data-ti="${k}.${f}" value="${esc(I[k][f]||'')}"></label>`).join('')}</fieldset>`;
+    apnePlanDlg(`<h2 style="grid-column:1/-1">Customs settings</h2>${p('no','Norwegian company')}${p('se','Swedish company')}
+    <label>Reference<input data-ti="ref" value="${esc(I.ref)}"></label><label>Currency<input data-ti="valuta" value="${esc(I.valuta)}"></label><label>Delivery terms<input data-ti="lev" value="${esc(I.lev)}"></label><span></span>
+    <label>Text when going out<input data-ti="tekstUt" value="${esc(I.tekstUt)}"></label><label>Text when coming in<input data-ti="tekstInn" value="${esc(I.tekstInn)}"></label>
+    <div class="knapper" style="grid-column:1/-1"><button type="button" class="primar" id="tiLagre">Save</button><button type="button" data-lukk>Close</button></div>`);return}
+  if(e.target.id==='tiLagre'){const I=tI();document.querySelectorAll('[data-ti]').forEach(i=>{const [a,b]=i.dataset.ti.split('.');if(b)I[a][b]=i.value.trim();else I[a]=i.value.trim()});
+    try{await db.doc('innst/toll').set(I);$('dlgPlan').hidden=true;status('Saved.')}catch{status('Could not save. Only the owner can change settings.')}return}
+});
 
 // ===== Prosjektstyring: stadier, faser og oppgaver, prosjektinfo, fakturaplan, oversikt/liste/tidslinje =====
 const prosjInfo={},prosjPlan={};let psFane='oversikt',psSok='',psStad='',psRed=null;
@@ -4988,6 +5067,6 @@ async function hentNavn(){
 })();
 }
 </script>
-<script>(function(){var V="1797584537",vist=false;function sjekk(){if(vist)return;fetch("versjon.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(t&&t!==V){vist=true;var b=document.createElement("div");b.className="mt-banner";b.style.cssText="position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9999;background:#F37A0A;color:#141619;padding:10px 16px;border-radius:10px;font-weight:600;display:flex;gap:12px;align-items:center;box-shadow:0 4px 18px rgba(0,0,0,.4)";b.innerHTML="<span>"+(window.mtSprak==="no"?"Ny versjon av appen er klar.":"A new version of the app is ready.")+"</span>";var k=document.createElement("button");k.textContent=window.mtSprak==="no"?"Oppdater":"Update";k.style.cssText="background:#141619;color:#fff;border:0;border-radius:8px;padding:6px 12px;cursor:pointer";k.onclick=function(){location.reload()};b.appendChild(k);document.body.appendChild(b)}}).catch(function(){})}sjekk();setInterval(sjekk,180000);document.addEventListener("visibilitychange",function(){if(!document.hidden)sjekk()})})();</script>
+<script>(function(){var V="1797610474",vist=false;function sjekk(){if(vist)return;fetch("versjon.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(t&&t!==V){vist=true;var b=document.createElement("div");b.className="mt-banner";b.style.cssText="position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9999;background:#F37A0A;color:#141619;padding:10px 16px;border-radius:10px;font-weight:600;display:flex;gap:12px;align-items:center;box-shadow:0 4px 18px rgba(0,0,0,.4)";b.innerHTML="<span>"+(window.mtSprak==="no"?"Ny versjon av appen er klar.":"A new version of the app is ready.")+"</span>";var k=document.createElement("button");k.textContent=window.mtSprak==="no"?"Oppdater":"Update";k.style.cssText="background:#141619;color:#fff;border:0;border-radius:8px;padding:6px 12px;cursor:pointer";k.onclick=function(){location.reload()};b.appendChild(k);document.body.appendChild(b)}}).catch(function(){})}sjekk();setInterval(sjekk,180000);document.addEventListener("visibilitychange",function(){if(!document.hidden)sjekk()})})();</script>
 </body>
 </html>
