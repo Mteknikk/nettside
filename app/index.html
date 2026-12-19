@@ -90,14 +90,14 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
-<script src="supabase.js?v=1797623384"></script>
-<link rel="stylesheet" href="mt-runtime.css?v=1797623384">
-<script src="mt-sprak.js?v=1797623384"></script>
-<script src="mt-runtime.js?v=1797623384"></script>
-<script src="mt-les.js?v=1797623384"></script>
+<script src="supabase.js?v=1797662356"></script>
+<link rel="stylesheet" href="mt-runtime.css?v=1797662356">
+<script src="mt-sprak.js?v=1797662356"></script>
+<script src="mt-runtime.js?v=1797662356"></script>
+<script src="mt-les.js?v=1797662356"></script>
 <link rel="stylesheet" href="leaflet/leaflet.css">
 <script src="leaflet/leaflet.js"></script>
-<script src="mt-kart.js?v=1797623384"></script>
+<script src="mt-kart.js?v=1797662356"></script>
 
 <style>
 header{padding:28px 0 8px}
@@ -2173,8 +2173,8 @@ const PS_MAL={
   garanti:[['Claims',[]],['Warranty period',[]]]
 };
 const PS_GRUPPER={
-  basis:{t:'Basic information',f:[['omr','Operational area'],['fakref','Invoicing reference'],['kontrakt','Contract price (kr excl. VAT)','number']]},
-  plan:{t:'Schedule',f:[['onsketMnd','Requested month','month'],['prelUker','Preliminary drilling weeks (e.g. 36/2026)']]},
+  basis:{t:'Basic information',f:[['omr','Operational area'],['fakref','Invoicing reference'],['fakEpost','Invoicing email'],['kontrakt','Contract price (kr excl. VAT)','number']]},
+  plan:{t:'Schedule',f:[['onsketMnd','Requested month','month'],['prelUker','Preliminary drilling weeks (e.g. 36/2026)'],['planUker','Planned drilling weeks (if not in the drilling plan)']]},
   kunde:{t:'Customer',f:[['kunde','Customer (if not set on the site)'],['kontakt','Site contact name'],['kontaktTlf','Site contact phone','tel'],['kontaktEpost','Site contact email','email']]},
   team:{t:'Project team',f:[['pl','Project manager'],['selger','Sales rep'],['prosjekterende','Designer']]},
   pm:{t:'Project management information',f:[['dagmulkt','Penalties (dagmulkt)','chk',1],['dagmulktTekst','Penalties description','',1],['flagget','Flagged to monitoring','chk',1],['flaggTekst','Flagged description','',1]]},
@@ -2256,8 +2256,8 @@ function psFakHtml(x){
   if(!admin)return '';const dk=docKey(x.key),i=prosjInfo[dk]||{},f=psFakt(dk),bp=bronnPro[dk]||{},a=proAdr[dk]||{};
   const kr0=v=>Math.round(+v||0).toLocaleString('nb-NO')+' kr';
   const L=(i.fakplan||[]).slice().sort((a,b)=>(a.dato||'').localeCompare(b.dato||''));
-  const tab=(rader,ekstra)=>{const sum=rader.reduce((s,l)=>s+(+l.belop||0),0);return flTabell(['Target date','Milestone','Total price',...(ekstra?[]:['%']),'Status','Invoice no.'],[...rader.map(l=>`<tr><td>${esc(l.dato?kort(l.dato):'')}</td><td><button type="button" class="lenkeknapp" data-psfak="${esc(x.key)}|${esc(l.id)}">${esc(l.navn||'')}</button></td><td class="n">${kr0(l.belop)}</td>${ekstra?'':`<td class="n">${f.tot?Math.round((+l.belop||0)/f.tot*100)+' %':''}</td>`}<td>${l.status==='fakturert'?'<span class="ok">Invoiced</span>':'Planned'}</td><td>${esc(l.fnr||'')}</td></tr>`),...(rader.length?[`<tr><td></td><td><b>Total</b></td><td class="n"><b>${kr0(sum)}</b></td>${ekstra?'':`<td class="n"><b>${f.tot?Math.round(sum/f.tot*100)+' %':''}</b></td>`}<td></td><td></td></tr>`]:[])],'None yet.')};
-  return `<div class="pg-grid">${pgKort(x.key,'Customer & contract information',[['Contract price',f.tot?kr0(f.tot):''],['Invoicing reference',i.fakref],['Customer',a.kunde||bp.kunde||i.kunde],['Invoiced',`${kr0(f.fakt)}${f.pst!==null?` (${f.pst} %)`:''}`]],'basis')}</div>
+  const tab=(rader,ekstra)=>{const sum=rader.reduce((s,l)=>s+(+l.belop||0),0);return flTabell(['Target date','Milestone','Total price',...(ekstra?[]:['%']),'Status','Invoice no.'],[...rader.map(l=>`<tr><td>${esc(l.dato?kort(l.dato):'')}</td><td><button type="button" class="lenkeknapp" data-psfak="${esc(x.key)}|${esc(l.id)}">${esc(l.navn||'')}</button></td><td class="n">${kr0(l.belop)}</td>${ekstra?'':`<td class="n">${f.tot?Math.round((+l.belop||0)/f.tot*100)+' %':''}</td>`}<td>${l.status==='fakturert'?(l.betalt?'<span class="ok">Paid</span>':'<span class="ok">Invoiced</span>'):'Planned'}</td><td>${esc(l.fnr||'')}</td></tr>`),...(rader.length?[`<tr><td></td><td><b>Total</b></td><td class="n"><b>${kr0(sum)}</b></td>${ekstra?'':`<td class="n"><b>${f.tot?Math.round(sum/f.tot*100)+' %':''}</b></td>`}<td></td><td></td></tr>`]:[])],'None yet.')};
+  return `<div class="pg-grid">${pgKort(x.key,'Customer & contract information',[['Contract price',f.tot?kr0(f.tot):''],['Invoicing reference',i.fakref],['Customer',a.kunde||bp.kunde||i.kunde],['Invoicing email',i.fakEpost],['Invoiced',`${kr0(f.fakt)}${f.pst!==null?` (${f.pst} %)`:''}`]],'basis')}</div>
   <div class="lseksjon"><div class="tabhode"><h3 style="margin:0">Project invoices</h3><button type="button" class="lite" data-psfak="${esc(x.key)}|">+ New invoice</button></div>${tab(L.filter(l=>!l.ekstra),false)}</div>
   <div class="lseksjon"><div class="tabhode"><h3 style="margin:0">Extra work invoices</h3><button type="button" class="lite" data-psfak="${esc(x.key)}||ekstra">+ New extra work invoice</button></div>${tab(L.filter(l=>l.ekstra),true)}</div>`;
 }
@@ -2360,7 +2360,7 @@ function prSideHtml(x,D){
       pgKort(key,'Site',[['Name',navn],['Address',a.adresse||bp.adresse],['Postcode / place',a.sted||bp.sted],['Municipality',bp.kommune],['Property (gnr/bnr)',bp.gnr||bp.bnr?`${bp.gnr||'–'}/${bp.bnr||'–'}`:''],['Map',kartLenke(a.adresse||bp.adresse,a.sted||bp.sted)?`<a class="lenke" href="${esc(kartLenke(a.adresse||bp.adresse,a.sted||bp.sted))}" target="_blank" rel="noopener">Open in Maps</a>`:'',true]],'').replace('</h3>',`</h3>${eier?'<button type="button" class="pg-red" data-pgadr="1" title="Edit" aria-label="Edit site">✎</button>':''}`);
     h=`<div class="pg-grid">
       ${pgKort(key,'Basic information',[['Name',navn||x.navn],['Code',x.navn],['Operational area',i.omr],['Invoiced %',f.pst===null?'':f.pst+' %'],['Invoicing reference',i.fakref],['Contract price',i.kontrakt?kr0(i.kontrakt):'']],'basis')}
-      ${pgKort(key,'Schedule',[['Requested month',i.onsketMnd],['Preliminary drilling weeks',i.prelUker],['Planned drilling weeks',uker?.txt],['Drilled',bd]],'plan')}
+      ${pgKort(key,'Schedule',[['Requested month',i.onsketMnd],['Preliminary drilling weeks',i.prelUker],['Planned drilling weeks',uker?.txt||i.planUker],['Drilled',bd]],'plan')}
       ${site}
       ${pgKort(key,'Customer',[['Customer',a.kunde||bp.kunde||i.kunde],['Site contact name',i.kontakt],['Site contact phone',i.kontaktTlf?`<a class="lenke" href="tel:${esc(i.kontaktTlf)}">${esc(i.kontaktTlf)}</a>`:'',true],['Site contact email',i.kontaktEpost?`<a class="lenke" href="mailto:${esc(i.kontaktEpost)}">${esc(i.kontaktEpost)}</a>`:'',true]],'kunde')}
       ${pgKort(key,'Project team',[['Project manager',i.pl],['Sales rep',i.selger],['Designer',i.prosjekterende]],'team')}
@@ -5180,6 +5180,6 @@ async function hentNavn(){
 })();
 }
 </script>
-<script>(function(){var V="1797623384",vist=false;function sjekk(){if(vist)return;fetch("versjon.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(t&&t!==V){vist=true;var b=document.createElement("div");b.className="mt-banner";b.style.cssText="position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9999;background:#F37A0A;color:#141619;padding:10px 16px;border-radius:10px;font-weight:600;display:flex;gap:12px;align-items:center;box-shadow:0 4px 18px rgba(0,0,0,.4)";b.innerHTML="<span>"+(window.mtSprak==="no"?"Ny versjon av appen er klar.":"A new version of the app is ready.")+"</span>";var k=document.createElement("button");k.textContent=window.mtSprak==="no"?"Oppdater":"Update";k.style.cssText="background:#141619;color:#fff;border:0;border-radius:8px;padding:6px 12px;cursor:pointer";k.onclick=function(){location.reload()};b.appendChild(k);document.body.appendChild(b)}}).catch(function(){})}sjekk();setInterval(sjekk,180000);document.addEventListener("visibilitychange",function(){if(!document.hidden)sjekk()})})();</script>
+<script>(function(){var V="1797662356",vist=false;function sjekk(){if(vist)return;fetch("versjon.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(t&&t!==V){vist=true;var b=document.createElement("div");b.className="mt-banner";b.style.cssText="position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9999;background:#F37A0A;color:#141619;padding:10px 16px;border-radius:10px;font-weight:600;display:flex;gap:12px;align-items:center;box-shadow:0 4px 18px rgba(0,0,0,.4)";b.innerHTML="<span>"+(window.mtSprak==="no"?"Ny versjon av appen er klar.":"A new version of the app is ready.")+"</span>";var k=document.createElement("button");k.textContent=window.mtSprak==="no"?"Oppdater":"Update";k.style.cssText="background:#141619;color:#fff;border:0;border-radius:8px;padding:6px 12px;cursor:pointer";k.onclick=function(){location.reload()};b.appendChild(k);document.body.appendChild(b)}}).catch(function(){})}sjekk();setInterval(sjekk,180000);document.addEventListener("visibilitychange",function(){if(!document.hidden)sjekk()})})();</script>
 </body>
 </html>
