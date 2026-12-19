@@ -96,7 +96,7 @@
     sb.functions.invoke('varsle-godkjenning').catch(() => { });
     const { data: sys } = await sb.rpc('is_system_admin');
     MT.systemeier = !!sys;
-    let { data: alleM } = await sb.from('members').select('company_id, role, name, legacy_uid, user_id, status, tabs, ue, companies(*)').eq('user_id', session.user.id);
+    let { data: alleM } = await sb.from('members').select('company_id, role, name, legacy_uid, user_id, status, tabs, ue, stilling, companies(*)').eq('user_id', session.user.id);
     alleM = alleM || [];
     let medlem = alleM.filter(m => m.status === 'approved');
     /* Systemeier får bare åpne firma der han selv er medlem. Andre firma administreres via «Companies» (brukere/roller), uten tilgang til timer og priser. */
@@ -126,7 +126,7 @@
     MT.minUid = m.legacy_uid || session.user.id;
     MT.faner = m.role === 'owner' ? null : (m.tabs || null); window.mtFanerListe = MT.faner || [];
     MT.epost = session.user.email;
-    MT.ue = !!m.ue && m.role === 'employee'; window.mtUE = MT.ue;
+    MT.ue = !!m.ue && m.role === 'employee'; window.mtUE = MT.ue; MT.stilling = m.stilling || ''; window.mtStilling = MT.stilling;
     window.mtTrtTilgang = trtLov();
     MT.session = session;
     skjulLogin();
@@ -327,7 +327,7 @@
 
   /* ---------- Hva hver bruker ser (faner) ---------- */
   const FANER = [['tFor', 'Log hours'], ['tCont', 'Containers'], ['tBronn', 'Wells & reports'], ['tLager', 'Warehouse'], ['tTrt', 'TRT/EED'], ['tPro', 'Projects'], ['tOver', 'Overview', 1], ['tAns', 'Employees', 1]];
-  const STILLINGER = [['ansatt', 'Employee'], ['prosjektleder', 'Project manager'], ['selger', 'Sales'], ['container', 'Container driver'], ['ue_rorlegger', 'Subcontractor plumber (UE)']];
+  const STILLINGER = [['ansatt', 'Employee'], ['prosjektleder', 'Project manager'], ['selger', 'Sales'], ['container', 'Container driver'], ['ue_rorlegger', 'Subcontractor plumber (UE)'], ['mekaniker', 'Mechanic']];
   window.mtStillinger = STILLINGER;
   const MODULER = FANER.filter(x => x[0] !== 'tAns');
   const firmaHar = (c, id) => id === 'tAns' || (id === 'tTrt' ? !!c?.modules?.includes('tTrt') : (!c?.modules || c.modules.includes(id)));
@@ -359,7 +359,7 @@
   window.mtFaner = function () {
     const nav = document.getElementById('faner'); if (!nav) return;
     const tt = document.getElementById('tTrt'); if (tt) tt.hidden = !trtLov();
-    const lov = id0 => { const id = id0 === 'tUe' ? 'tCont' : id0; if (id === 'tHjem' || id === 'tKommer' || id === 'tPlan' || id === 'tFlate' || id === 'tPs' || id === 'tKart') return true; if (id === 'tTrt') return trtLov(); return firmaHar(MT.firma, id) && (!MT.faner || MT.faner.includes(id)); };
+    const lov = id0 => { const id = id0 === 'tUe' ? 'tCont' : id0; if (MT.stilling === 'mekaniker' && !MT.stotte) return id === 'tFlate' || (id === 'tFor' && firmaHar(MT.firma, id) && (!MT.faner || MT.faner.includes(id))); if (id === 'tHjem' || id === 'tKommer' || id === 'tPlan' || id === 'tFlate' || id === 'tPs' || id === 'tKart') return true; if (id === 'tTrt') return trtLov(); return firmaHar(MT.firma, id) && (!MT.faner || MT.faner.includes(id)); };
     if (!MT.faner && !MT.firma?.modules) return;
     let aktivSkjult = false;
     nav.querySelectorAll('button[id]').forEach(b => {

@@ -87,18 +87,19 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .pg-kred td{opacity:.6}.pg-kredrad td{font-size:13px;color:var(--soft)}
 .pg-sort{background:none;border:0;padding:0;min-height:0;font:inherit;color:inherit;cursor:pointer}.pg-sort.aktiv{color:#F37A0A}
 @media(max-width:700px){.pg-grid{grid-template-columns:1fr}.pg-felt{grid-template-columns:1fr}}
+.fl-st{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;line-height:1.5;border:1px solid var(--line);white-space:nowrap}.fl-st-jobb{border-color:#F37A0A;color:#F37A0A}.fl-st-verk{border-color:#c0392b;color:#e06b5c}.fl-st-ledig{opacity:.85}.fl-st-ute{opacity:.6}.pl-jobb.pl-ved{background:repeating-linear-gradient(45deg,rgba(192,57,43,.35) 0 6px,rgba(192,57,43,.2) 6px 12px);border-color:#c0392b}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
-<script src="supabase.js?v=1797662865"></script>
-<link rel="stylesheet" href="mt-runtime.css?v=1797662865">
-<script src="mt-sprak.js?v=1797662865"></script>
-<script src="mt-runtime.js?v=1797662865"></script>
-<script src="mt-les.js?v=1797662865"></script>
+<script src="supabase.js?v=1797664562"></script>
+<link rel="stylesheet" href="mt-runtime.css?v=1797664562">
+<script src="mt-sprak.js?v=1797664562"></script>
+<script src="mt-runtime.js?v=1797664562"></script>
+<script src="mt-les.js?v=1797664562"></script>
 <link rel="stylesheet" href="leaflet/leaflet.css">
 <script src="leaflet/leaflet.js"></script>
-<script src="mt-kart.js?v=1797662865"></script>
+<script src="mt-kart.js?v=1797664562"></script>
 
 <style>
 header{padding:28px 0 8px}
@@ -397,7 +398,7 @@ td .knapper{gap:6px}
     <label>Name<input id="nNavn" autocomplete="off"></label>
     <label>Email<input id="nEpost" type="email" autocomplete="off" inputmode="email"></label>
     <label>Phone<input id="nTlf" type="tel" autocomplete="off" inputmode="tel"></label>
-    <label>Position<select id="nStilling"><option value="ansatt">Employee</option><option value="prosjektleder">Project manager</option><option value="selger">Sales</option><option value="container">Container driver</option><option value="ue_rorlegger">Subcontractor plumber (UE)</option></select></label>
+    <label>Position<select id="nStilling"><option value="ansatt">Employee</option><option value="prosjektleder">Project manager</option><option value="selger">Sales</option><option value="container">Container driver</option><option value="ue_rorlegger">Subcontractor plumber (UE)</option><option value="mekaniker">Mechanic</option></select></label>
     <div class="knapper"><button class="primar" type="submit" id="nLagre">Add employee</button><button type="button" id="nAvbryt" hidden>Cancel edit</button></div>
   </form>
   <div class="scroll"><table class="stack"><thead><tr><th>Name</th><th>Email</th><th>Phone</th><th>Status</th><th></th></tr></thead><tbody id="ansTab"></tbody></table></div>
@@ -1721,15 +1722,15 @@ async function byttVarenr(gml,ny){
 // ===== Sidemeny (som Rock) og startside med produksjonsstatistikk =====
 const MENY=[
   ['',[['tHjem','Home']]],
-  ['Production planning',[['pl:boring','Drilling'],['pl:kollektor','Collector installation'],['k:horisontal','Horizontal & digging'],['tOver','Overview & reports'],['tBronn','Wells & reports']]],
+  ['Production planning',[['pl:boring','Drilling'],['pl:kollektor','Collector installation'],['k:horisontal','Horizontal & digging'],['tBronn','Wells & reports']]],
   ['Fleet, subcontractors & logistics',[['fl','Fleet & maintenance'],['ue','Subcontractors'],['tCont','Containers'],['tLager','Logistics & warehouse']]],
   ['Projects',[['ps','Project overview'],['tPro','Project list'],['kart','Map'],['k:reklamasjon','Claims']]],
   ['Sales & tendering',[['k:salg','Sales'],['tTrt','Tendering & design (TRT/EED)']]],
-  ['Staff',[['tFor','Log hours'],['tAns','Employees']]]
+  ['Staff',[['tFor','Log hours'],['tOver','Hours & payroll'],['tAns','Employees']]]
 ];
 const KOMMER={horisontal:'Horizontal & digging',reklamasjon:'Claims',salg:'Sales'};
 let kommerAktiv='';
-const mnSynlig=id=>id==='kart'?(admin||($('tBronn')&&!$('tBronn').hidden)||!!window.mtTrtTilgang):id==='ps'?admin:id==='fl'?(admin||eier):id.startsWith('pl:')?(admin||($('tBronn')&&!$('tBronn').hidden)):id.startsWith('k:')?(admin||eier):id==='ue'?($('tCont')&&!$('tCont').hidden):($(id)&&!$(id).hidden);
+const mnSynlig=id=>window.mtStilling==='mekaniker'&&!admin?(id==='fl'||(id==='tFor'&&$('tFor')&&!$('tFor').hidden)):id==='kart'?(admin||($('tBronn')&&!$('tBronn').hidden)||!!window.mtTrtTilgang):id==='ps'?admin:id==='fl'?(admin||eier):id.startsWith('pl:')?(admin||($('tBronn')&&!$('tBronn').hidden)):id.startsWith('k:')?(admin||eier):id==='ue'?($('tCont')&&!$('tCont').hidden):($(id)&&!$(id).hidden);
 const mnAktiv=id=>id==='kart'?!$('vKart').hidden:id==='ps'?(!$('vPro').hidden&&prFane!=='liste'&&!aktivPro):id==='fl'?!$('vFlate').hidden:id.startsWith('pl:')?(!$('vPlan').hidden&&planTavle===id.slice(3)):id.startsWith('k:')?(!$('vKommer').hidden&&kommerAktiv===id.slice(2)):id==='ue'?!$('vUe').hidden:id==='tCont'?!$('vCont').hidden:$(id)?.getAttribute('aria-pressed')==='true';
 function tegnMeny(){
   const m=$('mnMeny');if(!m)return;
@@ -1801,6 +1802,9 @@ function startPlan(){
   db.collection('planjobb').onSnapshot(s=>{for(const k of Object.keys(planJobb))delete planJobb[k];s.docs.forEach(d=>{planJobb[d.id]={...d.data(),id:d.id}});tegnPlanHvisApen()},()=>{});
 }
 function tegnPlanHvisApen(){if(!$('vPlan').hidden)tegnPlan()}
+// Vedlikehold (fra Maskinpark) på maskiner i borenheten som ressursen er koblet til
+function planVedFor(r){if(typeof flMaskinerForRess!=='function')return [];const ms=flMaskinerForRess(r);if(!ms.length)return [];
+  return Object.values(vedlikehold).filter(v=>ms.includes(v.maskin)&&v.fra&&v.status!=='utfort')}
 const pDato=s=>{const [y,m,d]=String(s).split('-').map(Number);return new Date(y,m-1,d)};
 const pPluss=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
 const pHelg=d=>d.getDay()===0||d.getDay()===6;
@@ -1839,15 +1843,16 @@ function tegnPlan(){
   const fordel=(j)=>{const s=pTilVirkedag(pDato(j.start)),e=pSlutt(s,jobbDager(j)),v=pVirkedager(s,e);return {v,perDag:(+j.meter||0)/Math.max(1,v.length)}};
   const omrRad=omr=>{const rr=R.filter(r=>(r.omr||'No area')===omr);let h='';
     for(let w=0;w<PLAN_UKER;w++){const a=pPluss(planFra,w*7),b=pPluss(a,6),A=iso(a),B=iso(b);let kap=0,pl=0;
-      for(const r of rr){const fr=J.filter(j=>j.ress===r.id&&j.type==='fravaer'&&j.start).flatMap(j=>{const s=pTilVirkedag(pDato(j.start));return pVirkedager(s,pSlutt(s,jobbDager(j)))});
+      for(const r of rr){const fr=[...J.filter(j=>j.ress===r.id&&j.type==='fravaer'&&j.start).flatMap(j=>{const s=pTilVirkedag(pDato(j.start));return pVirkedager(s,pSlutt(s,jobbDager(j)))}),...planVedFor(r).flatMap(v=>pVirkedager(pDato(v.fra),pDato(v.til||v.fra)))];
         for(const d of pVirkedager(a,b))if(!fr.includes(d))kap+=+r.kap||0;
         for(const j of J.filter(j=>j.ress===r.id&&j.type!=='fravaer'&&j.start)){const f=fordel(j);pl+=f.v.filter(d=>d>=A&&d<=B).length*f.perDag}}
       const p=kap?Math.min(100,pl/kap*100):0;h+=`<div class="pl-kap" style="width:${7*W}px"><div class="pl-kapb${pl>kap&&kap?' over':''}"><i style="width:${p}%"></i><span><b>${visTall(Math.round(pl))}</b> / ${visTall(kap)} ${T.enh}</span></div></div>`}
     return `<div class="pl-rad pl-omr"><div class="pl-nav"><b>${esc(omr)}</b></div><div class="pl-tid">${h}</div></div>`};
   const ressRad=r=>{const jb=J.filter(j=>j.ress===r.id&&j.start&&treff(j)).map(j=>{const s=pTilVirkedag(pDato(j.start)),e=pSlutt(s,jobbDager(j));const i0=Math.max(0,pDagIdx(s)),i1=Math.min(dager-1,pDagIdx(e));if(pDagIdx(e)<0||pDagIdx(s)>dager-1)return '';
       const fr=j.type==='fravaer';const g=fr?null:planGrunnlag().find(x=>x.key===j.key);
-      return `<button type="button" class="pl-jobb${fr?' fr':''}${j.status==='forelopig'?' forel':''}" ${kan?'draggable="true"':''} data-pljobb="${esc(j.id)}" style="left:${i0*W+1}px;width:${(i1-i0+1)*W-3}px" title="${esc(fr?(j.tekst||'Absence'):`${j.prosjekt} · ${visTall(+j.meter||0)} ${T.enh}`)}">${fr?`<b>Other</b>, ${esc(j.tekst||'')}`:`<b>${g?`${g.ferdig}/${g.n}, `:''}${visTall(+j.meter||0)} ${T.enh}</b>, ${esc(j.adresse||j.prosjekt||'')}`}</button>`}).join('');
-    return `<div class="pl-rad"><div class="pl-nav"><button type="button" class="pl-rnavn" data-plress="${esc(r.id)}">${esc(r.navn||'')}${r.nr?` <small>(${esc(r.nr)})</small>`:''}</button><span class="k">${visTall(+r.kap||0)} ${T.enh}/d</span>${kan?`<button type="button" class="lite pl-pluss" data-plfravaer="${esc(r.id)}" aria-label="Add absence for ${esc(r.navn||'')}">+</button>`:''}</div><div class="pl-tid pl-drop" data-plrad="${esc(r.id)}" style="${bakgrunn};width:${dager*W}px">${jb}</div></div>`};
+      return `<button type="button" class="pl-jobb${fr?' fr':''}${j.status==='forelopig'?' forel':''}" ${kan?'draggable="true"':''} data-pljobb="${esc(j.id)}" style="left:${i0*W+1}px;width:${(i1-i0+1)*W-3}px" title="${esc(fr?(j.tekst||'Absence'):`${j.prosjekt} · ${visTall(+j.meter||0)} ${T.enh}`)}">${fr?`<b>Other</b>, ${esc(j.tekst||'')}`:`<b>${g?`${g.ferdig}/${g.n}, `:''}${visTall(+j.meter||0)} ${T.enh}</b>, ${esc(j.adresse||j.prosjekt||'')}`}</button>`}).join('')+planVedFor(r).map(v=>{const s=pDato(v.fra),e=pDato(v.til||v.fra);if(pDagIdx(e)<0||pDagIdx(s)>dager-1)return '';const i0=Math.max(0,pDagIdx(s)),i1=Math.min(dager-1,pDagIdx(e));const t=(typeof VTYPER!=='undefined'&&VTYPER.find(x=>x[0]===v.type)?.[1])||'Maintenance';
+      return `<button type="button" class="pl-jobb pl-ved" data-flved="${esc(v.id)}" style="left:${i0*W+1}px;width:${(i1-i0+1)*W-3}px" title="${esc(t+': '+(maskiner[v.maskin]?.navn||'')+(v.beskr?' – '+v.beskr:''))}"><b>🔧 ${esc(t)}</b>, ${esc(maskiner[v.maskin]?.navn||'')}</button>`}).join('');
+    return `<div class="pl-rad"><div class="pl-nav"><button type="button" class="pl-rnavn\" data-plress="${esc(r.id)}">${esc(r.navn||'')}${r.nr?` <small>(${esc(r.nr)})</small>`:''}</button><span class="k">${visTall(+r.kap||0)} ${T.enh}/d</span>${kan?`<button type="button" class="lite pl-pluss" data-plfravaer="${esc(r.id)}" aria-label="Add absence for ${esc(r.navn||'')}">+</button>`:''}</div><div class="pl-tid pl-drop" data-plrad="${esc(r.id)}" style="${bakgrunn};width:${dager*W}px">${jb}</div></div>`};
   const grunn=planGrunnlag();
   const ikke=grunn.filter(g=>g.rest>0||!g.dyb).filter(g=>!q||nk(g.navn+' '+g.adr).includes(q));
   const uplassert=J.filter(j=>!j.ress||!j.start).filter(treff);
@@ -1880,7 +1885,7 @@ function ressDlg(r){const T=PLAN_TAVLER[planTavle];planRessRed=r?{...r}:{tavle:p
   apnePlanDlg(`<h2 style="grid-column:1/-1">${r?'Edit':'New'} ${esc(T.ress.toLowerCase())}</h2>
   <label>Name (e.g. the driller)<input id="prNavn" value="${esc(r?.navn||'')}"></label><label>Number<input id="prNr" value="${esc(r?.nr||'')}" placeholder="E.g. 4432"></label>
   <label>Capacity (${T.enh} per work day)<input type="number" id="prKap" min="0" step="10" value="${esc(r?.kap||'')}"></label><label>Area<input id="prOmr" value="${esc(r?.omr||'')}" placeholder="E.g. Kløfta"></label>
-  <label>Order<input type="number" id="prRekk" step="1" value="${esc(r?.rekk||0)}"></label>
+  <label>Order<input type="number" id="prRekk" step="1" value="${esc(r?.rekk||0)}"></label><label>Drill unit in the fleet<select id="prEnhet"><option value="">${r&&typeof borenheter!=='undefined'&&!r.enhet&&Object.values(borenheter).some(b=>nk(b.navn||'')===nk(r.navn||''))?'Same name (automatic)':'Not linked'}</option>${typeof borenheter!=='undefined'?Object.values(borenheter).sort((a,b)=>(a.navn||'').localeCompare(b.navn||'','nb')).map(b=>`<option value="${esc(b.id)}"${b.id===r?.enhet?' selected':''}>${esc(b.navn)}</option>`).join(''):''}</select></label><p class="k" style="grid-column:1/-1;margin:0">Maintenance on the unit's machines shows here and blocks capacity. The machines show «on job» or «free» in the fleet.</p>
   <div class="knapper" style="grid-column:1/-1">${admin?`<button type="button" class="primar" id="prLagre">Save</button>${r?'<button type="button" class="fare" id="prSlett">Delete</button>':''}`:''}<button type="button" data-lukk>Close</button></div>`)}
 function nyJobbFraPro(key,ress,start){const g=planGrunnlag().find(x=>x.key===key);if(!g)return null;
   return {tavle:planTavle,type:'jobb',key:g.key,prosjekt:g.navn,adresse:g.adr,meter:g.rest||0,ress:ress||'',start:start||'',status:'planlagt'}}
@@ -1899,7 +1904,7 @@ document.addEventListener('click',async e=>{
     if(x.ress&&!x.start){status('Choose a start date.');return}
     try{await lagreJobb(x);$('dlgPlan').hidden=true;status('Saved.')}catch(err){status('Could not save: '+(err?.message||err))}return}
   if(e.target.id==='pjSlett'){bekreft(e.target,'Tap again to delete',async()=>{try{await db.doc(`planjobb/${planJobbRed.id}`).delete();$('dlgPlan').hidden=true}catch{status('Could not delete.')}});return}
-  if(e.target.id==='prLagre'){const x=planRessRed;x.navn=$('prNavn').value.trim();x.nr=$('prNr').value.trim();x.kap=+$('prKap').value||0;x.omr=$('prOmr').value.trim();x.rekk=+$('prRekk').value||0;
+  if(e.target.id==='prLagre'){const x=planRessRed;x.navn=$('prNavn').value.trim();x.nr=$('prNr').value.trim();x.kap=+$('prKap').value||0;x.omr=$('prOmr').value.trim();x.rekk=+$('prRekk').value||0;x.enhet=$('prEnhet')?.value||'';
     if(!x.navn){$('prNavn').focus();return}const id=x.id||nyId();delete x.id;try{await db.doc(`planress/${id}`).set(x);$('dlgPlan').hidden=true;status('Saved.')}catch(err){status('Could not save: '+(err?.message||err))}return}
   if(e.target.id==='prSlett'){bekreft(e.target,'Tap again to delete',async()=>{try{await db.doc(`planress/${planRessRed.id}`).delete();for(const j of Object.values(planJobb))if(j.ress===planRessRed.id)await db.doc(`planjobb/${j.id}`).set({...j,id:undefined,ress:''});$('dlgPlan').hidden=true}catch{status('Could not delete.')}});return}
 });
@@ -1926,7 +1931,30 @@ function startFlate(){
   db.collection('vprogram').onSnapshot(s=>{for(const k of Object.keys(vprogram))delete vprogram[k];s.docs.forEach(d=>{vprogram[d.id]={...d.data(),id:d.id}});flTegnHvis()},()=>{});
   db.collection('borenhet').onSnapshot(s=>{for(const k of Object.keys(borenheter))delete borenheter[k];s.docs.forEach(d=>{borenheter[d.id]={...d.data(),id:d.id}});flTegnHvis()},()=>{});
 }
-function flTegnHvis(){if(!$('vFlate').hidden)tegnFlate()}
+function flTegnHvis(){if(!$('vFlate').hidden)tegnFlate();if(typeof tegnPlanHvisApen==='function')tegnPlanHvisApen()}
+const flMek=()=>window.mtStilling==='mekaniker',flKan=()=>admin||flMek();
+// Planleggingsressurser (rigger/biler) som en maskin hører til: via borenhet koblet til ressursen
+function flEnhetFor(mid){return Object.values(borenheter).find(b=>(b.maskiner||[]).includes(mid))}
+function flRessFor(mid){const b=flEnhetFor(mid);if(!b)return [];return Object.values(planRess).filter(r=>r.enhet===b.id||(!r.enhet&&nk(r.navn||'')===nk(b.navn||'')))}
+function flMaskinerForRess(r){const b=borenheter[r.enhet]||(!r.enhet?Object.values(borenheter).find(b=>nk(b.navn||'')===nk(r.navn||'')):null);return b?.maskiner||[]}
+// Jobbstatus i dag: på jobb / i verksted / ledig (fra planleggingen og vedlikehold)
+function flJobbStatus(mid){
+  const idag=new Date();idag.setHours(0,0,0,0);const iIso=iso(idag),m=maskiner[mid];
+  if(m?.status==='ute')return {t:'Out of service',c:'fl-st-ute'};
+  const ved=Object.values(vedlikehold).filter(v=>v.maskin===mid&&v.status!=='utfort'&&v.fra&&v.fra<=iIso&&(v.til||v.fra)>=iIso).sort((a,b)=>(b.til||b.fra).localeCompare(a.til||a.fra))[0];
+  const R=flRessFor(mid);
+  const J=Object.values(planJobb).filter(j=>R.some(r=>r.id===j.ress)&&j.start).map(j=>{const s=pTilVirkedag(pDato(j.start));return {j,s,e:pSlutt(s,jobbDager(j))}}).filter(x=>x.e>=idag).sort((a,b)=>a.s-b.s);
+  const ledigFra=fra=>{let e=null;for(const x of J){if(x.s<=fra||(e&&x.s<=pTilVirkedag(pPluss(e,1)))){if(x.e>=fra&&(!e||x.e>e))e=x.e}}return e?pTilVirkedag(pPluss(e,1)):fra};
+  const jobbTxt=x=>x.j.type==='fravaer'?(x.j.tekst||'Other'):(x.j.adresse||x.j.prosjekt||'Job');
+  if(ved)return {t:`In workshop until ${kort(ved.til||ved.fra)}`,c:'fl-st-verk',ved};
+  const naa=J.find(x=>x.s<=idag&&x.e>=idag);
+  if(naa)return {t:`On job: ${jobbTxt(naa)} · free from ${kort(iso(ledigFra(idag)))}`,c:'fl-st-jobb'};
+  if(!R.length)return {t:flEnhetFor(mid)?'Free · drill unit not linked to planning':'Free · not in a drill unit',c:'fl-st-ledig'};
+  const neste=J[0];
+  if(neste)return {t:`Free until ${kort(iso(pPluss(neste.s,-1)))} · next: ${jobbTxt(neste)}`,c:'fl-st-ledig'};
+  return {t:'Free · no jobs planned',c:'fl-st-ledig'};
+}
+const flStatusChip=id=>{const s=flJobbStatus(id);return `<span class="fl-st ${s.c}">${esc(s.t)}</span>`};
 const mNavn=id=>maskiner[id]?.navn||'(removed)';
 const dagerTil=s=>s?Math.round((pDato(s)-pDato(iso(new Date())))/864e5):null;
 function serviceIgjen(m){if(!(+m.intervall>0))return null;return +m.intervall-((+m.teller||0)-(+m.sisteService||0))}
@@ -1935,8 +1963,8 @@ function flKort(n,t,ekstra){return `<div class="hj-kort"><b>${n}</b><span class=
 function flTabell(hode,rader,tom){return rader.length?`<div class="scroll"><table class="stack"><thead><tr>${hode.map(h=>`<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${rader.join('')}</tbody></table></div>`:`<p class="tom">${esc(tom)}</p>`}
 const mLenke=id=>`<button type="button" class="lenkeknapp" data-flmaskin="${esc(id)}">${esc(mNavn(id))}</button>`;
 function tegnFlate(){
-  const el=$('flateInnhold');if(!el)return;const kan=admin;const M=Object.values(maskiner),V=Object.values(vedlikehold),idag=iso(new Date());
-  const faner=[['oversikt','Overview'],['liste','Fleet list'],['enheter','Drill units'],['vedlikehold','Maintenance'],['toll','Customs']];
+  const el=$('flateInnhold');if(!el)return;const kan=flKan();const M=Object.values(maskiner),V=Object.values(vedlikehold),idag=iso(new Date());
+  const faner=[['oversikt','Overview'],['liste','Fleet list'],['enheter','Drill units'],['vedlikehold','Maintenance'],['toll','Customs']].filter(f=>f[0]!=='toll'||admin);if(flFane==='toll'&&!admin)flFane='oversikt';
   let h=`<div class="tabhode"><h2 style="margin:0">Fleet & maintenance</h2></div><div class="knapper" style="margin:10px 0 16px">${faner.map(([k,n])=>`<button type="button" data-flfane="${k}" class="${k===flFane?'primar':''}">${esc(n)}</button>`).join('')}</div>`;
   if(flFane==='oversikt'){
     const iBruk=M.filter(m=>m.status==='bruk'||!m.status),perType={};iBruk.forEach(m=>perType[m.type]=(perType[m.type]||0)+1);
@@ -1953,6 +1981,9 @@ function tegnFlate(){
     const kontr=M.filter(m=>m.kontroll).sort((a,b)=>a.kontroll.localeCompare(b.kontroll)).slice(0,8);
     const trykk=M.filter(m=>m.trykktest).sort((a,b)=>a.trykktest.localeCompare(b.trykktest)).slice(0,8);
     const varsel=n=>n<0?'<span class="bad" aria-label="Overdue">●</span> ':'';
+    const jobbM=M.filter(m=>m.status!=='ute'&&['Drill','Drilling truck','Compressor','Collector truck'].includes(m.type)).map(m=>({m,s:flJobbStatus(m.id)})).sort((a,b)=>a.s.c.localeCompare(b.s.c)||(a.m.navn||'').localeCompare(b.m.navn||'','nb',{numeric:true}));
+    const paJobb=jobbM.filter(x=>x.s.c==='fl-st-jobb').length,iVerk=jobbM.filter(x=>x.s.c==='fl-st-verk').length;
+    h+=`${kan?'<div class="pl-verktoy"><button type="button" class="primar" id="flNyVed">+ New maintenance event</button></div>':''}<div class="hj-rad">${flKort(paJobb,'On job now',`<span class="k">${iVerk} in workshop · ${jobbM.length-paJobb-iVerk} free</span>`)}</div><div class="lseksjon"><h3>On job or free (from planning)</h3>${flTabell(['Machine','Type','Drill unit','Status'],jobbM.map(({m})=>`<tr><td>${mLenke(m.id)}</td><td>${esc(m.type||'')}</td><td>${esc(flEnhetFor(m.id)?.navn||'–')}</td><td>${flStatusChip(m.id)}</td></tr>`),'No drills, trucks or compressors yet.')}</div>`;
     h+=`<div class="hj-rad">${flKort(iBruk.length,'Machines in use',`<span class="k">${Object.entries(perType).map(([t,n])=>`${esc(t)}: ${n}`).join(', ')||'–'}</span>`)}${flKort(brudd,'Breakdowns last',dagVelg)}${flKort(planlagt,'Planned events next',`<span class="k">${flDager} days</span>`)}${flKort(aktive,'Active drill units')}</div>
     <div class="lseksjon"><h3>Required actions (${tiltak.length})</h3>${tiltak.length?tiltak.map(x=>`<div class="fl-tiltak"><span>⚠ ${esc(x.t)} – ${esc(mNavn(x.id))}</span><button type="button" class="lite" data-flmaskin="${esc(x.id)}">Open</button></div>`).join(''):'<p class="tom">Nothing needs action.</p>'}</div>
     <div class="hj-to"><div class="lseksjon"><h3>Upcoming planned maintenance</h3>${flTabell(['Machine','Type','Planned'],kommende.map(v=>`<tr><td>${mLenke(v.maskin)}</td><td>${esc(VTYPER.find(t=>t[0]===v.type)?.[1]||'')}</td><td>${esc(kort(v.fra))}${v.til&&v.til!==v.fra?' – '+esc(kort(v.til)):''}</td></tr>`),'Nothing planned.')}</div>
@@ -1963,14 +1994,14 @@ function tegnFlate(){
   if(flFane==='liste'){
     const q=nk(flSok);const L=M.filter(m=>(!flType||m.type===flType)&&(!q||nk(m.navn+' '+(m.kode||'')+' '+(m.modell||'')).includes(q))).sort((a,b)=>(a.navn||'').localeCompare(b.navn||'','nb',{numeric:true}));
     h+=`<div class="pl-verktoy"><input type="search" id="flSok" placeholder="Find machine" value="${esc(flSok)}" style="max-width:260px"><select id="flType"><option value="">All types</option>${MTYPER.map(t=>`<option${t===flType?' selected':''}>${esc(t)}</option>`).join('')}</select>${kan?'<button type="button" class="primar" id="flNy">+ New machine</button>':''}<span class="k">${L.length} of ${M.length}</span></div>
-    ${flTabell(['Machine','Type','Hours / km','Service interval','Until service','Inspection','Status',''],L.map(m=>{const s=serviceIgjen(m),alarm=(s!==null&&s<0)||(m.kontroll&&dagerTil(m.kontroll)<0)||(m.trykktest&&dagerTil(m.trykktest)<0)||V.some(v=>v.maskin===m.id&&v.tiltak&&v.status!=='utfort');
-      return `<tr><td>${mLenke(m.id)}${m.kode?`<br><small class="k">${esc(m.kode)}</small>`:''}</td><td>${esc(m.type||'')}</td><td class="n">${+m.teller?visTall(+m.teller)+' '+enhTxt(m):'–'}</td><td class="n">${+m.intervall?visTall(+m.intervall)+' '+enhTxt(m):'–'}</td><td class="n${s<0?' bad':''}">${s===null?'–':visTall(s)+' '+enhTxt(m)}</td><td>${m.kontroll?esc(kort(m.kontroll)):'–'}</td><td>${esc(MSTATUS.find(x=>x[0]===(m.status||'bruk'))?.[1]||'')}</td><td>${alarm?'<span class="bad" title="Needs attention">⚠</span>':''}</td></tr>`}),'No machines yet.')}`;
+    ${flTabell(['Machine','Type','On job / free','Hours / km','Service interval','Until service','Inspection','Status',''],L.map(m=>{const s=serviceIgjen(m),alarm=(s!==null&&s<0)||(m.kontroll&&dagerTil(m.kontroll)<0)||(m.trykktest&&dagerTil(m.trykktest)<0)||V.some(v=>v.maskin===m.id&&v.tiltak&&v.status!=='utfort');
+      return `<tr><td>${mLenke(m.id)}${m.kode?`<br><small class="k">${esc(m.kode)}</small>`:''}</td><td>${esc(m.type||'')}</td><td>${flStatusChip(m.id)}</td><td class="n">${+m.teller?visTall(+m.teller)+' '+enhTxt(m):'–'}</td><td class="n">${+m.intervall?visTall(+m.intervall)+' '+enhTxt(m):'–'}</td><td class="n${s<0?' bad':''}">${s===null?'–':visTall(s)+' '+enhTxt(m)}</td><td>${m.kontroll?esc(kort(m.kontroll)):'–'}</td><td>${esc(MSTATUS.find(x=>x[0]===(m.status||'bruk'))?.[1]||'')}</td><td>${alarm?'<span class="bad" title="Needs attention">⚠</span>':''}</td></tr>`}),'No machines yet.')}`;
   }
   if(flFane==='enheter'){
     const brukt=new Set(Object.values(borenheter).flatMap(b=>b.maskiner||[]));
     const reserve=M.filter(m=>['Drill','Drilling truck','Compressor','Collector truck'].includes(m.type)&&!brukt.has(m.id)&&m.status!=='ute');
-    h+=`<div class="pl-verktoy">${kan?'<button type="button" class="primar" id="flNyEnhet">+ New drill unit</button>':''}</div><div class="hj-to"><div>${Object.values(borenheter).sort((a,b)=>(a.navn||'').localeCompare(b.navn||'','nb')).map(b=>`<div class="lseksjon fl-enhet"><div class="tabhode"><button type="button" class="lenkeknapp" data-flenhet="${esc(b.id)}"><b>${esc(b.navn)}</b></button><span class="k">${esc(b.omr||'')}</span></div>${b.folk?`<p class="k" style="margin:4px 0">${esc(b.folk)}</p>`:''}${(b.maskiner||[]).map(id=>`<div class="fl-mrad">${esc(maskiner[id]?.type||'')}: ${mLenke(id)}${maskiner[id]?.status==='vedlikehold'?' <span class="bad">in maintenance</span>':''}</div>`).join('')||'<p class="tom">No machines.</p>'}</div>`).join('')||'<p class="tom">No drill units yet.</p>'}</div>
-    <div class="lseksjon"><h3>Reserve machines</h3>${reserve.map(m=>`<div class="fl-mrad">${esc(m.type)}: ${mLenke(m.id)}${m.status==='vedlikehold'?' <span class="bad">in maintenance</span>':''}</div>`).join('')||'<p class="tom">None.</p>'}</div></div>`;
+    h+=`<div class="pl-verktoy">${kan?'<button type="button" class="primar" id="flNyEnhet">+ New drill unit</button>':''}</div><div class="hj-to"><div>${Object.values(borenheter).sort((a,b)=>(a.navn||'').localeCompare(b.navn||'','nb')).map(b=>`<div class="lseksjon fl-enhet"><div class="tabhode"><button type="button" class="lenkeknapp" data-flenhet="${esc(b.id)}"><b>${esc(b.navn)}</b></button><span class="k">${esc(b.omr||'')}</span></div>${b.folk?`<p class="k" style="margin:4px 0">${esc(b.folk)}</p>`:''}${(b.maskiner||[]).map(id=>`<div class="fl-mrad">${esc(maskiner[id]?.type||'')}: ${mLenke(id)} ${flStatusChip(id)}</div>`).join('')||'<p class="tom">No machines.</p>'}</div>`).join('')||'<p class="tom">No drill units yet.</p>'}</div>
+    <div class="lseksjon"><h3>Reserve machines</h3>${reserve.map(m=>`<div class="fl-mrad">${esc(m.type)}: ${mLenke(m.id)} ${flStatusChip(m.id)}</div>`).join('')||'<p class="tom">None.</p>'}</div></div>`;
   }
   if(flFane==='vedlikehold'){
     h+=`<div class="knapper" style="margin:-6px 0 14px">${[['tidslinje','Timeline & list'],['verksted','Service providers'],['program','Maintenance programs']].map(([k,n])=>`<button type="button" class="lite${k===flUnder?' aktivlite':''}" data-flunder="${k}">${esc(n)}</button>`).join('')}</div>`;
@@ -1999,9 +2030,9 @@ function tegnFlate(){
   el.innerHTML=h;
 }
 // ---- dialoger ----
-function maskinDlg(m){flRed={...(m||{status:'bruk',enhet:'h'})};const ro=!admin?' disabled':'';
+function maskinDlg(m){flRed={...(m||{status:'bruk',enhet:'h'})};const ro=!flKan()?' disabled':'';
   const hist=m?Object.values(vedlikehold).filter(v=>v.maskin===m.id).sort((a,b)=>(b.fra||'').localeCompare(a.fra||'')):[];
-  apnePlanDlg(`<h2 style="grid-column:1/-1">${m?esc(m.navn):'New machine'}</h2>
+  apnePlanDlg(`<h2 style="grid-column:1/-1">${m?esc(m.navn):'New machine'}</h2>${m?`<p style="grid-column:1/-1;margin:0">${flStatusChip(m.id)}</p>`:''}
   <label>Type<select id="fmType"${ro}>${MTYPER.map(t=>`<option${t===flRed.type?' selected':''}>${esc(t)}</option>`).join('')}</select></label><label>Name<input id="fmNavn" value="${esc(flRed.navn||'')}"${ro}></label>
   <label>Code / reg. no.<input id="fmKode" value="${esc(flRed.kode||'')}"${ro}></label><label>Manufacturer<input id="fmProd" value="${esc(flRed.produsent||'')}"${ro}></label>
   <label>Model<input id="fmModell" value="${esc(flRed.modell||'')}"${ro}></label><label>Serial no.<input id="fmSerie" value="${esc(flRed.serie||'')}"${ro}></label>
@@ -2013,7 +2044,7 @@ function maskinDlg(m){flRed={...(m||{status:'bruk',enhet:'h'})};const ro=!admin?
   <label>Pressure test deadline<input type="date" id="fmTrykk" value="${esc(flRed.trykktest||'')}"${ro}></label><label>Customs value (for proforma)<input type="number" id="fmToll" min="0" step="1" value="${esc(flRed.tollverdi||'')}"${ro}></label><label>Weight (kg)<input type="number" id="fmVekt" min="0" step="1" value="${esc(flRed.vekt||'')}"${ro}></label>
   <label>Note<input id="fmNotat" value="${esc(flRed.notat||'')}"${ro}></label>
   ${m?`<div style="grid-column:1/-1"><h3 style="margin:8px 0">History</h3>${hist.map(v=>`<div class="fl-mrad"><button type="button" class="lenkeknapp" data-flved="${esc(v.id)}">${esc(kort(v.fra||''))}</button> · ${esc(VTYPER.find(t=>t[0]===v.type)?.[1]||'')} · ${v.status==='utfort'?'done':'planned'}${v.tiltak?' · '+esc(v.tiltak):''}</div>`).join('')||'<p class="tom">Nothing registered.</p>'}</div>`:''}
-  <div class="knapper" style="grid-column:1/-1"><button type="button" class="primar" id="fmLagre">Save</button>${m&&admin?'<button type="button" id="fmNyVed">+ Maintenance event</button><button type="button" class="fare" id="fmSlett">Delete</button>':''}<button type="button" data-lukk>Close</button></div>`)}
+  <div class="knapper" style="grid-column:1/-1"><button type="button" class="primar" id="fmLagre">Save</button>${m&&flKan()?'<button type="button" id="fmNyVed">+ Maintenance event</button>':''}${m&&admin?'<button type="button" class="fare" id="fmSlett">Delete</button>':''}<button type="button" data-lukk>Close</button></div>`)}
 function vedDlg(v){flRed={...(v||{type:'service',status:'planlagt',fra:iso(new Date())})};const M=Object.values(maskiner).sort((a,b)=>(a.navn||'').localeCompare(b.navn||'','nb',{numeric:true}));
   apnePlanDlg(`<h2 style="grid-column:1/-1">${v?'Maintenance event':'New maintenance event'}</h2>
   <label>Machine<select id="fvMaskin">${M.map(m=>`<option value="${esc(m.id)}"${m.id===flRed.maskin?' selected':''}>${esc(m.navn)}</option>`).join('')}</select></label><label>Type<select id="fvType">${VTYPER.map(([k,n])=>`<option value="${k}"${k===flRed.type?' selected':''}>${esc(n)}</option>`).join('')}</select></label>
@@ -2022,7 +2053,7 @@ function vedDlg(v){flRed={...(v||{type:'service',status:'planlagt',fra:iso(new D
   <label>Done by / workshop<input id="fvUtforer" list="flVerkListe" value="${esc(flRed.utforer||'')}"><datalist id="flVerkListe">${Object.values(verksteder).filter(v=>v.aktiv!==false).map(v=>`<option value="${esc(v.navn)}">`).join('')}</datalist></label>${(()=>{const p=vprogram[maskiner[flRed.maskin]?.program];return p?.punkter&&flRed.type==='service'?`<div style="grid-column:1/-1" class="k"><b>Service includes:</b><br>${esc(p.punkter).replace(/\n/g,'<br>')}</div>`:''})()}<label>Action required (open item)<input id="fvTiltak" value="${esc(flRed.tiltak||'')}" placeholder="Empty when nothing is outstanding"></label>
   <label style="grid-column:1/-1">Description<textarea id="fvBesk">${esc(flRed.beskr||'')}</textarea></label>
   <p class="k" style="grid-column:1/-1">A service marked Done with hours/km resets the service interval for the machine. A vehicle inspection or pressure test marked Done moves the deadline one year ahead.</p>
-  <div class="knapper" style="grid-column:1/-1">${admin?`<button type="button" class="primar" id="fvLagre">Save</button>${v?'<button type="button" class="fare" id="fvSlett">Delete</button>':''}`:''}<button type="button" data-lukk>Close</button></div>`)}
+  <div class="knapper" style="grid-column:1/-1">${flKan()?`<button type="button" class="primar" id="fvLagre">Save</button>${v?'<button type="button" class="fare" id="fvSlett">Delete</button>':''}`:''}<button type="button" data-lukk>Close</button></div>`)}
 function enhetDlg(b){flRed={...(b||{maskiner:[]})};const M=Object.values(maskiner).filter(m=>m.status!=='ute').sort((a,b)=>(a.type||'').localeCompare(b.type||'')||(a.navn||'').localeCompare(b.navn||'','nb',{numeric:true}));
   apnePlanDlg(`<h2 style="grid-column:1/-1">${b?'Drill unit':'New drill unit'}</h2>
   <label>Name<input id="feNavn" value="${esc(flRed.navn||'')}"></label><label>Area<input id="feOmr" value="${esc(flRed.omr||'')}"></label>
@@ -2033,13 +2064,13 @@ function verkDlg(v){flRed={...(v||{aktiv:true})};apnePlanDlg(`<h2 style="grid-co
   <label>Name<input id="fwNavn" value="${esc(flRed.navn||'')}"></label><label>Org. no.<input id="fwOrg" value="${esc(flRed.orgnr||'')}"></label>
   <label>Locations<input id="fwSted" value="${esc(flRed.sted||'')}" placeholder="E.g. Jessheim, Oslo"></label><label>Contact (phone / email)<input id="fwKontakt" value="${esc(flRed.kontakt||'')}"></label>
   <label>Status<select id="fwAktiv"><option value="1"${flRed.aktiv!==false?' selected':''}>Active</option><option value="0"${flRed.aktiv===false?' selected':''}>Inactive</option></select></label>
-  <div class="knapper" style="grid-column:1/-1">${admin?`<button type="button" class="primar" id="fwLagre">Save</button>${v?'<button type="button" class="fare" id="fwSlett">Delete</button>':''}`:''}<button type="button" data-lukk>Close</button></div>`)}
+  <div class="knapper" style="grid-column:1/-1">${flKan()?`<button type="button" class="primar" id="fwLagre">Save</button>${v?'<button type="button" class="fare" id="fwSlett">Delete</button>':''}`:''}<button type="button" data-lukk>Close</button></div>`)}
 function progDlg(p){flRed={...(p||{enhet:'h'})};apnePlanDlg(`<h2 style="grid-column:1/-1">${p?'Maintenance program':'New maintenance program'}</h2>
   <label>Model<input id="fpModell" value="${esc(flRed.modell||'')}"></label><label>Manufacturer<input id="fpProd" value="${esc(flRed.produsent||'')}"></label>
   <label>Type<select id="fpType">${MTYPER.map(t=>`<option${t===flRed.type?' selected':''}>${esc(t)}</option>`).join('')}</select></label><label>Interval unit<select id="fpEnh"><option value="h"${flRed.enhet!=='km'?' selected':''}>Hours</option><option value="km"${flRed.enhet==='km'?' selected':''}>Kilometres</option></select></label>
   <label>Service interval<input type="number" id="fpInt" min="0" step="1" value="${esc(flRed.intervall||'')}"></label>
   <label style="grid-column:1/-1">What the service includes (one point per line)<textarea id="fpPunkt" rows="5">${esc(flRed.punkter||'')}</textarea></label>
-  <div class="knapper" style="grid-column:1/-1">${admin?`<button type="button" class="primar" id="fpLagre">Save</button>${p?'<button type="button" class="fare" id="fpSlett">Delete</button>':''}`:''}<button type="button" data-lukk>Close</button></div>`)}
+  <div class="knapper" style="grid-column:1/-1">${flKan()?`<button type="button" class="primar" id="fpLagre">Save</button>${p?'<button type="button" class="fare" id="fpSlett">Delete</button>':''}`:''}<button type="button" data-lukk>Close</button></div>`)}
 const flVal=id=>$(id)?.value?.trim?.()??'';
 document.addEventListener('click',async e=>{
   const f=e.target.closest('[data-flfane]');if(f){flFane=f.dataset.flfane;tegnFlate();return}
@@ -2061,7 +2092,7 @@ document.addEventListener('click',async e=>{
   if(e.target.id==='flNyEnhet'){enhetDlg(null);return}
   if(e.target.id==='fmNyVed'){const id=flRed.id;vedDlg({maskin:id,type:'service',status:'planlagt',fra:iso(new Date())});flRed.id=undefined;return}
   if(e.target.id==='fmLagre'){const x=flRed;const tel=+$('fmTeller').value||0;
-    if(admin){Object.assign(x,{type:flVal('fmType'),navn:flVal('fmNavn'),kode:flVal('fmKode'),produsent:flVal('fmProd'),modell:flVal('fmModell'),serie:flVal('fmSerie'),idrift:flVal('fmIdrift'),status:flVal('fmStatus'),omr:flVal('fmOmr'),enhet:flVal('fmEnh'),intervall:+$('fmIntervall').value||0,sisteService:+$('fmSiste').value||0,kontroll:flVal('fmKontroll'),trykktest:flVal('fmTrykk'),notat:flVal('fmNotat'),program:flVal('fmProg'),tollverdi:+$('fmToll').value||0,vekt:+$('fmVekt').value||0});
+    if(flKan()){Object.assign(x,{type:flVal('fmType'),navn:flVal('fmNavn'),kode:flVal('fmKode'),produsent:flVal('fmProd'),modell:flVal('fmModell'),serie:flVal('fmSerie'),idrift:flVal('fmIdrift'),status:flVal('fmStatus'),omr:flVal('fmOmr'),enhet:flVal('fmEnh'),intervall:+$('fmIntervall').value||0,sisteService:+$('fmSiste').value||0,kontroll:flVal('fmKontroll'),trykktest:flVal('fmTrykk'),notat:flVal('fmNotat'),program:flVal('fmProg'),tollverdi:+$('fmToll').value||0,vekt:+$('fmVekt').value||0});
       if(!x.program){const p=Object.values(vprogram).find(p=>nk(p.modell)===nk(x.modell)&&nk(p.produsent)===nk(x.produsent));if(p)x.program=p.id}
       const p=vprogram[x.program];if(p&&!x.intervall){x.intervall=+p.intervall||0;x.enhet=p.enhet||x.enhet}}
     x.teller=tel;x.tellerDato=iso(new Date());if(!x.navn){$('fmNavn').focus();return}
@@ -5193,8 +5224,8 @@ async function hentNavn(){
   try{admin=!!(await user.canEdit())}catch{}
   try{eier=!!(await user.isOwner())}catch{}
   try{fyllForHvem()}catch{}
-  $('faner').hidden=false;$('tOver').hidden=!admin;$('tPro').hidden=!admin&&!(window.mtFanerListe||[]).includes('tPro');$('tAns').hidden=!admin;fane('hjem');setTimeout(()=>window.mtFaner&&mtFaner());$('ansForm').hidden=!admin;$('lAdmin').hidden=!eier;$('pLastOpp').hidden=!eier;$('pNy').hidden=!eier;
-  startLager();lesHash();registrerBruker();startOrdre();startPlan();startCont();startContKalk();startUe();startUeBest();startMateriell();startHjem();startPlan();if(admin){startFlate();startProsjStyr()}if(window.mtTrtTilgang)startTrt();startBronner();startAdr();startSkjult();startRapporter();startProdukter();startFdv();
+  $('faner').hidden=false;$('tOver').hidden=!admin;$('tPro').hidden=!admin&&!(window.mtFanerListe||[]).includes('tPro');$('tAns').hidden=!admin;fane(window.mtStilling==='mekaniker'&&!admin?'flate':'hjem');setTimeout(()=>window.mtFaner&&mtFaner());$('ansForm').hidden=!admin;$('lAdmin').hidden=!eier;$('pLastOpp').hidden=!eier;$('pNy').hidden=!eier;
+  startLager();lesHash();registrerBruker();startOrdre();startPlan();startCont();startContKalk();startUe();startUeBest();startMateriell();startHjem();startPlan();if(admin||window.mtStilling==='mekaniker')startFlate();if(admin)startProsjStyr();if(window.mtTrtTilgang)startTrt();startBronner();startAdr();startSkjult();startRapporter();startProdukter();startFdv();
   if(!admin){clearTimeout(tid);status('');return}
   startProsjekter();startAnsatte();startKalk();
   settPreset(2);
@@ -5207,6 +5238,6 @@ async function hentNavn(){
 })();
 }
 </script>
-<script>(function(){var V="1797662865",vist=false;function sjekk(){if(vist)return;fetch("versjon.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(t&&t!==V){vist=true;var b=document.createElement("div");b.className="mt-banner";b.style.cssText="position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9999;background:#F37A0A;color:#141619;padding:10px 16px;border-radius:10px;font-weight:600;display:flex;gap:12px;align-items:center;box-shadow:0 4px 18px rgba(0,0,0,.4)";b.innerHTML="<span>"+(window.mtSprak==="no"?"Ny versjon av appen er klar.":"A new version of the app is ready.")+"</span>";var k=document.createElement("button");k.textContent=window.mtSprak==="no"?"Oppdater":"Update";k.style.cssText="background:#141619;color:#fff;border:0;border-radius:8px;padding:6px 12px;cursor:pointer";k.onclick=function(){location.reload()};b.appendChild(k);document.body.appendChild(b)}}).catch(function(){})}sjekk();setInterval(sjekk,180000);document.addEventListener("visibilitychange",function(){if(!document.hidden)sjekk()})})();</script>
+<script>(function(){var V="1797664562",vist=false;function sjekk(){if(vist)return;fetch("versjon.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(t&&t!==V){vist=true;var b=document.createElement("div");b.className="mt-banner";b.style.cssText="position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9999;background:#F37A0A;color:#141619;padding:10px 16px;border-radius:10px;font-weight:600;display:flex;gap:12px;align-items:center;box-shadow:0 4px 18px rgba(0,0,0,.4)";b.innerHTML="<span>"+(window.mtSprak==="no"?"Ny versjon av appen er klar.":"A new version of the app is ready.")+"</span>";var k=document.createElement("button");k.textContent=window.mtSprak==="no"?"Oppdater":"Update";k.style.cssText="background:#141619;color:#fff;border:0;border-radius:8px;padding:6px 12px;cursor:pointer";k.onclick=function(){location.reload()};b.appendChild(k);document.body.appendChild(b)}}).catch(function(){})}sjekk();setInterval(sjekk,180000);document.addEventListener("visibilitychange",function(){if(!document.hidden)sjekk()})})();</script>
 </body>
 </html>
