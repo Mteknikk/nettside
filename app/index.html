@@ -84,20 +84,21 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .pg-stad{display:inline-block;font-size:12px;padding:2px 8px;border-radius:10px;border:1px solid var(--line);white-space:nowrap}
 .pg-stad.s-utforelse{border-color:#F37A0A;color:#F37A0A}.pg-stad.s-garanti{opacity:.7}
 .pg-liste td{vertical-align:top}.pg-liste .stat{margin-left:6px}.pg-liste tr.rad-rod td:first-child{box-shadow:inset 3px 0 #e5484d}.pg-liste tr.rad-lamp td:first-child{box-shadow:inset 3px 0 #F37A0A}
+.pg-kred td{opacity:.6}.pg-kredrad td{font-size:13px;color:var(--soft)}
 .pg-sort{background:none;border:0;padding:0;min-height:0;font:inherit;color:inherit;cursor:pointer}.pg-sort.aktiv{color:#F37A0A}
 @media(max-width:700px){.pg-grid{grid-template-columns:1fr}.pg-felt{grid-template-columns:1fr}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
-<script src="supabase.js?v=1797662356"></script>
-<link rel="stylesheet" href="mt-runtime.css?v=1797662356">
-<script src="mt-sprak.js?v=1797662356"></script>
-<script src="mt-runtime.js?v=1797662356"></script>
-<script src="mt-les.js?v=1797662356"></script>
+<script src="supabase.js?v=1797662865"></script>
+<link rel="stylesheet" href="mt-runtime.css?v=1797662865">
+<script src="mt-sprak.js?v=1797662865"></script>
+<script src="mt-runtime.js?v=1797662865"></script>
+<script src="mt-les.js?v=1797662865"></script>
 <link rel="stylesheet" href="leaflet/leaflet.css">
 <script src="leaflet/leaflet.js"></script>
-<script src="mt-kart.js?v=1797662356"></script>
+<script src="mt-kart.js?v=1797662865"></script>
 
 <style>
 header{padding:28px 0 8px}
@@ -2192,7 +2193,14 @@ function psPlan(dk){const p=prosjPlan[dk];if(p?.faser)return p;
 const psStadium=dk=>prosjInfo[dk]?.stadium||'overlevering';
 const psStadNavn=s=>STADIER.find(x=>x[0]===s)?.[1]||s;
 function psBronn(dk){const bp=bronnPro[dk]||{},n=+bp.antall||0;let bo=0,ko=0,m=0;for(let i=1;i<=n;i++){const b=bronner[`${dk}_b${i}`];if(+b?.dybde>0){bo++;m+=+b.dybde}if(+b?.kolDybde>0)ko++}return {n,bo,ko,m}}
-function psFakt(dk){const i=prosjInfo[dk]||{},L=i.fakplan||[],tot=+i.kontrakt||L.reduce((s,l)=>s+(+l.belop||0),0);const fakt=L.filter(l=>l.status==='fakturert').reduce((s,l)=>s+(+l.belop||0),0);return {tot,fakt,pst:tot?Math.round(fakt/tot*100):null}}
+const psErKred=l=>l.type==='kredit'||(+l.belop<0&&l.status==='fakturert');
+function psFakt(dk){const i=prosjInfo[dk]||{},L=i.fakplan||[];const P=L.filter(l=>!l.ekstra);
+  const tot=+i.kontrakt||P.filter(l=>!psErKred(l)).reduce((s,l)=>s+(+l.belop||0),0);
+  const fakt=P.filter(l=>l.status==='fakturert').reduce((s,l)=>s+(+l.belop||0),0);
+  const plan=P.filter(l=>l.status!=='fakturert').reduce((s,l)=>s+(+l.belop||0),0);
+  const E=L.filter(l=>l.ekstra),ekstraFakt=E.filter(l=>l.status==='fakturert').reduce((s,l)=>s+(+l.belop||0),0),ekstraPlan=E.filter(l=>l.status!=='fakturert').reduce((s,l)=>s+(+l.belop||0),0);
+  const ulinket=L.filter(l=>psErKred(l)&&!L.some(z=>z.id===l.krediterer)).length;
+  return {tot,fakt,plan,rest:tot-fakt,ekstraFakt,ekstraPlan,ulinket,pst:tot?Math.round(fakt/tot*100):null}}
 function psBoreuker(key){const J=Object.values(planJobb).filter(j=>j.key===key&&j.tavle==='boring'&&j.start&&j.ress&&j.type!=='fravaer');if(!J.length)return null;
   let a=null,b=null;for(const j of J){const s=pTilVirkedag(pDato(j.start)),e=pSlutt(s,jobbDager(j));if(!a||s<a)a=s;if(!b||e>b)b=e}return {a,b,txt:`${ukeNr(a)}/${a.getFullYear()}${ukeNr(b)!==ukeNr(a)?' – '+ukeNr(b)+'/'+b.getFullYear():''}`}}
 function psProsjekter(){const P=prosjektData(),dks=new Set([...Object.keys(prosjInfo),...Object.keys(bronnPro)]);
@@ -2255,12 +2263,32 @@ function psPlanHtml(x){
 function psFakHtml(x){
   if(!admin)return '';const dk=docKey(x.key),i=prosjInfo[dk]||{},f=psFakt(dk),bp=bronnPro[dk]||{},a=proAdr[dk]||{};
   const kr0=v=>Math.round(+v||0).toLocaleString('nb-NO')+' kr';
-  const L=(i.fakplan||[]).slice().sort((a,b)=>(a.dato||'').localeCompare(b.dato||''));
-  const tab=(rader,ekstra)=>{const sum=rader.reduce((s,l)=>s+(+l.belop||0),0);return flTabell(['Target date','Milestone','Total price',...(ekstra?[]:['%']),'Status','Invoice no.'],[...rader.map(l=>`<tr><td>${esc(l.dato?kort(l.dato):'')}</td><td><button type="button" class="lenkeknapp" data-psfak="${esc(x.key)}|${esc(l.id)}">${esc(l.navn||'')}</button></td><td class="n">${kr0(l.belop)}</td>${ekstra?'':`<td class="n">${f.tot?Math.round((+l.belop||0)/f.tot*100)+' %':''}</td>`}<td>${l.status==='fakturert'?(l.betalt?'<span class="ok">Paid</span>':'<span class="ok">Invoiced</span>'):'Planned'}</td><td>${esc(l.fnr||'')}</td></tr>`),...(rader.length?[`<tr><td></td><td><b>Total</b></td><td class="n"><b>${kr0(sum)}</b></td>${ekstra?'':`<td class="n"><b>${f.tot?Math.round(sum/f.tot*100)+' %':''}</b></td>`}<td></td><td></td></tr>`]:[])],'None yet.')};
-  return `<div class="pg-grid">${pgKort(x.key,'Customer & contract information',[['Contract price',f.tot?kr0(f.tot):''],['Invoicing reference',i.fakref],['Customer',a.kunde||bp.kunde||i.kunde],['Invoicing email',i.fakEpost],['Invoiced',`${kr0(f.fakt)}${f.pst!==null?` (${f.pst} %)`:''}`]],'basis')}</div>
+  const ALL=i.fakplan||[];const L=ALL.slice().sort((a,b)=>(a.dato||'9').localeCompare(b.dato||'9'));
+  const kredFor=id=>ALL.filter(k=>psErKred(k)&&k.krediterer===id);
+  const status=l=>l.status!=='fakturert'?'Planned':l.betalt?'<span class="ok">Paid</span>':'<span class="ok">Invoiced</span>';
+  const tab=(rader,ekstra)=>{
+    const fak=rader.filter(l=>!psErKred(l)),los=rader.filter(l=>psErKred(l)&&!ALL.some(z=>z.id===l.krediterer));
+    const sumNetto=rader.filter(l=>l.status==='fakturert').reduce((s,l)=>s+(+l.belop||0),0),sumPlan=rader.filter(l=>l.status!=='fakturert').reduce((s,l)=>s+(+l.belop||0),0);
+    const pc=v=>!ekstra&&f.tot?Math.round(v/f.tot*100)+' %':'';
+    const rad=l=>{const K=kredFor(l.id),kSum=K.reduce((s,k)=>s+(+k.belop||0),0),netto=(+l.belop||0)+kSum,full=K.length&&Math.abs(netto)<1;
+      return `<tr class="${full?'pg-kred':''}"><td>${esc(l.dato?kort(l.dato):'')}</td><td><button type="button" class="lenkeknapp" data-psfak="${esc(x.key)}|${esc(l.id)}">${esc(l.navn||'')}</button></td><td class="n">${full?`<s>${kr0(l.belop)}</s>`:kr0(l.belop)}</td><td class="n"><b>${l.status==='fakturert'?kr0(netto):''}</b></td>${ekstra?'':`<td class="n">${l.status==='fakturert'?pc(netto):''}</td>`}<td>${full?'<span class="bad">Credited</span>':K.length?'Partly credited':status(l)}</td><td>${esc(l.fnr||'')}${l.status==='fakturert'&&!full?` <button type="button" class="lenkeknapp" style="font-size:13px" data-pskred="${esc(x.key)}|${esc(l.id)}">Credit</button>`:''}</td></tr>`+
+      K.map(k=>`<tr class="pg-kredrad"><td>${esc(k.dato?kort(k.dato):'')}</td><td>↳ <button type="button" class="lenkeknapp" data-psfak="${esc(x.key)}|${esc(k.id)}">${esc(k.navn||'Credit note')}</button></td><td class="n">${kr0(k.belop)}</td><td></td>${ekstra?'':'<td></td>'}<td>Credit note</td><td>${esc(k.fnr||'')}</td></tr>`).join('')};
+    const losRad=k=>`<tr class="pg-kredrad"><td>${esc(k.dato?kort(k.dato):'')}</td><td><button type="button" class="lenkeknapp" data-psfak="${esc(x.key)}|${esc(k.id)}">${esc(k.navn||'Credit note')}</button> <span class="bad">not linked to an invoice</span></td><td class="n">${kr0(k.belop)}</td><td class="n"><b>${kr0(k.belop)}</b></td>${ekstra?'':`<td class="n">${pc(k.belop)}</td>`}<td>Credit note</td><td>${esc(k.fnr||'')}</td></tr>`;
+    return flTabell(['Target date','Milestone','Amount','Net invoiced',...(ekstra?[]:['%']),'Status','Invoice no.'],[...fak.map(rad),...los.map(losRad),...(rader.length?[`<tr><td></td><td><b>Total</b></td><td class="n">${sumPlan?`<span class="k">planned ${kr0(sumPlan)}</span>`:''}</td><td class="n"><b>${kr0(sumNetto)}</b></td>${ekstra?'':`<td class="n"><b>${pc(sumNetto)}</b></td>`}<td></td><td></td></tr>`]:[])],'None yet.')};
+  const avvik=f.tot?Math.round(f.plan-f.rest):0;
+  const varsel=[f.ulinket?`${f.ulinket} credit note${f.ulinket===1?' is':'s are'} not linked to an invoice – open it and choose which invoice it credits.`:'',
+    f.tot&&Math.abs(avvik)>=1?(avvik>0?`Planned milestones are ${kr0(avvik)} more than what is left to invoice. Remove or adjust old planned milestones.`:`${kr0(-avvik)} of the contract is not covered by any milestone yet.`):''].filter(Boolean);
+  return `<div class="pg-grid">${pgKort(x.key,'Customer & contract information',[['Contract price',f.tot?kr0(f.tot):''],['Invoicing reference',i.fakref],['Customer',a.kunde||bp.kunde||i.kunde],['Invoicing email',i.fakEpost]],'basis')}
+    <div class="pg-kort"><div class="pg-kh"><h3>Invoicing status</h3></div><div class="pg-felt"><div><span>Invoiced (net of credit notes)</span><b>${kr0(f.fakt)}${f.pst!==null?` (${f.pst} %)`:''}</b></div><div><span>Left to invoice</span><b class="${f.rest>0.5?'bad':'ok'}">${f.tot?kr0(f.rest):'–'}</b></div><div><span>Planned milestones</span><b>${kr0(f.plan)}</b></div><div><span>Extra work invoiced / planned</span><b>${kr0(f.ekstraFakt)} / ${kr0(f.ekstraPlan)}</b></div></div>${varsel.map(v=>`<p class="bad" style="margin:10px 0 0">⚠ ${esc(v)}</p>`).join('')}</div></div>
   <div class="lseksjon"><div class="tabhode"><h3 style="margin:0">Project invoices</h3><button type="button" class="lite" data-psfak="${esc(x.key)}|">+ New invoice</button></div>${tab(L.filter(l=>!l.ekstra),false)}</div>
   <div class="lseksjon"><div class="tabhode"><h3 style="margin:0">Extra work invoices</h3><button type="button" class="lite" data-psfak="${esc(x.key)}||ekstra">+ New extra work invoice</button></div>${tab(L.filter(l=>l.ekstra),true)}</div>`;
 }
+function psFakDlg(l,i,finnes){const kred=psErKred(l);const F=(i.fakplan||[]).filter(z=>!psErKred(z)&&z.status==='fakturert'&&z.id!==l.id);
+  apnePlanDlg(`<h2 style="grid-column:1/-1">${kred?'Credit note':finnes?'Milestone':'New milestone'}</h2><label>${kred?'Text':'Milestone'}<input id="pmNavn" value="${esc(l.navn||'')}" placeholder="E.g. Drilling of 8 wells"></label><label>${kred?'Date':'Target date'}<input type="date" id="pmDato" value="${esc(l.dato||'')}"></label>
+  <label>Amount (kr excl. VAT)${kred?' – negative':''}<input type="number" id="pmBelop" step="0.01" value="${esc(l.belop??'')}"></label><label>Status<select id="pmStatus"><option value="planlagt"${l.status!=='fakturert'?' selected':''}>Planned</option><option value="fakturert"${l.status==='fakturert'?' selected':''}>Invoiced</option></select></label>
+  <label>${kred?'Credit note no.':'Invoice no.'}<input id="pmFnr" value="${esc(l.fnr||'')}"></label><label class="chk"><input type="checkbox" id="pmEkstra"${l.ekstra?' checked':''}> Extra work</label>
+  ${kred||finnes&&+l.belop<0?`<label style="grid-column:1/-1">Credits invoice<select id="pmKred"><option value="">– not linked –</option>${F.map(z=>`<option value="${esc(z.id)}"${z.id===l.krediterer?' selected':''}>${esc((z.fnr?z.fnr+' · ':'')+(z.navn||'')+' · '+Math.round(+z.belop||0).toLocaleString('nb-NO')+' kr')}</option>`).join('')}</select></label>`:''}
+  <div class="knapper" style="grid-column:1/-1"><button type="button" class="primar" id="pmLagre">Save</button>${finnes?'<button type="button" class="fare" id="pmSlett">Delete</button>':''}<button type="button" data-lukk>Close</button></div>`)}
 async function psLagreInfo(dk,key,endr){const i={...(prosjInfo[dk]||{}),key,...endr,endret:Date.now()};prosjInfo[dk]=i;await db.doc(`prosjinfo/${dk}`).set(i)}
 async function psLagrePlan(dk,plan){prosjPlan[dk]={...plan};await db.doc(`prosjplan/${dk}`).set({faser:plan.faser,endret:Date.now()})}
 const psDk=key=>docKey(key);
@@ -2296,13 +2324,12 @@ document.addEventListener('click',async e=>{
   const bk=e.target.closest('[data-psbekreft]');if(bk){const key=bk.dataset.psbekreft,dk=psDk(key),i=STADIER.findIndex(s=>s[0]===psStadium(dk));const nyS=STADIER[i+1]?.[0];if(!nyS)return;
     try{await psLagreInfo(dk,key,{stadium:nyS,['stadDato_'+nyS]:iso(new Date())});psStadVis[dk]=nyS;tegnProsjekter();status(`Moved to ${psStadNavn(nyS)}.`)}catch(err){status('Could not save: '+(err?.message||err))}return}
   const tb=e.target.closest('[data-pstilbake]');if(tb){bekreft(tb,'Tap again to move back',async()=>{const key=tb.dataset.pstilbake,dk=psDk(key),i=STADIER.findIndex(s=>s[0]===psStadium(dk));if(i<1)return;await psLagreInfo(dk,key,{stadium:STADIER[i-1][0]});psStadVis[dk]=STADIER[i-1][0];tegnProsjekter()});return}
-  const fk=e.target.closest('[data-psfak]');if(fk){const [key,id,eks]=fk.dataset.psfak.split('|'),dk=psDk(key),i=prosjInfo[dk]||{};const l=(i.fakplan||[]).find(z=>z.id===id)||{id:'m'+nyId(),status:'planlagt',dato:iso(new Date()),ekstra:eks==='ekstra'};psRed={key,dk,l,ny:!id};
-    apnePlanDlg(`<h2 style="grid-column:1/-1">${id?'Milestone':'New milestone'}</h2><label>Milestone<input id="pmNavn" value="${esc(l.navn||'')}" placeholder="E.g. Drilling of 8 wells"></label><label>Target date<input type="date" id="pmDato" value="${esc(l.dato||'')}"></label>
-    <label>Amount (kr excl. VAT)<input type="number" id="pmBelop" step="1" value="${esc(l.belop||'')}"></label><label>Status<select id="pmStatus"><option value="planlagt"${l.status!=='fakturert'?' selected':''}>Planned</option><option value="fakturert"${l.status==='fakturert'?' selected':''}>Invoiced</option></select></label>
-    <label>Invoice no.<input id="pmFnr" value="${esc(l.fnr||'')}"></label><label class="chk"><input type="checkbox" id="pmEkstra"${l.ekstra?' checked':''}> Extra work</label>
-    <div class="knapper" style="grid-column:1/-1"><button type="button" class="primar" id="pmLagre">Save</button>${id?'<button type="button" class="fare" id="pmSlett">Delete</button>':''}<button type="button" data-lukk>Close</button></div>`);return}
+  const kb=e.target.closest('[data-pskred]');if(kb){const [key,fid]=kb.dataset.pskred.split('|'),dk=psDk(key),i=prosjInfo[dk]||{},f=(i.fakplan||[]).find(z=>z.id===fid);if(!f)return;
+    const rest=(+f.belop||0)+(i.fakplan||[]).filter(k=>psErKred(k)&&k.krediterer===fid).reduce((s,k)=>s+(+k.belop||0),0);
+    psRed={key,dk,l:{id:'k'+nyId(),type:'kredit',krediterer:fid,status:'fakturert',dato:iso(new Date()),ekstra:!!f.ekstra,navn:'Credit note '+(f.fnr||f.navn||''),belop:-rest},ny:true};psFakDlg(psRed.l,i,false);return}
+  const fk=e.target.closest('[data-psfak]');if(fk){const [key,id,eks]=fk.dataset.psfak.split('|'),dk=psDk(key),i=prosjInfo[dk]||{};const l=(i.fakplan||[]).find(z=>z.id===id)||{id:'m'+nyId(),status:'planlagt',dato:iso(new Date()),ekstra:eks==='ekstra'};psRed={key,dk,l,ny:!id};psFakDlg(l,i,!!id);return}
   if(e.target.id==='pmLagre'||e.target.id==='pmSlett'){const {key,dk,l,ny}=psRed;const i=prosjInfo[dk]||{};let L=(i.fakplan||[]).filter(z=>z.id!==l.id);
-    if(e.target.id==='pmLagre'){Object.assign(l,{navn:$('pmNavn').value.trim(),dato:$('pmDato').value,belop:+$('pmBelop').value||0,status:$('pmStatus').value,fnr:$('pmFnr').value.trim(),ekstra:$('pmEkstra').checked});if(!l.navn){$('pmNavn').focus();return}L.push(l)}
+    if(e.target.id==='pmLagre'){Object.assign(l,{navn:$('pmNavn').value.trim(),dato:$('pmDato').value,belop:+$('pmBelop').value||0,status:$('pmStatus').value,fnr:$('pmFnr').value.trim(),ekstra:$('pmEkstra').checked});const kr=$('pmKred')?.value||'';if(kr){l.type='kredit';l.krediterer=kr;l.status='fakturert';if(+l.belop>0)l.belop=-l.belop;const ff=L.find(z=>z.id===kr);if(ff)l.ekstra=!!ff.ekstra}else if(l.type==='kredit'&&$('pmKred')){delete l.krediterer}if(!l.navn){$('pmNavn').focus();return}L.push(l)}
     try{await psLagreInfo(dk,key,{fakplan:L});$('dlgPlan').hidden=true;tegnProsjekter()}catch(err){status('Could not save: '+(err?.message||err))}return}
 });
 document.addEventListener('change',async e=>{
@@ -5180,6 +5207,6 @@ async function hentNavn(){
 })();
 }
 </script>
-<script>(function(){var V="1797662356",vist=false;function sjekk(){if(vist)return;fetch("versjon.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(t&&t!==V){vist=true;var b=document.createElement("div");b.className="mt-banner";b.style.cssText="position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9999;background:#F37A0A;color:#141619;padding:10px 16px;border-radius:10px;font-weight:600;display:flex;gap:12px;align-items:center;box-shadow:0 4px 18px rgba(0,0,0,.4)";b.innerHTML="<span>"+(window.mtSprak==="no"?"Ny versjon av appen er klar.":"A new version of the app is ready.")+"</span>";var k=document.createElement("button");k.textContent=window.mtSprak==="no"?"Oppdater":"Update";k.style.cssText="background:#141619;color:#fff;border:0;border-radius:8px;padding:6px 12px;cursor:pointer";k.onclick=function(){location.reload()};b.appendChild(k);document.body.appendChild(b)}}).catch(function(){})}sjekk();setInterval(sjekk,180000);document.addEventListener("visibilitychange",function(){if(!document.hidden)sjekk()})})();</script>
+<script>(function(){var V="1797662865",vist=false;function sjekk(){if(vist)return;fetch("versjon.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(t&&t!==V){vist=true;var b=document.createElement("div");b.className="mt-banner";b.style.cssText="position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9999;background:#F37A0A;color:#141619;padding:10px 16px;border-radius:10px;font-weight:600;display:flex;gap:12px;align-items:center;box-shadow:0 4px 18px rgba(0,0,0,.4)";b.innerHTML="<span>"+(window.mtSprak==="no"?"Ny versjon av appen er klar.":"A new version of the app is ready.")+"</span>";var k=document.createElement("button");k.textContent=window.mtSprak==="no"?"Oppdater":"Update";k.style.cssText="background:#141619;color:#fff;border:0;border-radius:8px;padding:6px 12px;cursor:pointer";k.onclick=function(){location.reload()};b.appendChild(k);document.body.appendChild(b)}}).catch(function(){})}sjekk();setInterval(sjekk,180000);document.addEventListener("visibilitychange",function(){if(!document.hidden)sjekk()})})();</script>
 </body>
 </html>
