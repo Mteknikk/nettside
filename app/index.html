@@ -88,18 +88,19 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .pg-sort{background:none;border:0;padding:0;min-height:0;font:inherit;color:inherit;cursor:pointer}.pg-sort.aktiv{color:#F37A0A}
 @media(max-width:700px){.pg-grid{grid-template-columns:1fr}.pg-felt{grid-template-columns:1fr}}
 .fl-st{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;line-height:1.5;border:1px solid var(--line);white-space:nowrap}.fl-st-jobb{border-color:#F37A0A;color:#F37A0A}.fl-st-verk{border-color:#c0392b;color:#e06b5c}.fl-st-ledig{opacity:.85}.fl-st-ute{opacity:.6}.pl-jobb.pl-ved{background:repeating-linear-gradient(45deg,rgba(192,57,43,.35) 0 6px,rgba(192,57,43,.2) 6px 12px);border-color:#c0392b}
+.hj-filter{display:inline-flex;align-items:center;gap:6px;margin-right:10px}.hj-filter select{width:auto;padding:4px 8px}tr.valgt td{background:rgba(243,122,10,.12)}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
-<script src="supabase.js?v=1797664562"></script>
-<link rel="stylesheet" href="mt-runtime.css?v=1797664562">
-<script src="mt-sprak.js?v=1797664562"></script>
-<script src="mt-runtime.js?v=1797664562"></script>
-<script src="mt-les.js?v=1797664562"></script>
+<script src="supabase.js?v=1797665935"></script>
+<link rel="stylesheet" href="mt-runtime.css?v=1797665935">
+<script src="mt-sprak.js?v=1797665935"></script>
+<script src="mt-runtime.js?v=1797665935"></script>
+<script src="mt-les.js?v=1797665935"></script>
 <link rel="stylesheet" href="leaflet/leaflet.css">
 <script src="leaflet/leaflet.js"></script>
-<script src="mt-kart.js?v=1797664562"></script>
+<script src="mt-kart.js?v=1797665935"></script>
 
 <style>
 header{padding:28px 0 8px}
@@ -1748,14 +1749,14 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('mnMeny')?.classL
 $('tHjem').addEventListener('click',()=>fane('hjem'));
 
 // ---- Statistikk ----
-let prodInnst={type:'boring',navn:'Drilled metres',enhet:'m'};const produksjon={};
+let hjHvem='';let prodInnst={type:'boring',navn:'Drilled metres',enhet:'m'};const produksjon={};
 function startHjem(){
   db.doc('innst/produksjon').onSnapshot(s=>{prodInnst={type:'boring',navn:'Drilled metres',enhet:'m',...(s.exists?s.data():{})};if(!$('vHjem').hidden)tegnHjem()},()=>{});
   db.collection('produksjon').onSnapshot(s=>{for(const k of Object.keys(produksjon))delete produksjon[k];s.docs.forEach(d=>{produksjon[d.id]={...d.data(),id:d.id}});if(!$('vHjem').hidden)tegnHjem()},()=>{});
 }
 function prodPoster(){
-  if(prodInnst.type==='boring')return Object.values(bronner).filter(b=>b&&b.boredato&&+b.dybde>0).map(b=>({dato:b.boredato,q:+b.dybde,pro:b.prosjekt||''}));
-  return Object.values(produksjon).filter(p=>p.dato&&+p.mengde>0).map(p=>({dato:p.dato,q:+p.mengde,pro:p.prosjekt||'',id:p.id,uid:p.uid,merk:p.merk||''}));
+  if(prodInnst.type==='boring')return Object.values(bronner).filter(b=>b&&b.boredato&&+b.dybde>0).map(b=>({dato:b.boredato,q:+b.dybde,pro:b.prosjekt||'',hvem:(b.borer||'').trim()}));
+  return Object.values(produksjon).filter(p=>p.dato&&+p.mengde>0).map(p=>({dato:p.dato,q:+p.mengde,pro:p.prosjekt||'',id:p.id,uid:p.uid,merk:p.merk||'',hvem:(()=>{try{return navnPa(p.uid)||''}catch{return ''}})()}));
 }
 const hjMandag=d=>{const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()-((x.getDay()+6)%7));return x};
 function ukeNr(d){const t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));const n=t.getUTCDay()||7;t.setUTCDate(t.getUTCDate()+4-n);const y=new Date(Date.UTC(t.getUTCFullYear(),0,1));return Math.ceil(((t-y)/864e5+1)/7)}
@@ -1765,7 +1766,11 @@ function tegnHjem(){
   const el=$('hjemInnhold');if(!el||$('vHjem').hidden)return;
   const ue=!!window.mtUE;
   const idag=new Date(),imorgen=new Date(idag.getFullYear(),idag.getMonth(),idag.getDate()+1);
-  const P=prodPoster(),enh=prodInnst.enhet||'';
+  const P0=prodPoster(),enh=prodInnst.enhet||'';
+  const hvemL=[...new Set(P0.map(p=>p.hvem).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'nb'));if(hjHvem&&!hvemL.includes(hjHvem))hjHvem='';
+  const P=hjHvem?P0.filter(p=>p.hvem===hjHvem):P0;
+  const hvemTxt=prodInnst.type==='boring'?'driller':'person';
+  const hvemVelg=hvemL.length?`<label class="hj-filter">Show<select id="hjHvem"><option value="">All ${hvemTxt}s</option>${hvemL.map(n=>`<option${n===hjHvem?' selected':''}>${esc(n)}</option>`).join('')}</select></label>`:'';
   const ifjor=d=>new Date(d.getFullYear()-1,d.getMonth(),d.getDate());
   const per=[['This week',hjMandag(idag)],['This month',new Date(idag.getFullYear(),idag.getMonth(),1)],['This year',new Date(idag.getFullYear(),0,1)]];
   const kort=per.map(([n,fra])=>{const r=sumMellom(P,fra,imorgen),f=sumMellom(P,ifjor(fra),ifjor(imorgen));const diff=f.s>0?Math.round((r.s-f.s)/f.s*100):null;
@@ -1778,15 +1783,21 @@ function tegnHjem(){
   const mnd=Array.from({length:12},(_,i)=>{const fra=new Date(idag.getFullYear(),i,1),til=new Date(idag.getFullYear(),i+1,1);return sumMellom(P,fra,til).s});
   const mm=Math.max(1,...mnd),MN=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
   const graf2=`<div class="hj-graf" role="img" aria-label="Production per month this year">${mnd.map((s,i)=>`<div class="hj-s"><span class="hj-v">${s?fmtQ(s):''}</span><div class="hj-b${i===idag.getMonth()?' na':''}" style="height:${Math.round(s/mm*100)}%"></div><span class="hj-u">${MN[i]}</span></div>`).join('')}</div>`;
+  const fraU=hjMandag(idag),fraM=new Date(idag.getFullYear(),idag.getMonth(),1),fraA=new Date(idag.getFullYear(),0,1);
+  const perHvem=hvemL.map(n=>{const Q=P0.filter(p=>p.hvem===n);return {n,u:sumMellom(Q,fraU,imorgen),m:sumMellom(Q,fraM,imorgen),a:sumMellom(Q,fraA,imorgen)}}).filter(x=>x.a.s>0||x.m.s>0).sort((a,b)=>b.m.s-a.m.s||b.a.s-a.a.s);
+  const celle=r=>`${r.s?fmtQ(r.s)+' '+esc(enh):'–'}${prodInnst.type==='boring'&&r.n?`<br><small class="k">${r.n} wells</small>`:''}`;
+  const hvemTab=perHvem.length?`<div class="lseksjon"><h3>Per ${hvemTxt}</h3><div class="scroll"><table class="stack"><thead><tr><th>${prodInnst.type==='boring'?'Driller':'Person'}</th><th>This week</th><th>This month</th><th>This year</th></tr></thead><tbody>${perHvem.map(x=>`<tr${x.n===hjHvem?' class="valgt"':''}><td><button type="button" class="lenkeknapp" data-hjhvem="${esc(x.n)}">${esc(x.n)}</button></td><td class="n">${celle(x.u)}</td><td class="n">${celle(x.m)}</td><td class="n">${celle(x.a)}</td></tr>`).join('')}</tbody></table></div></div>`:'';
   const reg=prodInnst.type!=='boring'&&!ue?`<div class="lseksjon"><h2>Register production</h2><div class="ansform"><label>Date<input type="date" id="hjDato" value="${iso(idag)}"></label><label>Quantity (${esc(enh)})<input type="number" id="hjMengde" min="0" step="any" inputmode="decimal"></label><label>Project (optional)<input id="hjPro" data-provelger autocomplete="off"></label><label>Note<input id="hjMerk" autocomplete="off"></label></div><div class="knapper" style="margin-top:8px"><button type="button" class="primar" id="hjLagre">Save</button></div>
     ${(()=>{const L=Object.values(produksjon).sort((a,b)=>(b.dato||'').localeCompare(a.dato||'')||(b.tid||0)-(a.tid||0)).slice(0,8);return L.length?`<table class="stack" style="margin-top:12px"><thead><tr><th>Date</th><th>Quantity</th><th>Project</th><th>By</th><th></th></tr></thead><tbody>${L.map(p=>`<tr><td>${esc(kortD(p.dato))}</td><td class="n">${fmtQ(+p.mengde)} ${esc(enh)}</td><td>${esc(p.prosjekt||'')}${p.merk?`<br><small class="k">${esc(p.merk)}</small>`:''}</td><td>${esc(navnPa(p.uid))}</td><td>${p.uid===meg||admin?`<button type="button" class="lite" data-hjslett="${esc(p.id)}">Delete</button>`:''}</td></tr>`).join('')}</tbody></table>`:''})()}</div>`:'';
   const oppsett=eier?`<details class="lseksjon"><summary>Statistics settings</summary><div class="ansform" style="margin-top:10px"><label>What is measured<select id="hjType"><option value="boring"${prodInnst.type==='boring'?' selected':''}>Drilled metres (from the well forms)</option><option value="manuell"${prodInnst.type!=='boring'?' selected':''}>Own registration (e.g. tonnes of asphalt)</option></select></label><label>Name<input id="hjNavn" value="${esc(prodInnst.navn||'')}" placeholder="E.g. Asphalt produced"></label><label>Unit<input id="hjEnh" value="${esc(prodInnst.enhet||'')}" placeholder="m, tonnes, m³ …"></label></div><div class="knapper" style="margin-top:8px"><button type="button" id="hjInnst">Save settings</button></div></details>`:'';
   el.innerHTML=ue?`<div class="lseksjon"><h2>Welcome</h2><p class="k">Use the menu at the top left to get to hours, projects and containers.</p></div>`:
-    `<div class="lseksjon"><div class="tabhode"><h2 style="margin:0">${esc(prodInnst.navn||'Production')}</h2><span class="k">Week ${ukeNr(idag)} · ${idag.getFullYear()}</span></div><div class="hj-rad">${kort}</div></div>
-    <div class="hj-to"><div class="lseksjon"><h3>Last 12 weeks</h3>${graf}</div><div class="lseksjon"><h3>Per month ${idag.getFullYear()}</h3>${graf2}</div></div>${reg}${oppsett}`;
+    `<div class="lseksjon"><div class="tabhode"><h2 style="margin:0">${esc(prodInnst.navn||'Production')}</h2><span class="k">${hvemVelg}${hjHvem?`<b>${esc(hjHvem)}</b> · `:''}Week ${ukeNr(idag)} · ${idag.getFullYear()}</span></div><div class="hj-rad">${kort}</div></div>
+    <div class="hj-to"><div class="lseksjon"><h3>Last 12 weeks</h3>${graf}</div><div class="lseksjon"><h3>Per month ${idag.getFullYear()}</h3>${graf2}</div></div>${hvemTab}${reg}${oppsett}`;
 }
 const kortD=s=>{try{return kort(s)}catch{return s}};
+document.addEventListener('change',e=>{if(e.target.id==='hjHvem'){hjHvem=e.target.value;tegnHjem()}});
 document.addEventListener('click',async e=>{
+  const hh=e.target.closest('[data-hjhvem]');if(hh){hjHvem=hjHvem===hh.dataset.hjhvem?'':hh.dataset.hjhvem;tegnHjem();window.scrollTo(0,0);return}
   if(e.target.id==='hjLagre'){const q=+$('hjMengde').value;if(!(q>0)){status('Enter a quantity.');$('hjMengde').focus();return}
     const id=nyId();try{await db.doc(`produksjon/${id}`).set({dato:$('hjDato').value||iso(new Date()),mengde:q,prosjekt:$('hjPro').value.trim(),merk:$('hjMerk').value.trim(),uid:meg,tid:Date.now()});status('Production saved.')}catch(err){status('Could not save: '+(err?.message||err))}return}
   const s=e.target.closest('[data-hjslett]');if(s){bekreft(s,'Tap again to delete',async()=>{try{await db.doc(`produksjon/${s.dataset.hjslett}`).delete()}catch{status('Could not delete.')}});return}
@@ -5238,6 +5249,6 @@ async function hentNavn(){
 })();
 }
 </script>
-<script>(function(){var V="1797664562",vist=false;function sjekk(){if(vist)return;fetch("versjon.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(t&&t!==V){vist=true;var b=document.createElement("div");b.className="mt-banner";b.style.cssText="position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9999;background:#F37A0A;color:#141619;padding:10px 16px;border-radius:10px;font-weight:600;display:flex;gap:12px;align-items:center;box-shadow:0 4px 18px rgba(0,0,0,.4)";b.innerHTML="<span>"+(window.mtSprak==="no"?"Ny versjon av appen er klar.":"A new version of the app is ready.")+"</span>";var k=document.createElement("button");k.textContent=window.mtSprak==="no"?"Oppdater":"Update";k.style.cssText="background:#141619;color:#fff;border:0;border-radius:8px;padding:6px 12px;cursor:pointer";k.onclick=function(){location.reload()};b.appendChild(k);document.body.appendChild(b)}}).catch(function(){})}sjekk();setInterval(sjekk,180000);document.addEventListener("visibilitychange",function(){if(!document.hidden)sjekk()})})();</script>
+<script>(function(){var V="1797665935",vist=false;function sjekk(){if(vist)return;fetch("versjon.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(t&&t!==V){vist=true;var b=document.createElement("div");b.className="mt-banner";b.style.cssText="position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9999;background:#F37A0A;color:#141619;padding:10px 16px;border-radius:10px;font-weight:600;display:flex;gap:12px;align-items:center;box-shadow:0 4px 18px rgba(0,0,0,.4)";b.innerHTML="<span>"+(window.mtSprak==="no"?"Ny versjon av appen er klar.":"A new version of the app is ready.")+"</span>";var k=document.createElement("button");k.textContent=window.mtSprak==="no"?"Oppdater":"Update";k.style.cssText="background:#141619;color:#fff;border:0;border-radius:8px;padding:6px 12px;cursor:pointer";k.onclick=function(){location.reload()};b.appendChild(k);document.body.appendChild(b)}}).catch(function(){})}sjekk();setInterval(sjekk,180000);document.addEventListener("visibilitychange",function(){if(!document.hidden)sjekk()})})();</script>
 </body>
 </html>
