@@ -93,14 +93,14 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
-<script src="supabase.js?v=1797665935"></script>
-<link rel="stylesheet" href="mt-runtime.css?v=1797665935">
-<script src="mt-sprak.js?v=1797665935"></script>
-<script src="mt-runtime.js?v=1797665935"></script>
-<script src="mt-les.js?v=1797665935"></script>
+<script src="supabase.js?v=1797666842"></script>
+<link rel="stylesheet" href="mt-runtime.css?v=1797666842">
+<script src="mt-sprak.js?v=1797666842"></script>
+<script src="mt-runtime.js?v=1797666842"></script>
+<script src="mt-les.js?v=1797666842"></script>
 <link rel="stylesheet" href="leaflet/leaflet.css">
 <script src="leaflet/leaflet.js"></script>
-<script src="mt-kart.js?v=1797665935"></script>
+<script src="mt-kart.js?v=1797666842"></script>
 
 <style>
 header{padding:28px 0 8px}
@@ -399,7 +399,7 @@ td .knapper{gap:6px}
     <label>Name<input id="nNavn" autocomplete="off"></label>
     <label>Email<input id="nEpost" type="email" autocomplete="off" inputmode="email"></label>
     <label>Phone<input id="nTlf" type="tel" autocomplete="off" inputmode="tel"></label>
-    <label>Position<select id="nStilling"><option value="ansatt">Employee</option><option value="prosjektleder">Project manager</option><option value="selger">Sales</option><option value="container">Container driver</option><option value="ue_rorlegger">Subcontractor plumber (UE)</option><option value="mekaniker">Mechanic</option></select></label>
+    <label>Position<select id="nStilling"><option value="admin">Admin</option><option value="ansatt" selected>Employee</option><option value="prosjektleder">Project manager</option><option value="selger">Sales</option><option value="container">Container driver</option><option value="ue_rorlegger">Subcontractor plumber (UE)</option><option value="mekaniker">Mechanic</option></select></label>
     <div class="knapper"><button class="primar" type="submit" id="nLagre">Add employee</button><button type="button" id="nAvbryt" hidden>Cancel edit</button></div>
   </form>
   <div class="scroll"><table class="stack"><thead><tr><th>Name</th><th>Email</th><th>Phone</th><th>Status</th><th></th></tr></thead><tbody id="ansTab"></tbody></table></div>
@@ -5249,6 +5249,6 @@ async function hentNavn(){
 })();
 }
 </script>
-<script>(function(){var V="1797665935",vist=false;function sjekk(){if(vist)return;fetch("versjon.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(t&&t!==V){vist=true;var b=document.createElement("div");b.className="mt-banner";b.style.cssText="position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9999;background:#F37A0A;color:#141619;padding:10px 16px;border-radius:10px;font-weight:600;display:flex;gap:12px;align-items:center;box-shadow:0 4px 18px rgba(0,0,0,.4)";b.innerHTML="<span>"+(window.mtSprak==="no"?"Ny versjon av appen er klar.":"A new version of the app is ready.")+"</span>";var k=document.createElement("button");k.textContent=window.mtSprak==="no"?"Oppdater":"Update";k.style.cssText="background:#141619;color:#fff;border:0;border-radius:8px;padding:6px 12px;cursor:pointer";k.onclick=function(){location.reload()};b.appendChild(k);document.body.appendChild(b)}}).catch(function(){})}sjekk();setInterval(sjekk,180000);document.addEventListener("visibilitychange",function(){if(!document.hidden)sjekk()})})();</script>
+<script>(function(){var V="1797666842",vist=false;function sjekk(){if(vist)return;fetch("versjon.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(t&&t!==V){vist=true;var b=document.createElement("div");b.className="mt-banner";b.style.cssText="position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9999;background:#F37A0A;color:#141619;padding:10px 16px;border-radius:10px;font-weight:600;display:flex;gap:12px;align-items:center;box-shadow:0 4px 18px rgba(0,0,0,.4)";b.innerHTML="<span>"+(window.mtSprak==="no"?"Ny versjon av appen er klar.":"A new version of the app is ready.")+"</span>";var k=document.createElement("button");k.textContent=window.mtSprak==="no"?"Oppdater":"Update";k.style.cssText="background:#141619;color:#fff;border:0;border-radius:8px;padding:6px 12px;cursor:pointer";k.onclick=function(){location.reload()};b.appendChild(k);document.body.appendChild(b)}}).catch(function(){})}sjekk();setInterval(sjekk,180000);document.addEventListener("visibilitychange",function(){if(!document.hidden)sjekk()})})();</script>
 </body>
 </html>

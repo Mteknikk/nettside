@@ -327,7 +327,7 @@
 
   /* ---------- Hva hver bruker ser (faner) ---------- */
   const FANER = [['tFor', 'Log hours'], ['tCont', 'Containers'], ['tBronn', 'Wells & reports'], ['tLager', 'Warehouse'], ['tTrt', 'TRT/EED'], ['tPro', 'Projects'], ['tOver', 'Overview', 1], ['tAns', 'Employees', 1]];
-  const STILLINGER = [['ansatt', 'Employee'], ['prosjektleder', 'Project manager'], ['selger', 'Sales'], ['container', 'Container driver'], ['ue_rorlegger', 'Subcontractor plumber (UE)'], ['mekaniker', 'Mechanic']];
+  const STILLINGER = [['admin', 'Admin'], ['ansatt', 'Employee'], ['prosjektleder', 'Project manager'], ['selger', 'Sales'], ['container', 'Container driver'], ['ue_rorlegger', 'Subcontractor plumber (UE)'], ['mekaniker', 'Mechanic']];
   window.mtStillinger = STILLINGER;
   const MODULER = FANER.filter(x => x[0] !== 'tAns');
   const firmaHar = (c, id) => id === 'tAns' || (id === 'tTrt' ? !!c?.modules?.includes('tTrt') : (!c?.modules || c.modules.includes(id)));
@@ -377,7 +377,7 @@
       const mulige = FANER.filter(x => firmaHar(MT.firma, x[0]) && (!x[2] || f.role === 'admin'));
       const synlig = f.tabs ? mulige.filter(x => f.tabs.includes(x[0])) : mulige;
       const skjult = mulige.filter(x => !synlig.includes(x));
-      return `<div class="mt-tilg mt-dnd" data-uid="${f.user_id}"><div class="mt-tilg-navn"><b>${esc(f.name || f.email)}</b><small>${esc(f.email || '')} · ${f.role === 'admin' ? 'Admin' : f.ue ? 'Subcontractor (UE)' : 'Employee'}</small><label class="mt-uevalg">Position <select data-stilling="${f.user_id}">${STILLINGER.map(([k, n]) => `<option value="${k}"${(f.stilling || '') === k ? ' selected' : ''}>${esc(n)}</option>`).join('')}${f.stilling ? '' : '<option value="" selected>Not set</option>'}</select></label>${f.role === 'employee' ? `<label class="mt-uevalg"><input type="checkbox" data-ue="${f.user_id}"${f.ue ? ' checked' : ''}> Subcontractor (UE) – no prices, orders need approval</label>` : ''}</div>
+      return `<div class="mt-tilg mt-dnd" data-uid="${f.user_id}"><div class="mt-tilg-navn"><b>${esc(f.name || f.email)}</b><small>${esc(f.email || '')} · ${f.role === 'admin' ? 'Admin' : f.ue ? 'Subcontractor (UE)' : 'Employee'}</small><label class="mt-uevalg">Position <select data-stilling="${f.user_id}">${STILLINGER.map(([k, n]) => `<option value="${k}"${(f.stilling || (f.role === 'admin' ? 'admin' : '')) === k ? ' selected' : ''}>${esc(n)}</option>`).join('')}${f.stilling || f.role === 'admin' ? '' : '<option value="" selected>Not set</option>'}</select></label>${f.role === 'employee' ? `<label class="mt-uevalg"><input type="checkbox" data-ue="${f.user_id}"${f.ue ? ' checked' : ''}> Subcontractor (UE) – no prices, orders need approval</label>` : ''}</div>
         ${soneHtml(synlig, skjult, 'Can see', 'Hidden')}</div>`;
     };
     const d = dialog(`<div class="mt-skjema mt-tilgang"><h2>What each person can see</h2>
