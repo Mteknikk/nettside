@@ -95,14 +95,14 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
-<script src="supabase.js?v=1797863639"></script>
-<link rel="stylesheet" href="mt-runtime.css?v=1797863639">
-<script src="mt-sprak.js?v=1797863639"></script>
-<script src="mt-runtime.js?v=1797863639"></script>
-<script src="mt-les.js?v=1797863639"></script>
+<script src="supabase.js?v=1797863938"></script>
+<link rel="stylesheet" href="mt-runtime.css?v=1797863938">
+<script src="mt-sprak.js?v=1797863938"></script>
+<script src="mt-runtime.js?v=1797863938"></script>
+<script src="mt-les.js?v=1797863938"></script>
 <link rel="stylesheet" href="leaflet/leaflet.css">
 <script src="leaflet/leaflet.js"></script>
-<script src="mt-kart.js?v=1797863639"></script>
+<script src="mt-kart.js?v=1797863938"></script>
 
 <style>
 header{padding:28px 0 8px}
@@ -3858,7 +3858,7 @@ document.addEventListener('click',e=>{if(e.target.id==='trLag')trRapport()});
 async function contNaerProsjekt(lat,lon){
   try{if(typeof lastGeo==='function')await lastGeo()}catch{}
   const avst=(a,b,c,d)=>{const R=6371000,r=Math.PI/180,x=(d-b)*r*Math.cos((a+c)/2*r),y=(c-a)*r;return Math.sqrt(x*x+y*y)*R/1};
-  let best=null;
+  const alle=[];
   for(const [dk,bp] of Object.entries(bronnPro||{})){
     if(typeof skjult!=='undefined'&&skjult[dk])continue;
     if(typeof psStadium==='function'&&psStadium(dk)==='garanti')continue;
@@ -3867,18 +3867,29 @@ async function contNaerProsjekt(lat,lon){
     if(c)pos=[la/c,lo/c];
     else if(typeof geoKache!=='undefined'&&geoKache&&typeof geoNokkel==='function'){const a=adrFor(bp.prosjekt)||{};const gate=bp.adresse||a.adresse||'',sted=bp.sted||a.sted||'';const g=geoKache[geoNokkel(gate,(String(sted).match(/\d{4}/)||[''])[0],String(sted).replace(/^\d{4}\s*/,''))];if(g&&isFinite(g[0]))pos=[+g[0],+g[1]];else if(g&&isFinite(g.lat))pos=[+g.lat,+g.lon]}
     if(!pos)continue;const m=avst(lat,lon,pos[0],pos[1]);
-    if(!best||m<best.m)best={m,navn:bp.prosjekt||bp.key,adr:[bp.adresse,bp.sted].filter(Boolean).join(', ')}}
-  return best;
+    alle.push({m,navn:bp.prosjekt||bp.key,adr:[bp.adresse,bp.sted].filter(Boolean).join(', ')})}
+  return alle.sort((a,b)=>a.m-b.m);
 }
 async function contAutoPro(k){
   if(document.querySelector('input[name="cHvor"]:checked')?.value==='ue')return;
   const z=String(k||'').split(/[,;\s]+/).filter(Boolean).map(Number);if(z.length<2||!isFinite(z[0])||!isFinite(z[1]))return;
-  const b=await contNaerProsjekt(z[0],z[1]);
+  const A=await contNaerProsjekt(z[0],z[1]);const b=A[0];const naer=A.filter(x=>x.m<=2000);contNaerL=naer;
+  contValg(naer.slice(1,6));
   if(!b||b.m>2000){status(b?`No active project within 2 km (nearest is ${b.navn}, ${(b.m/1000).toFixed(1)} km away). Fill in the project yourself.`:'No active project with a known position. Fill in the project yourself.');return}
   const f=$('cPro');const for_=f.value.trim();
   f.value=b.navn;
-  status(`Project ${b.navn}${b.adr?' ('+b.adr+')':''} filled in – ${b.m<1000?Math.round(b.m)+' m':(b.m/1000).toFixed(1)+' km'} from the point.${for_&&nk(for_)!==nk(b.navn)?` Replaced «${for_}».`:''}`);
+  const tvil=naer.length>1&&naer[1].m-b.m<300;
+  status(`Project ${b.navn}${b.adr?' ('+b.adr+')':''} filled in – ${b.m<1000?Math.round(b.m)+' m':(b.m/1000).toFixed(1)+' km'} from the point.${for_&&nk(for_)!==nk(b.navn)?` Replaced «${for_}».`:''}${naer.length>1?` ${naer.length-1} other project${naer.length>2?'s':''} nearby${tvil?' – check that the right one is chosen':''}.`:''}`);
+  if(tvil)f.focus();
 }
+
+const avstTxt=m=>m<1000?Math.round(m)+' m':(m/1000).toFixed(1)+' km';
+function contValg(L){let el=document.getElementById('cProValg');const lab=document.getElementById('cProL');if(!lab)return;
+  if(!el){el=document.createElement('div');el.id='cProValg';el.className='full';el.style.cssText='display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:-4px';lab.insertAdjacentElement('afterend',el)}
+  el.innerHTML=L.length?`<small class="k">Other projects nearby:</small>${L.map(x=>`<button type="button" class="lite" data-cprovalg="${esc(x.navn)}" title="${esc(x.adr)}">${esc(x.navn)}${x.adr?' · '+esc(x.adr.split(',')[0]):''} · ${avstTxt(x.m)}</button>`).join('')}`:'';el.hidden=!L.length}
+let contNaerL=[];
+document.addEventListener('click',e=>{const b=e.target.closest('[data-cprovalg]');if(!b)return;const f=$('cPro');f.value=b.dataset.cprovalg;
+  contValg(contNaerL.filter(x=>x.navn!==f.value).slice(0,5));const x=contNaerL.find(z=>z.navn===f.value);status(`Project changed to ${f.value}${x?.adr?' ('+x.adr+')':''}.`)});
 
 function contHtml(x){
   const O=opphold().filter(o=>proKey(o.prosjekt)===x.key);
@@ -5427,6 +5438,6 @@ async function hentNavn(){
 })();
 }
 </script>
-<script>(function(){var V="1797863639",vist=false;function sjekk(){if(vist)return;fetch("versjon.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(t&&t!==V){vist=true;var b=document.createElement("div");b.className="mt-banner";b.style.cssText="position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9999;background:#F37A0A;color:#141619;padding:10px 16px;border-radius:10px;font-weight:600;display:flex;gap:12px;align-items:center;box-shadow:0 4px 18px rgba(0,0,0,.4)";b.innerHTML="<span>"+(window.mtSprak==="no"?"Ny versjon av appen er klar.":"A new version of the app is ready.")+"</span>";var k=document.createElement("button");k.textContent=window.mtSprak==="no"?"Oppdater":"Update";k.style.cssText="background:#141619;color:#fff;border:0;border-radius:8px;padding:6px 12px;cursor:pointer";k.onclick=function(){k.disabled=true;var uo=new URL(location.href);uo.searchParams.set("v",t);var u=uo.href;try{caches&&caches.keys().then(function(n){n.forEach(function(x){caches.delete(x)})})}catch(e){}fetch(u,{cache:"reload"}).catch(function(){}).then(function(){location.replace(u)})};b.appendChild(k);document.body.appendChild(b)}}).catch(function(){})}sjekk();setInterval(sjekk,180000);document.addEventListener("visibilitychange",function(){if(!document.hidden)sjekk()})})();</script>
+<script>(function(){var V="1797863938",vist=false;function sjekk(){if(vist)return;fetch("versjon.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(t&&t!==V){vist=true;var b=document.createElement("div");b.className="mt-banner";b.style.cssText="position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9999;background:#F37A0A;color:#141619;padding:10px 16px;border-radius:10px;font-weight:600;display:flex;gap:12px;align-items:center;box-shadow:0 4px 18px rgba(0,0,0,.4)";b.innerHTML="<span>"+(window.mtSprak==="no"?"Ny versjon av appen er klar.":"A new version of the app is ready.")+"</span>";var k=document.createElement("button");k.textContent=window.mtSprak==="no"?"Oppdater":"Update";k.style.cssText="background:#141619;color:#fff;border:0;border-radius:8px;padding:6px 12px;cursor:pointer";k.onclick=function(){k.disabled=true;var uo=new URL(location.href);uo.searchParams.set("v",t);var u=uo.href;try{caches&&caches.keys().then(function(n){n.forEach(function(x){caches.delete(x)})})}catch(e){}fetch(u,{cache:"reload"}).catch(function(){}).then(function(){location.replace(u)})};b.appendChild(k);document.body.appendChild(b)}}).catch(function(){})}sjekk();setInterval(sjekk,180000);document.addEventListener("visibilitychange",function(){if(!document.hidden)sjekk()})})();</script>
 </body>
 </html>
