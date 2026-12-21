@@ -97,14 +97,14 @@ details.res-gr{border:1px solid var(--line);border-radius:12px;padding:8px 12px;
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
-<script src="supabase.js?v=1797873937"></script>
-<link rel="stylesheet" href="mt-runtime.css?v=1797873937">
-<script src="mt-sprak.js?v=1797873937"></script>
-<script src="mt-runtime.js?v=1797873937"></script>
-<script src="mt-les.js?v=1797873937"></script>
+<script src="supabase.js?v=1797874537"></script>
+<link rel="stylesheet" href="mt-runtime.css?v=1797874537">
+<script src="mt-sprak.js?v=1797874537"></script>
+<script src="mt-runtime.js?v=1797874537"></script>
+<script src="mt-les.js?v=1797874537"></script>
 <link rel="stylesheet" href="leaflet/leaflet.css">
 <script src="leaflet/leaflet.js"></script>
-<script src="mt-kart.js?v=1797873937"></script>
+<script src="mt-kart.js?v=1797874537"></script>
 
 <style>
 header{padding:28px 0 8px}
@@ -778,7 +778,7 @@ td select{min-height:38px;padding:4px 8px}
   <div class="sum atidf"><b id="aSum">0 h</b><span id="aSumInfo"></span></div>
   <div class="knapper"><button class="primar" type="submit" id="aLagre">Save changes</button><button type="button" data-lukk>Cancel</button></div>
   <div class="laasboks" id="aLaas" hidden>
-    <p>This entry is locked. Enter the unlock code to let the employee edit it himself for 24 hours.</p>
+    <p><b>Locked for the employee.</b> As admin you can change it directly above and press «Save changes». The unlock code below is only needed if the employee should correct it himself (open for 24 hours).</p>
     <div class="rk"><label>Unlock code<input id="aKode" type="password" inputmode="numeric" autocomplete="off"></label><button type="button" id="aLasOpp">Unlock for 24 hours</button></div>
   </div>
 </form></div>
@@ -915,7 +915,7 @@ f.type.addEventListener('change',visKm);
 function beregn(r,sumEl,infoEl){
   if(!r.start||!r.slutt){sumEl.textContent='0 h';infoEl.textContent='Enter start and end time';return}
   sumEl.textContent=ft(minutter(r))+' h';
-  const deler=[];if(min(r.slutt)<=min(r.start))deler.push('Runs past midnight');if(+r.pause)deler.push('after '+r.pause+' min break');if(+r.reise)deler.push(r.reiseTrukket?`driving ${r.reise} min already deducted`:`minus ${r.reise} min driving to/from project`);
+  const deler=[];{let sp=min(r.slutt)-min(r.start);if(sp<=0)sp+=1440;if(!r.reiseTrukket&&+r.reise>0&&+r.reise>=sp-(+r.pause||0))deler.push('⚠ Driving ('+r.reise+' min) is as long as or longer than start–end, so the work time becomes 0. If the start and end time is work only, tick «Already deducted from start/end time». A pure travel day is logged with type «Driving»')}if(min(r.slutt)<=min(r.start))deler.push('Runs past midnight');if(+r.pause)deler.push('after '+r.pause+' min break');if(+r.reise)deler.push(r.reiseTrukket?`driving ${r.reise} min already deducted`:`minus ${r.reise} min driving to/from project`);
   infoEl.textContent=deler.join(', ');
 }
 const utkast=()=>({id:redigerer||'_utkast',type:f.type.value,dato:f.dato.value,start:f.start.value,slutt:f.slutt.value,pause:Math.max(0,+f.pause.value||0),...(f.type.value==='arbeid'&&+f.reise.value>0?{reise:+f.reise.value,reiseTrukket:$('reiseTr').checked}:{})});
@@ -1317,7 +1317,7 @@ function apneAdm(uid,id,kravId){
   const k=kravId&&(endr[uid]||{})[kravId];
   $('admReq').hidden=!k;$('admReq').textContent=k?'Request: '+k.tekst:'';
   Object.keys(a).forEach(n=>a[n].value=r[n]??'');a.type.value=r.type||'arbeid';visAKm();visASum();
-  $('aLaas').hidden=!(r.kilde==='laast'||(datoLaast(r)&&!erOpplast(uid,r.id)));$('aKode').value='';
+  $('aLaas').hidden=uid===meg||!(r.kilde==='laast'||(datoLaast(r)&&!erOpplast(uid,r.id)));$('aKode').value='';
   $('dlgAdm').hidden=false;a.prosjekt.focus();
 }
 document.addEventListener('click',async e=>{
@@ -5654,6 +5654,6 @@ async function hentNavn(){
 })();
 }
 </script>
-<script>(function(){var V="1797873937",vist=false;function sjekk(){if(vist)return;fetch("versjon.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(t&&t!==V){vist=true;var b=document.createElement("div");b.className="mt-banner";b.style.cssText="position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9999;background:#F37A0A;color:#141619;padding:10px 16px;border-radius:10px;font-weight:600;display:flex;gap:12px;align-items:center;box-shadow:0 4px 18px rgba(0,0,0,.4)";b.innerHTML="<span>"+(window.mtSprak==="no"?"Ny versjon av appen er klar.":"A new version of the app is ready.")+"</span>";var k=document.createElement("button");k.textContent=window.mtSprak==="no"?"Oppdater":"Update";k.style.cssText="background:#141619;color:#fff;border:0;border-radius:8px;padding:6px 12px;cursor:pointer";k.onclick=function(){k.disabled=true;var uo=new URL(location.href);uo.searchParams.set("v",t);var u=uo.href;try{caches&&caches.keys().then(function(n){n.forEach(function(x){caches.delete(x)})})}catch(e){}fetch(u,{cache:"reload"}).catch(function(){}).then(function(){location.replace(u)})};b.appendChild(k);document.body.appendChild(b)}}).catch(function(){})}sjekk();setInterval(sjekk,180000);document.addEventListener("visibilitychange",function(){if(!document.hidden)sjekk()})})();</script>
+<script>(function(){var V="1797874537",vist=false;function sjekk(){if(vist)return;fetch("versjon.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(t&&t!==V){vist=true;var b=document.createElement("div");b.className="mt-banner";b.style.cssText="position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9999;background:#F37A0A;color:#141619;padding:10px 16px;border-radius:10px;font-weight:600;display:flex;gap:12px;align-items:center;box-shadow:0 4px 18px rgba(0,0,0,.4)";b.innerHTML="<span>"+(window.mtSprak==="no"?"Ny versjon av appen er klar.":"A new version of the app is ready.")+"</span>";var k=document.createElement("button");k.textContent=window.mtSprak==="no"?"Oppdater":"Update";k.style.cssText="background:#141619;color:#fff;border:0;border-radius:8px;padding:6px 12px;cursor:pointer";k.onclick=function(){k.disabled=true;var uo=new URL(location.href);uo.searchParams.set("v",t);var u=uo.href;try{caches&&caches.keys().then(function(n){n.forEach(function(x){caches.delete(x)})})}catch(e){}fetch(u,{cache:"reload"}).catch(function(){}).then(function(){location.replace(u)})};b.appendChild(k);document.body.appendChild(b)}}).catch(function(){})}sjekk();setInterval(sjekk,180000);document.addEventListener("visibilitychange",function(){if(!document.hidden)sjekk()})})();</script>
 </body>
 </html>
