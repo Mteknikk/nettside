@@ -96,14 +96,14 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
-<script src="supabase.js?v=1797867441"></script>
-<link rel="stylesheet" href="mt-runtime.css?v=1797867441">
-<script src="mt-sprak.js?v=1797867441"></script>
-<script src="mt-runtime.js?v=1797867441"></script>
-<script src="mt-les.js?v=1797867441"></script>
+<script src="supabase.js?v=1797867817"></script>
+<link rel="stylesheet" href="mt-runtime.css?v=1797867817">
+<script src="mt-sprak.js?v=1797867817"></script>
+<script src="mt-runtime.js?v=1797867817"></script>
+<script src="mt-les.js?v=1797867817"></script>
 <link rel="stylesheet" href="leaflet/leaflet.css">
 <script src="leaflet/leaflet.js"></script>
-<script src="mt-kart.js?v=1797867441"></script>
+<script src="mt-kart.js?v=1797867817"></script>
 
 <style>
 header{padding:28px 0 8px}
@@ -3795,7 +3795,7 @@ function trStandard(){const d=new Date();if(!trFra)trFra=iso(new Date(d.getFullY
 const trNavn=i=>[i?.tipp,i?.ue].filter(Boolean).filter((v,k,a)=>a.findIndex(z=>z.toLowerCase()===v.toLowerCase())===k).join(' – ');
 // Ett mottak per sted: registrert UE (navn eller adresse) vinner, ellers UE-feltet, ellers tippested
 function trSted(i){const v=[i?.ue,i?.tipp].map(x=>String(x||'').trim()).filter(Boolean);
-  try{for(const u of Object.values(ueReg||{})){const n=String(u.navn||'').trim().toLowerCase(),a=String(u.adresse||'').trim().toLowerCase();if(v.some(x=>{const l=x.toLowerCase();return l===n||(a&&l===a)}))return u.navn}}catch{}
+  try{for(const u of Object.values(ueReg||{})){const alle=[u.navn,u.adresse,...(u.alias||[])].map(z=>String(z||'').trim().toLowerCase()).filter(Boolean);if(v.some(x=>alle.includes(x.toLowerCase())))return u.navn}}catch{}
   return v[0]||''}
 function trAlleTomminger(){return opphold().filter(o=>o.inn&&o.inn.valg==='tomt'&&(o.inn.tipp||o.inn.ue||o.inn.til==='ue'))}
 function trUtvalg(){
@@ -5447,6 +5447,6 @@ async function hentNavn(){
 })();
 }
 </script>
-<script>(function(){var V="1797867441",vist=false;function sjekk(){if(vist)return;fetch("versjon.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(t&&t!==V){vist=true;var b=document.createElement("div");b.className="mt-banner";b.style.cssText="position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9999;background:#F37A0A;color:#141619;padding:10px 16px;border-radius:10px;font-weight:600;display:flex;gap:12px;align-items:center;box-shadow:0 4px 18px rgba(0,0,0,.4)";b.innerHTML="<span>"+(window.mtSprak==="no"?"Ny versjon av appen er klar.":"A new version of the app is ready.")+"</span>";var k=document.createElement("button");k.textContent=window.mtSprak==="no"?"Oppdater":"Update";k.style.cssText="background:#141619;color:#fff;border:0;border-radius:8px;padding:6px 12px;cursor:pointer";k.onclick=function(){k.disabled=true;var uo=new URL(location.href);uo.searchParams.set("v",t);var u=uo.href;try{caches&&caches.keys().then(function(n){n.forEach(function(x){caches.delete(x)})})}catch(e){}fetch(u,{cache:"reload"}).catch(function(){}).then(function(){location.replace(u)})};b.appendChild(k);document.body.appendChild(b)}}).catch(function(){})}sjekk();setInterval(sjekk,180000);document.addEventListener("visibilitychange",function(){if(!document.hidden)sjekk()})})();</script>
+<script>(function(){var V="1797867817",vist=false;function sjekk(){if(vist)return;fetch("versjon.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(t&&t!==V){vist=true;var b=document.createElement("div");b.className="mt-banner";b.style.cssText="position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9999;background:#F37A0A;color:#141619;padding:10px 16px;border-radius:10px;font-weight:600;display:flex;gap:12px;align-items:center;box-shadow:0 4px 18px rgba(0,0,0,.4)";b.innerHTML="<span>"+(window.mtSprak==="no"?"Ny versjon av appen er klar.":"A new version of the app is ready.")+"</span>";var k=document.createElement("button");k.textContent=window.mtSprak==="no"?"Oppdater":"Update";k.style.cssText="background:#141619;color:#fff;border:0;border-radius:8px;padding:6px 12px;cursor:pointer";k.onclick=function(){k.disabled=true;var uo=new URL(location.href);uo.searchParams.set("v",t);var u=uo.href;try{caches&&caches.keys().then(function(n){n.forEach(function(x){caches.delete(x)})})}catch(e){}fetch(u,{cache:"reload"}).catch(function(){}).then(function(){location.replace(u)})};b.appendChild(k);document.body.appendChild(b)}}).catch(function(){})}sjekk();setInterval(sjekk,180000);document.addEventListener("visibilitychange",function(){if(!document.hidden)sjekk()})})();</script>
 </body>
 </html>
