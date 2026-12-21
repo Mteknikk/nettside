@@ -91,18 +91,19 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .hj-filter{display:inline-flex;align-items:center;gap:6px;margin-right:10px}.hj-filter select{width:auto;padding:4px 8px}tr.valgt td{background:rgba(243,122,10,.12)}
 #skjema{align-self:start;align-content:start}
 .bstat{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;font-size:11px;font-weight:600;border:1px solid var(--line);vertical-align:middle}.bstat-ok{border-color:#3ecf8e;color:#3ecf8e}.bstat-av{border-color:#e06b5c;color:#e06b5c}
+.trknapp[hidden]{display:none}#cTr .ansform input[type=date]{min-width:0;width:100%;max-width:100%}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
-<script src="supabase.js?v=1797866639"></script>
-<link rel="stylesheet" href="mt-runtime.css?v=1797866639">
-<script src="mt-sprak.js?v=1797866639"></script>
-<script src="mt-runtime.js?v=1797866639"></script>
-<script src="mt-les.js?v=1797866639"></script>
+<script src="supabase.js?v=1797867169"></script>
+<link rel="stylesheet" href="mt-runtime.css?v=1797867169">
+<script src="mt-sprak.js?v=1797867169"></script>
+<script src="mt-runtime.js?v=1797867169"></script>
+<script src="mt-les.js?v=1797867169"></script>
 <link rel="stylesheet" href="leaflet/leaflet.css">
 <script src="leaflet/leaflet.js"></script>
-<script src="mt-kart.js?v=1797866639"></script>
+<script src="mt-kart.js?v=1797867169"></script>
 
 <style>
 header{padding:28px 0 8px}
@@ -421,8 +422,9 @@ td .knapper{gap:6px}
 .chist{font-size:14px}
 </style>
 <section id="vTrt" hidden><div class="wrap"><div class="lseksjon" id="trtInnhold"></div></div></section>
-<section id="vUe" hidden><div class="wrap"><div class="knapper cvis" style="margin:0 0 12px"><button type="button" data-cvis="cont">Containers</button><button type="button" data-cvis="ue" class="primar">UE</button></div><div class="lseksjon"><div class="tabhode"><h2 id="ueT">Subcontractors (UE)</h2></div><div id="ueListe2"></div></div></div></section>
-<section id="vCont" hidden><div class="wrap"><div class="knapper cvis" style="margin:0 0 12px"><button type="button" data-cvis="cont" class="primar">Containers</button><button type="button" data-cvis="ue">UE</button></div>
+<section id="vUe" hidden><div class="wrap"><div class="knapper cvis" style="margin:0 0 12px"><button type="button" data-cvis="cont">Containers</button><button type="button" data-cvis="ue" class="primar">UE</button><button type="button" data-cvis="tr" class="trknapp">Emptying report</button></div><div class="lseksjon"><div class="tabhode"><h2 id="ueT">Subcontractors (UE)</h2></div><div id="ueListe2"></div></div></div></section>
+<section id="vTr" hidden><div class="wrap"><div class="knapper cvis" style="margin:0 0 12px"><button type="button" data-cvis="cont">Containers</button><button type="button" data-cvis="ue">UE</button><button type="button" data-cvis="tr" class="primar trknapp">Emptying report</button></div><div class="lseksjon" id="cTr"></div></div></section>
+<section id="vCont" hidden><div class="wrap"><div class="knapper cvis" style="margin:0 0 12px"><button type="button" data-cvis="cont" class="primar">Containers</button><button type="button" data-cvis="ue">UE</button><button type="button" data-cvis="tr" class="trknapp">Emptying report</button></div>
   <form class="cform" id="cForm" novalidate>
     <h2>Set out a container</h2>
     <label>Date<input type="date" id="cDato"></label>
@@ -437,7 +439,6 @@ td .knapper{gap:6px}
   </form>
   <div class="lseksjon"><div class="tabhode"><h2 id="cUteT">Out now</h2><label style="flex:0 1 260px">Find<input type="search" id="cSok" placeholder="Project, street, type or no." autocomplete="off"></label></div><div id="cUte"><p class="tom">No containers out.</p></div></div>
   <div class="lseksjon" id="cUeS" hidden><h2 id="cUeT">In storage at subcontractors (UE)</h2><div id="cUeListe"></div></div>
-  <div class="lseksjon" id="cTr"></div>
   <div class="lseksjon"><h2>Recently picked up</h2><div class="scroll"><table class="stack chist"><thead><tr><th>Container</th><th>Project</th><th>Out</th><th>Picked up</th><th>Days</th><th>Result</th></tr></thead><tbody id="cHist"></tbody></table></div></div>
 </div></section>
 
@@ -1091,8 +1092,8 @@ $('reqForm').addEventListener('submit',async e=>{
 // Faner
 function fane(n){
   if(n===true)n='over';if(n===false)n='for';
-  const F={hjem:['vHjem','tHjem'],kommer:['vKommer','tKommer'],plan:['vPlan','tPlan'],flate:['vFlate','tFlate'],ps:['vPs','tPs'],kart:['vKart','tKart'],for:['vFor','tFor'],cont:['vCont','tCont'],ue:['vUe','tCont'],trt:['vTrt','tTrt'],bronn:['vBronn','tBronn'],lager:['vLager','tLager'],pro:['vPro','tPro'],over:['vOver','tOver'],ans:['vAns','tAns']};
-  for(const[k,[v,t]]of Object.entries(F)){$(v).hidden=k!==n;$(t).setAttribute('aria-pressed',k===n)}if(n==='ue')$('tCont').setAttribute('aria-pressed',true);
+  const F={hjem:['vHjem','tHjem'],kommer:['vKommer','tKommer'],plan:['vPlan','tPlan'],flate:['vFlate','tFlate'],ps:['vPs','tPs'],kart:['vKart','tKart'],for:['vFor','tFor'],cont:['vCont','tCont'],ue:['vUe','tCont'],tr:['vTr','tCont'],trt:['vTrt','tTrt'],bronn:['vBronn','tBronn'],lager:['vLager','tLager'],pro:['vPro','tPro'],over:['vOver','tOver'],ans:['vAns','tAns']};
+  for(const[k,[v,t]]of Object.entries(F)){$(v).hidden=k!==n;$(t).setAttribute('aria-pressed',k===n)}if(n==='ue'||n==='tr')$('tCont').setAttribute('aria-pressed',true);if(n==='tr')tegnTr();
   if(n==='hjem')tegnHjem();if(n==='kommer')tegnKommer();if(n==='plan')tegnPlan();if(n==='flate')tegnFlate();if(n==='ps')tegnPs();if(n==='kart')tegnKart();if(n==='over')visOversikt();if(n==='lager')tegnLager();if(n==='pro')tegnProsjekter();if(n==='cont')tegnCont();if(n==='ue')tegnUe();if(n==='trt')tegnTrt();if(n==='bronn')tegnBronner(true);if(n==='ans')tegnAnsatte();
 }
 $('tFor').addEventListener('click',()=>fane('for'));
@@ -3638,8 +3639,8 @@ function oppdaterContVarsel(){
 $('cVarsel').addEventListener('click',()=>{fane('cont');$('cSok').value='';tegnCont()});
 function tegnCont(){
   oppdaterContVarsel();try{tegnUe()}catch{}try{$('ueListe').innerHTML=ueNavn().map(n=>`<option value="${esc(n)}">`).join('')}catch{}
+  document.querySelectorAll('.trknapp').forEach(k=>k.hidden=!(admin||eier));if($('vTr')&&!$('vTr').hidden)try{tegnTr()}catch{}
   if($('vCont').hidden)return;
-  try{tegnTr()}catch{}
   const O=opphold(),q=$('cSok').value.trim().toLowerCase();
   const hosUe=O.filter(o=>!o.inn&&o.ue&&(!q||`${o.type} ${o.nr} ${o.ue}`.toLowerCase().includes(q))).sort((a,b)=>(a.ue||'').localeCompare(b.ue||'')||(a.ut||'').localeCompare(b.ut||''));
   $('cUeS').hidden=!hosUe.length;$('cUeT').textContent=`In storage at subcontractors (UE) (${hosUe.length})`;
@@ -5438,6 +5439,6 @@ async function hentNavn(){
 })();
 }
 </script>
-<script>(function(){var V="1797866639",vist=false;function sjekk(){if(vist)return;fetch("versjon.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(t&&t!==V){vist=true;var b=document.createElement("div");b.className="mt-banner";b.style.cssText="position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9999;background:#F37A0A;color:#141619;padding:10px 16px;border-radius:10px;font-weight:600;display:flex;gap:12px;align-items:center;box-shadow:0 4px 18px rgba(0,0,0,.4)";b.innerHTML="<span>"+(window.mtSprak==="no"?"Ny versjon av appen er klar.":"A new version of the app is ready.")+"</span>";var k=document.createElement("button");k.textContent=window.mtSprak==="no"?"Oppdater":"Update";k.style.cssText="background:#141619;color:#fff;border:0;border-radius:8px;padding:6px 12px;cursor:pointer";k.onclick=function(){k.disabled=true;var uo=new URL(location.href);uo.searchParams.set("v",t);var u=uo.href;try{caches&&caches.keys().then(function(n){n.forEach(function(x){caches.delete(x)})})}catch(e){}fetch(u,{cache:"reload"}).catch(function(){}).then(function(){location.replace(u)})};b.appendChild(k);document.body.appendChild(b)}}).catch(function(){})}sjekk();setInterval(sjekk,180000);document.addEventListener("visibilitychange",function(){if(!document.hidden)sjekk()})})();</script>
+<script>(function(){var V="1797867169",vist=false;function sjekk(){if(vist)return;fetch("versjon.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(t&&t!==V){vist=true;var b=document.createElement("div");b.className="mt-banner";b.style.cssText="position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9999;background:#F37A0A;color:#141619;padding:10px 16px;border-radius:10px;font-weight:600;display:flex;gap:12px;align-items:center;box-shadow:0 4px 18px rgba(0,0,0,.4)";b.innerHTML="<span>"+(window.mtSprak==="no"?"Ny versjon av appen er klar.":"A new version of the app is ready.")+"</span>";var k=document.createElement("button");k.textContent=window.mtSprak==="no"?"Oppdater":"Update";k.style.cssText="background:#141619;color:#fff;border:0;border-radius:8px;padding:6px 12px;cursor:pointer";k.onclick=function(){k.disabled=true;var uo=new URL(location.href);uo.searchParams.set("v",t);var u=uo.href;try{caches&&caches.keys().then(function(n){n.forEach(function(x){caches.delete(x)})})}catch(e){}fetch(u,{cache:"reload"}).catch(function(){}).then(function(){location.replace(u)})};b.appendChild(k);document.body.appendChild(b)}}).catch(function(){})}sjekk();setInterval(sjekk,180000);document.addEventListener("visibilitychange",function(){if(!document.hidden)sjekk()})})();</script>
 </body>
 </html>
