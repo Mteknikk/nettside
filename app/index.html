@@ -92,18 +92,19 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 #skjema{align-self:start;align-content:start}
 .bstat{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;font-size:11px;font-weight:600;border:1px solid var(--line);vertical-align:middle}.bstat-ok{border-color:#3ecf8e;color:#3ecf8e}.bstat-av{border-color:#e06b5c;color:#e06b5c}
 .trknapp[hidden]{display:none}#cTr .ansform input[type=date]{min-width:0;width:100%;max-width:100%}
+details.res-gr{border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin:10px 0}details.res-gr summary{cursor:pointer;font-size:16px}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
-<script src="supabase.js?v=1797867817"></script>
-<link rel="stylesheet" href="mt-runtime.css?v=1797867817">
-<script src="mt-sprak.js?v=1797867817"></script>
-<script src="mt-runtime.js?v=1797867817"></script>
-<script src="mt-les.js?v=1797867817"></script>
+<script src="supabase.js?v=1797868144"></script>
+<link rel="stylesheet" href="mt-runtime.css?v=1797868144">
+<script src="mt-sprak.js?v=1797868144"></script>
+<script src="mt-runtime.js?v=1797868144"></script>
+<script src="mt-les.js?v=1797868144"></script>
 <link rel="stylesheet" href="leaflet/leaflet.css">
 <script src="leaflet/leaflet.js"></script>
-<script src="mt-kart.js?v=1797867817"></script>
+<script src="mt-kart.js?v=1797868144"></script>
 
 <style>
 header{padding:28px 0 8px}
@@ -116,7 +117,7 @@ nav button[aria-pressed=true]{background:var(--rose);color:#141619;border-color:
 </style>
 <header><div class="wrap">
   <div style="display:flex;align-items:center"><button type="button" id="mnKnapp" class="mn-knapp" aria-label="Menu" aria-expanded="false" aria-controls="mnMeny">☰</button><div><h1></h1><p id="hei"></p></div></div>
-  <nav id="faner" hidden><button id="tHjem" aria-pressed="false">Home</button><button id="tKommer" aria-pressed="false">Soon</button><button id="tPlan" aria-pressed="false">Planning</button><button id="tFlate" aria-pressed="false">Fleet</button><button id="tPs" aria-pressed="false">Project management</button><button id="tKart" aria-pressed="false">Map</button><button id="tFor" aria-pressed="true">Log hours</button><button id="tCont" aria-pressed="false">Containers</button><button id="tBronn" aria-pressed="false">Wells &amp; reports</button><button id="tLager" aria-pressed="false">Warehouse</button><button id="tTrt" aria-pressed="false" hidden>TRT/EED</button><button id="tPro" aria-pressed="false" hidden>Projects</button><button id="tOver" aria-pressed="false" hidden>Overview (admin)</button><button id="tAns" aria-pressed="false" hidden>Employees</button></nav>
+  <nav id="faner" hidden><button id="tHjem" aria-pressed="false">Home</button><button id="tKommer" aria-pressed="false">Soon</button><button id="tRes" aria-pressed="false" hidden>Recipes</button><button id="tPlan" aria-pressed="false">Planning</button><button id="tFlate" aria-pressed="false">Fleet</button><button id="tPs" aria-pressed="false">Project management</button><button id="tKart" aria-pressed="false">Map</button><button id="tFor" aria-pressed="true">Log hours</button><button id="tCont" aria-pressed="false">Containers</button><button id="tBronn" aria-pressed="false">Wells &amp; reports</button><button id="tLager" aria-pressed="false">Warehouse</button><button id="tTrt" aria-pressed="false" hidden>TRT/EED</button><button id="tPro" aria-pressed="false" hidden>Projects</button><button id="tOver" aria-pressed="false" hidden>Overview (admin)</button><button id="tAns" aria-pressed="false" hidden>Employees</button></nav>
 </div><div class="wrap"><p id="status" role="status">Connecting …</p><button type="button" id="cVarsel" class="cvarsel" hidden></button><button type="button" id="rVarsel" class="cvarsel rv" hidden></button><button type="button" id="oVarsel" class="cvarsel rv" hidden></button><input type="file" id="rFil" accept="application/pdf,image/*" hidden><input type="file" id="bFotoFil" accept="image/*" capture="environment" hidden><input type="file" id="pDokFil" accept="application/pdf,image/*" hidden></div></header>
 
 <style>
@@ -162,6 +163,7 @@ input[type=date]::-webkit-calendar-picker-indicator{position:absolute;inset:0;wi
 <section id="vFlate" hidden><div class="wrap"><div id="flateInnhold"></div></div></section>
 <section id="vPs" hidden><div class="wrap" style="max-width:none"><div id="psInnhold"></div></div></section>
 <section id="vKart" hidden><div class="wrap" style="max-width:none"><div id="kartInnhold"></div></div></section>
+<section id="vRes" hidden><div class="wrap" style="max-width:1200px"><div id="resInnhold"></div></div></section>
 <section id="vKommer" hidden><div class="wrap"><div id="kommerInnhold"></div></div></section>
 <section id="vFor"><div class="wrap">
   <form id="skjema" novalidate>
@@ -1092,9 +1094,9 @@ $('reqForm').addEventListener('submit',async e=>{
 // Faner
 function fane(n){
   if(n===true)n='over';if(n===false)n='for';
-  const F={hjem:['vHjem','tHjem'],kommer:['vKommer','tKommer'],plan:['vPlan','tPlan'],flate:['vFlate','tFlate'],ps:['vPs','tPs'],kart:['vKart','tKart'],for:['vFor','tFor'],cont:['vCont','tCont'],ue:['vUe','tCont'],tr:['vTr','tCont'],trt:['vTrt','tTrt'],bronn:['vBronn','tBronn'],lager:['vLager','tLager'],pro:['vPro','tPro'],over:['vOver','tOver'],ans:['vAns','tAns']};
+  const F={res:['vRes','tRes'],hjem:['vHjem','tHjem'],kommer:['vKommer','tKommer'],plan:['vPlan','tPlan'],flate:['vFlate','tFlate'],ps:['vPs','tPs'],kart:['vKart','tKart'],for:['vFor','tFor'],cont:['vCont','tCont'],ue:['vUe','tCont'],tr:['vTr','tCont'],trt:['vTrt','tTrt'],bronn:['vBronn','tBronn'],lager:['vLager','tLager'],pro:['vPro','tPro'],over:['vOver','tOver'],ans:['vAns','tAns']};
   for(const[k,[v,t]]of Object.entries(F)){$(v).hidden=k!==n;$(t).setAttribute('aria-pressed',k===n)}if(n==='ue'||n==='tr')$('tCont').setAttribute('aria-pressed',true);if(n==='tr')tegnTr();
-  if(n==='hjem')tegnHjem();if(n==='kommer')tegnKommer();if(n==='plan')tegnPlan();if(n==='flate')tegnFlate();if(n==='ps')tegnPs();if(n==='kart')tegnKart();if(n==='over')visOversikt();if(n==='lager')tegnLager();if(n==='pro')tegnProsjekter();if(n==='cont')tegnCont();if(n==='ue')tegnUe();if(n==='trt')tegnTrt();if(n==='bronn')tegnBronner(true);if(n==='ans')tegnAnsatte();
+  if(n==='res')tegnRes();if(n==='hjem')tegnHjem();if(n==='kommer')tegnKommer();if(n==='plan')tegnPlan();if(n==='flate')tegnFlate();if(n==='ps')tegnPs();if(n==='kart')tegnKart();if(n==='over')visOversikt();if(n==='lager')tegnLager();if(n==='pro')tegnProsjekter();if(n==='cont')tegnCont();if(n==='ue')tegnUe();if(n==='trt')tegnTrt();if(n==='bronn')tegnBronner(true);if(n==='ans')tegnAnsatte();
 }
 $('tFor').addEventListener('click',()=>fane('for'));
 $('tLager').addEventListener('click',()=>fane('lager'));
@@ -1779,11 +1781,11 @@ const MENY=[
 ];
 const KOMMER={horisontal:'Horizontal & digging',reklamasjon:'Claims',salg:'Sales'};
 let kommerAktiv='';
-const mnSynlig=id=>window.mtStilling==='mekaniker'&&!admin?(id==='fl'||(id==='tFor'&&$('tFor')&&!$('tFor').hidden)):id==='kart'?(admin||($('tBronn')&&!$('tBronn').hidden)||!!window.mtTrtTilgang):id==='ps'||id==='dbib'?admin:id==='fl'?(admin||eier):id.startsWith('pl:')?(admin||($('tBronn')&&!$('tBronn').hidden)):id.startsWith('k:')?(admin||eier):id==='ue'?($('tCont')&&!$('tCont').hidden):($(id)&&!$(id).hidden);
-const mnAktiv=id=>id==='kart'?!$('vKart').hidden:id==='ps'?(!$('vPro').hidden&&prFane!=='liste'&&!aktivPro):id==='fl'?!$('vFlate').hidden:id.startsWith('pl:')?(!$('vPlan').hidden&&planTavle===id.slice(3)):id.startsWith('k:')?(!$('vKommer').hidden&&kommerAktiv===id.slice(2)):id==='ue'?!$('vUe').hidden:id==='tCont'?!$('vCont').hidden:$(id)?.getAttribute('aria-pressed')==='true';
+const mnSynlig=id=>id.startsWith('res:')?resTilgang():window.mtStilling==='mekaniker'&&!admin?(id==='fl'||(id==='tFor'&&$('tFor')&&!$('tFor').hidden)):id==='kart'?(admin||($('tBronn')&&!$('tBronn').hidden)||!!window.mtTrtTilgang):id==='ps'||id==='dbib'?admin:id==='fl'?(admin||eier):id.startsWith('pl:')?(admin||($('tBronn')&&!$('tBronn').hidden)):id.startsWith('k:')?(admin||eier):id==='ue'?($('tCont')&&!$('tCont').hidden):($(id)&&!$(id).hidden);
+const mnAktiv=id=>id.startsWith('res:')?(!$('vRes').hidden&&resVerk===id.slice(4)):id==='kart'?!$('vKart').hidden:id==='ps'?(!$('vPro').hidden&&prFane!=='liste'&&!aktivPro):id==='fl'?!$('vFlate').hidden:id.startsWith('pl:')?(!$('vPlan').hidden&&planTavle===id.slice(3)):id.startsWith('k:')?(!$('vKommer').hidden&&kommerAktiv===id.slice(2)):id==='ue'?!$('vUe').hidden:id==='tCont'?!$('vCont').hidden:$(id)?.getAttribute('aria-pressed')==='true';
 function tegnMeny(){
   const m=$('mnMeny');if(!m)return;
-  m.innerHTML=`<div class="mn-topp"><b>${esc(window.MT?.firma?.name||'')}</b><button type="button" class="mn-x" data-mnlukk aria-label="Close menu">✕</button></div>`+MENY.map(([g,L])=>{const v=L.filter(([id])=>mnSynlig(id));if(!v.length)return '';
+  m.innerHTML=`<div class="mn-topp"><b>${esc(window.MT?.firma?.name||'')}</b><button type="button" class="mn-x" data-mnlukk aria-label="Close menu">✕</button></div>`+(()=>{let r=null;try{r=resMenyGruppe()}catch{}return r?[MENY[0],r,...MENY.slice(1)]:MENY})().map(([g,L])=>{const v=L.filter(([id])=>mnSynlig(id));if(!v.length)return '';
     return `<div class="mn-gr">${g?`<div class="mn-gt">${esc(g)}</div>`:''}${v.map(([id,n])=>`<button type="button" class="mn-p${mnAktiv(id)?' aktiv':''}" data-mngaa="${id}"><span>${esc(n)}${id.startsWith('k:')?' <small class="mn-snart">Soon</small>':''}</span><span aria-hidden="true">›</span></button>`).join('')}</div>`}).join('');
 }
 function tegnKommer(){const t=KOMMER[kommerAktiv]||'';$('kommerInnhold').innerHTML=`<div class="lseksjon"><h2>${esc(t)}</h2><p class="k">This part is not built yet. Only admins see it in the menu. Tell us what it should contain, and it will be added.</p></div>`}
@@ -1791,7 +1793,7 @@ function apneMeny(ja){const m=$('mnMeny');if(!m)return;if(ja)tegnMeny();m.classL
 document.addEventListener('click',e=>{
   if(e.target.closest('#mnKnapp')){apneMeny(!$('mnMeny').classList.contains('apen'));return}
   if(e.target.closest('[data-mnlukk]')||e.target.id==='mnSkygge'){apneMeny(false);return}
-  const g=e.target.closest('[data-mngaa]');if(g){apneMeny(false);const id=g.dataset.mngaa;if(id==='dbib'){apneDB();return}if(id==='kart')fane('kart');else if(id==='ps'){prFane='oversikt';aktivPro=null;if($('pDet'))$('pDet').hidden=true;fane('pro')}else if(id==='fl')fane('flate');else if(id.startsWith('pl:')){planTavle=id.slice(3);fane('plan')}else if(id.startsWith('k:')){kommerAktiv=id.slice(2);fane('kommer')}else if(id==='ue')fane('ue');else $(id).click();window.scrollTo(0,0)}
+  const g=e.target.closest('[data-mngaa]');if(g){apneMeny(false);const id=g.dataset.mngaa;if(id==='dbib'){apneDB();return}if(id==='res:+'){resVerkDlg(null);return}if(id.startsWith('res:')){resVerk=id.slice(4);fane('res');tegnMeny();return}if(id==='kart')fane('kart');else if(id==='ps'){prFane='oversikt';aktivPro=null;if($('pDet'))$('pDet').hidden=true;fane('pro')}else if(id==='fl')fane('flate');else if(id.startsWith('pl:')){planTavle=id.slice(3);fane('plan')}else if(id.startsWith('k:')){kommerAktiv=id.slice(2);fane('kommer')}else if(id==='ue')fane('ue');else $(id).click();window.scrollTo(0,0)}
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('mnMeny')?.classList.contains('apen'))apneMeny(false)});
 $('tHjem').addEventListener('click',()=>fane('hjem'));
@@ -2587,6 +2589,91 @@ async function tegnKart(){
 }
 document.addEventListener('input',e=>{if(e.target.id==='kartSok'){kartSok=e.target.value;kartTegnKlynger()}});
 document.addEventListener('click',e=>{if(e.target.id==='kartTilpass'){const P=kartPunkter().filter(p=>p.pos&&kartObj.hasLayer(kartLag[p.type]));if(P.length)kartObj.fitBounds(window.L.latLngBounds(P.map(p=>p.pos)).pad(0.15),{maxZoom:15})}});
+
+// ================= Resepter (asfalt): verk → masser → resepter =================
+const resVerkL={},resepter={};let resVerk='',resStartet=false,resApen={};
+const RES_MASSER=['Agb 8','Agb 11','Agb 16','Ab 8','Ab 11','Ab 16','Ska 11','Ska 16','Ma 11','Ma 16','Ag 11','Ag 16','Ag 22','Ab 11 PMB','Ab 16 PMB','Ska 11 PMB','Ska 16 PMB'];
+const RES_KOMP=['0–4','0–5','4–8','5–8','8–11','11–16','16–22','RA','Filler','Bitumen','Dope'];
+const resTilgang=()=>(admin||eier)&&(MT?.firma?.id==='00000000-0000-4000-8000-000000000000'||/teknikk/i.test(MT?.firma?.name||''));
+function startRes(){if(resStartet||!resTilgang())return;resStartet=true;
+  db.collection('verk').onSnapshot(s=>{for(const k of Object.keys(resVerkL))delete resVerkL[k];s.docs.forEach(d=>{resVerkL[d.id]={...d.data(),id:d.id}});if(typeof tegnMeny==='function')try{tegnMeny()}catch{}resTegnHvis()},()=>{});
+  db.collection('resept').onSnapshot(s=>{for(const k of Object.keys(resepter))delete resepter[k];s.docs.forEach(d=>{resepter[d.id]={...d.data(),id:d.id}});resTegnHvis()},()=>{});
+}
+const resVerkSort=()=>Object.values(resVerkL).sort((a,b)=>(+a.rekk||0)-(+b.rekk||0)||(a.navn||'').localeCompare(b.navn||'','nb'));
+function resMenyGruppe(){if(!resTilgang())return null;startRes();return ['Recipes',[...resVerkSort().map(v=>['res:'+v.id,v.navn||'Plant']),['res:+','+ Add plant']]]}
+function resTegnHvis(){const v=document.getElementById('vRes');if(v&&!v.hidden)tegnRes()}
+const resMasseNr=m=>{const t=String(m||'').match(/(\d+)/);return t?+t[1]:99};
+const resSum=r=>(r.komp||[]).reduce((s,k)=>s+(+k.kg||0),0);
+function tegnRes(){
+  const el=document.getElementById('resInnhold');if(!el)return;
+  const V=resVerkL[resVerk];
+  if(!V){const L=resVerkSort();el.innerHTML=`<h2>Recipes</h2><p class="k">${L.length?'Choose a plant in the menu.':'No plants yet.'}</p><div class="knapper"><button type="button" class="primar" id="resNyVerk">+ Add plant</button></div>`;return}
+  const R=Object.values(resepter).filter(r=>r.verk===V.id);
+  const gr={};for(const r of R){const m=(r.masse||'Other').trim();(gr[m]=gr[m]||[]).push(r)}
+  const masser=Object.keys(gr).sort((a,b)=>a.replace(/\d.*/,'').localeCompare(b.replace(/\d.*/,''),'nb')||resMasseNr(a)-resMasseNr(b)||a.localeCompare(b,'nb'));
+  el.innerHTML=`<div class="tabhode"><h2 style="margin:0">${esc(V.navn||'Plant')}</h2><span class="knapper" style="margin:0"><button type="button" class="primar" id="resNy">+ New recipe</button><button type="button" id="resRedVerk">Edit plant</button></span></div>
+  ${V.sted||V.merk?`<p class="k" style="margin:4px 0 0">${esc([V.sted,V.merk].filter(Boolean).join(' · '))}</p>`:''}
+  <p class="k">${R.length} recipe${R.length===1?'':'s'} in ${masser.length} mix type${masser.length===1?'':'s'}.</p>
+  ${masser.length?masser.map(m=>`<details class="res-gr"${resApen[V.id+'|'+m]!==false?' open':''} data-resgr="${esc(V.id+'|'+m)}"><summary><b>${esc(m)}</b> <span class="k">(${gr[m].length})</span></summary>
+    <div class="scroll"><table class="stack"><thead><tr><th>Recipe</th><th>No.</th><th>Binder</th><th>RA</th><th>Bitumen kg/t</th><th>Temp.</th><th>Sum kg/t</th><th></th></tr></thead><tbody>${gr[m].sort((a,b)=>(a.navn||'').localeCompare(b.navn||'','nb')).map(r=>{const bit=(r.komp||[]).filter(k=>/bitumen|^ab\d|bind/i.test(k.navn||'')).reduce((s,k)=>s+(+k.kg||0),0);const ra=(r.komp||[]).filter(k=>/^ra|returasfalt|rap/i.test(k.navn||'')).reduce((s,k)=>s+(+k.kg||0),0);const sum=resSum(r);
+      return `<tr><td><button type="button" class="lenkeknapp" data-resapne="${esc(r.id)}"><b>${esc(r.navn||'(no name)')}</b></button>${r.status==='ut'?' <span class="bad">retired</span>':''}${r.fil?.url?` · <a class="lenke" href="${esc(r.fil.url)}" target="_blank" rel="noopener">file</a>`:''}</td><td>${esc(r.kode||'')}</td><td>${esc(r.bitumen||'')}</td><td class="n">${ra?visTall(Math.round(ra/10)/1)+' %':''}</td><td class="n">${bit?visTall(bit):''}</td><td>${esc(r.temp||'')}</td><td class="n${sum&&Math.abs(sum-1000)>0.5?' bad':''}">${sum?visTall(Math.round(sum*100)/100):''}</td><td><button type="button" class="lite" data-resapne="${esc(r.id)}">✎</button></td></tr>`}).join('')}</tbody></table></div></details>`).join(''):'<p class="tom">No recipes for this plant yet.</p>'}`;
+}
+function resVerkDlg(v){
+  apnePlanDlg(`<h2 style="grid-column:1/-1">${v?'Edit plant':'New plant'}</h2>
+  <label>Name<input id="rvNavn" value="${esc(v?.navn||'')}" placeholder="E.g. Knarrevik"></label>
+  <label>Place / operator<input id="rvSted" value="${esc(v?.sted||'')}" placeholder="E.g. Velde Asfalt"></label>
+  <label>Order in menu<input type="number" id="rvRekk" value="${esc(v?.rekk||0)}"></label>
+  <label>Note<input id="rvMerk" value="${esc(v?.merk||'')}" placeholder="E.g. Ammann as1"></label>
+  <div class="knapper" style="grid-column:1/-1"><button type="button" class="primar" id="rvLagre">Save</button>${v?'<button type="button" class="fare" id="rvSlett">Delete plant</button>':''}<button type="button" id="rvLukk">Cancel</button></div>`);
+  $('rvLukk').onclick=()=>{$('dlgPlan').hidden=true};
+  $('rvLagre').onclick=async()=>{const navn=$('rvNavn').value.trim();if(!navn){status('Give the plant a name.');return}
+    const id=v?.id||'v'+Date.now().toString(36);try{await db.doc(`verk/${id}`).set({navn,sted:$('rvSted').value.trim(),rekk:+$('rvRekk').value||0,merk:$('rvMerk').value.trim(),oppdatert:Date.now()});$('dlgPlan').hidden=true;resVerk=id;fane('res');status(`Plant ${navn} saved.`)}catch{status('Could not save.')}};
+  if(v)$('rvSlett').onclick=e=>{const n=Object.values(resepter).filter(r=>r.verk===v.id).length;if(n){status(`Move or delete the ${n} recipe${n===1?'':'s'} on ${v.navn} first.`);return}
+    bekreft(e.target,'Tap again to delete',async()=>{try{await db.doc(`verk/${v.id}`).delete();$('dlgPlan').hidden=true;resVerk='';tegnRes();status('Plant deleted.')}catch{status('Could not delete.')}})};
+}
+function resDlg(r){
+  const x=r||{verk:resVerk,komp:RES_KOMP.map(n=>({navn:n,kg:''}))};
+  const masser=[...new Set([...RES_MASSER,...Object.values(resepter).map(z=>z.masse).filter(Boolean)])];
+  const radHtml=(k,i)=>`<tr><td><input data-rkn="${i}" value="${esc(k.navn||'')}" list="resKompL" placeholder="Component"></td><td><input data-rkk="${i}" type="number" step="0.01" value="${esc(k.kg??'')}" style="text-align:right"></td><td><button type="button" class="lite" data-rkx="${i}">✕</button></td></tr>`;
+  apnePlanDlg(`<h2 style="grid-column:1/-1">${r?'Edit recipe':'New recipe'}</h2>
+  <label>Plant<select id="rsVerk">${resVerkSort().map(v=>`<option value="${esc(v.id)}"${v.id===x.verk?' selected':''}>${esc(v.navn)}</option>`).join('')}</select></label>
+  <label>Mix type<input id="rsMasse" list="resMasseL" value="${esc(x.masse||'')}" placeholder="E.g. Agb 11"><datalist id="resMasseL">${masser.map(m=>`<option value="${esc(m)}">`).join('')}</datalist></label>
+  <label>Name<input id="rsNavn" value="${esc(x.navn||'')}" placeholder="E.g. Agb 11 H 160/220 RA20"></label>
+  <label>Recipe no.<input id="rsKode" value="${esc(x.kode||'')}" placeholder="E.g. 22102020"></label>
+  <label>Binder<input id="rsBit" value="${esc(x.bitumen||'')}" placeholder="E.g. 160/220"></label>
+  <label>Temperature<input id="rsTemp" value="${esc(x.temp||'')}" placeholder="E.g. 155 °C (max 165)"></label>
+  <label>Status<select id="rsStatus"><option value="">In use</option><option value="ut"${x.status==='ut'?' selected':''}>Retired</option></select></label>
+  <label>File (photo/PDF)<input type="file" id="rsFil" accept=".pdf,image/*">${x.fil?.url?`<small><a class="lenke" href="${esc(x.fil.url)}" target="_blank" rel="noopener">${esc(x.fil.navn||'file')}</a></small>`:''}</label>
+  <div style="grid-column:1/-1"><b>Components (kg/t)</b><datalist id="resKompL">${RES_KOMP.map(n=>`<option value="${esc(n)}">`).join('')}</datalist>
+    <table class="stack"><tbody id="rsKomp">${(x.komp||[]).map(radHtml).join('')}</tbody></table>
+    <div class="knapper" style="margin:6px 0 0"><button type="button" class="lite" id="rsNyRad">+ Component</button><span class="k" id="rsSum"></span></div></div>
+  <label style="grid-column:1/-1">Note<textarea id="rsMerk" rows="3">${esc(x.merk||'')}</textarea></label>
+  <div class="knapper" style="grid-column:1/-1"><button type="button" class="primar" id="rsLagre">Save</button>${r?'<button type="button" id="rsKopi">Copy</button><button type="button" class="fare" id="rsSlett">Delete</button>':''}<button type="button" id="rsLukk">Cancel</button></div>`);
+  let komp=(x.komp||[]).map(k=>({...k}));
+  const les=()=>{komp=[...document.querySelectorAll('#rsKomp tr')].map(tr=>({navn:tr.querySelector('[data-rkn]').value.trim(),kg:tr.querySelector('[data-rkk]').value}))};
+  const sum=()=>{les();const s=komp.reduce((a,k)=>a+(+k.kg||0),0);$('rsSum').textContent=`Sum ${visTall(Math.round(s*100)/100)} kg/t${Math.abs(s-1000)>0.5&&s?' – should be 1000':''}`};
+  const tegnK=()=>{$('rsKomp').innerHTML=komp.map(radHtml).join('');sum()};
+  sum();
+  $('rsKomp').oninput=sum;
+  $('rsKomp').onclick=e=>{const b=e.target.closest('[data-rkx]');if(b){les();komp.splice(+b.dataset.rkx,1);tegnK()}};
+  $('rsNyRad').onclick=()=>{les();komp.push({navn:'',kg:''});tegnK()};
+  $('rsLukk').onclick=()=>{$('dlgPlan').hidden=true};
+  const lagre=async(kopi)=>{les();const masse=$('rsMasse').value.trim(),navn=$('rsNavn').value.trim();if(!masse||!navn){status('Fill in mix type and name.');return}
+    const d={verk:$('rsVerk').value,masse,navn:kopi?navn+' (copy)':navn,kode:$('rsKode').value.trim(),bitumen:$('rsBit').value.trim(),temp:$('rsTemp').value.trim(),status:$('rsStatus').value,merk:$('rsMerk').value.trim(),
+      komp:komp.filter(k=>k.navn||k.kg!=='').map(k=>({navn:k.navn,kg:k.kg===''?'':+k.kg})),fil:x.fil||null,oppdatert:Date.now(),uid:meg};
+    const f=$('rsFil').files?.[0];if(f){try{status('Uploading file …');const a=await (await claude.use('assets')).upload(f);d.fil={id:a.id,url:a.url,navn:f.name}}catch{status('Could not upload the file.');return}}
+    const id=!kopi&&r?.id||'r'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+    try{await db.doc(`resept/${id}`).set(d);$('dlgPlan').hidden=true;resVerk=d.verk;resApen[d.verk+'|'+masse]=true;tegnRes();status(kopi?'Recipe copied.':'Recipe saved.')}catch{status('Could not save.')}};
+  $('rsLagre').onclick=()=>lagre(false);
+  if(r){$('rsKopi').onclick=()=>lagre(true);$('rsSlett').onclick=e=>bekreft(e.target,'Tap again to delete',async()=>{try{await db.doc(`resept/${r.id}`).delete();$('dlgPlan').hidden=true;status('Recipe deleted.')}catch{status('Could not delete.')}})}
+}
+document.addEventListener('click',e=>{
+  if(e.target.id==='resNyVerk'){resVerkDlg(null);return}
+  if(e.target.id==='resRedVerk'){resVerkDlg(resVerkL[resVerk]);return}
+  if(e.target.id==='resNy'){if(!resVerkSort().length){resVerkDlg(null);return}resDlg(null);return}
+  const a=e.target.closest('[data-resapne]');if(a){const r=resepter[a.dataset.resapne];if(r)resDlg(r);return}
+});
+document.addEventListener('toggle',e=>{const d=e.target;if(d?.dataset?.resgr)resApen[d.dataset.resgr]=d.open},true);
 
 function tegnLager(){
   if(!artLastet)return;
@@ -5447,6 +5534,6 @@ async function hentNavn(){
 })();
 }
 </script>
-<script>(function(){var V="1797867817",vist=false;function sjekk(){if(vist)return;fetch("versjon.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(t&&t!==V){vist=true;var b=document.createElement("div");b.className="mt-banner";b.style.cssText="position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9999;background:#F37A0A;color:#141619;padding:10px 16px;border-radius:10px;font-weight:600;display:flex;gap:12px;align-items:center;box-shadow:0 4px 18px rgba(0,0,0,.4)";b.innerHTML="<span>"+(window.mtSprak==="no"?"Ny versjon av appen er klar.":"A new version of the app is ready.")+"</span>";var k=document.createElement("button");k.textContent=window.mtSprak==="no"?"Oppdater":"Update";k.style.cssText="background:#141619;color:#fff;border:0;border-radius:8px;padding:6px 12px;cursor:pointer";k.onclick=function(){k.disabled=true;var uo=new URL(location.href);uo.searchParams.set("v",t);var u=uo.href;try{caches&&caches.keys().then(function(n){n.forEach(function(x){caches.delete(x)})})}catch(e){}fetch(u,{cache:"reload"}).catch(function(){}).then(function(){location.replace(u)})};b.appendChild(k);document.body.appendChild(b)}}).catch(function(){})}sjekk();setInterval(sjekk,180000);document.addEventListener("visibilitychange",function(){if(!document.hidden)sjekk()})})();</script>
+<script>(function(){var V="1797868144",vist=false;function sjekk(){if(vist)return;fetch("versjon.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(t&&t!==V){vist=true;var b=document.createElement("div");b.className="mt-banner";b.style.cssText="position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9999;background:#F37A0A;color:#141619;padding:10px 16px;border-radius:10px;font-weight:600;display:flex;gap:12px;align-items:center;box-shadow:0 4px 18px rgba(0,0,0,.4)";b.innerHTML="<span>"+(window.mtSprak==="no"?"Ny versjon av appen er klar.":"A new version of the app is ready.")+"</span>";var k=document.createElement("button");k.textContent=window.mtSprak==="no"?"Oppdater":"Update";k.style.cssText="background:#141619;color:#fff;border:0;border-radius:8px;padding:6px 12px;cursor:pointer";k.onclick=function(){k.disabled=true;var uo=new URL(location.href);uo.searchParams.set("v",t);var u=uo.href;try{caches&&caches.keys().then(function(n){n.forEach(function(x){caches.delete(x)})})}catch(e){}fetch(u,{cache:"reload"}).catch(function(){}).then(function(){location.replace(u)})};b.appendChild(k);document.body.appendChild(b)}}).catch(function(){})}sjekk();setInterval(sjekk,180000);document.addEventListener("visibilitychange",function(){if(!document.hidden)sjekk()})})();</script>
 </body>
 </html>
