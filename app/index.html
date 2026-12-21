@@ -97,14 +97,14 @@ details.res-gr{border:1px solid var(--line);border-radius:12px;padding:8px 12px;
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
-<script src="supabase.js?v=1797868769"></script>
-<link rel="stylesheet" href="mt-runtime.css?v=1797868769">
-<script src="mt-sprak.js?v=1797868769"></script>
-<script src="mt-runtime.js?v=1797868769"></script>
-<script src="mt-les.js?v=1797868769"></script>
+<script src="supabase.js?v=1797869153"></script>
+<link rel="stylesheet" href="mt-runtime.css?v=1797869153">
+<script src="mt-sprak.js?v=1797869153"></script>
+<script src="mt-runtime.js?v=1797869153"></script>
+<script src="mt-les.js?v=1797869153"></script>
 <link rel="stylesheet" href="leaflet/leaflet.css">
 <script src="leaflet/leaflet.js"></script>
-<script src="mt-kart.js?v=1797868769"></script>
+<script src="mt-kart.js?v=1797869153"></script>
 
 <style>
 header{padding:28px 0 8px}
@@ -2593,7 +2593,7 @@ document.addEventListener('input',e=>{if(e.target.id==='kartSok'){kartSok=e.targ
 document.addEventListener('click',e=>{if(e.target.id==='kartTilpass'){const P=kartPunkter().filter(p=>p.pos&&kartObj.hasLayer(kartLag[p.type]));if(P.length)kartObj.fitBounds(window.L.latLngBounds(P.map(p=>p.pos)).pad(0.15),{maxZoom:15})}});
 
 // ================= Resepter (asfalt): verk → masser → resepter =================
-const resVerkL={},resepter={};let resVerk='',resStartet=false,resApen={};
+const resVerkL={},resepter={},havarier={};let resFane='resept',resVerk='',resStartet=false,resApen={};
 const RES_MASSER=['Agb 8','Agb 11','Agb 16','Ab 8','Ab 11','Ab 16','Ska 11','Ska 16','Ma 11','Ma 16','Ag 11','Ag 16','Ag 22','Ab 11 PMB','Ab 16 PMB','Ska 11 PMB','Ska 16 PMB'];
 const RES_KOMP=['Bypass (AM01)','0–2 (AM02)','2–5 (AM03)','5–8 (AM04)','8–11 (AM05)','Filler (AEF01)','Bitumen (AB01)','RA (RA01)','Dope (AH01)'];
 const RES_KALD=['MD13 0–5 Halsvik','MD03 5–8','MD04 8–11','Kopi MD13 0–5','MD07 11–16 DURA'];
@@ -2603,10 +2603,11 @@ const resTilgang=()=>(admin||eier||(typeof window.mtHarFane==='function'&&window
 const resKanRed=()=>admin||eier||(window.MT?.faner||[]).includes('tRes');
 function startRes(){if(resStartet||!resTilgang())return;resStartet=true;
   db.collection('verk').onSnapshot(s=>{for(const k of Object.keys(resVerkL))delete resVerkL[k];s.docs.forEach(d=>{resVerkL[d.id]={...d.data(),id:d.id}});if(typeof tegnMeny==='function')try{tegnMeny()}catch{}resTegnHvis()},()=>{});
+  db.collection('havari').onSnapshot(s=>{for(const k of Object.keys(havarier))delete havarier[k];s.docs.forEach(d=>{havarier[d.id]={...d.data(),id:d.id}});resTegnHvis()},()=>{});
   db.collection('resept').onSnapshot(s=>{for(const k of Object.keys(resepter))delete resepter[k];s.docs.forEach(d=>{resepter[d.id]={...d.data(),id:d.id}});resTegnHvis()},()=>{});
 }
 const resVerkSort=()=>Object.values(resVerkL).sort((a,b)=>(+a.rekk||0)-(+b.rekk||0)||(a.navn||'').localeCompare(b.navn||'','nb'));
-function resMenyGruppe(){if(!resTilgang())return null;startRes();return ['Recipes',[...resVerkSort().map(v=>['res:'+v.id,v.navn||'Plant']),...(admin||eier?[['res:+','+ Add plant']]:[])]]}
+function resMenyGruppe(){if(!resTilgang())return null;startRes();return ['Asphalt plants',[...resVerkSort().map(v=>['res:'+v.id,v.navn||'Plant']),...(admin||eier?[['res:+','+ Add plant']]:[])]]}
 function resTegnHvis(){const v=document.getElementById('vRes');if(v&&!v.hidden)tegnRes()}
 const resMasseNr=m=>{const t=String(m||'').match(/(\d+)/);return t?+t[1]:99};
 const resSum=r=>(r.komp||[]).reduce((s,k)=>s+(+k.kg||0),0);
@@ -2614,10 +2615,13 @@ function tegnRes(){
   const el=document.getElementById('resInnhold');if(!el)return;
   const V=resVerkL[resVerk];
   if(!V){const L=resVerkSort();el.innerHTML=`<h2>Recipes</h2><p class="k">${L.length?'Choose a plant in the menu.':'No plants yet.'}</p><div class="knapper"><button type="button" class="primar" id="resNyVerk">+ Add plant</button></div>`;return}
+  const nApne=Object.values(havarier).filter(h=>h.verk===V.id&&h.status!=='lost').length;
+  const faner=`<div class="knapper" style="margin:8px 0 4px"><button type="button" data-resfane="resept"${resFane==='resept'?' class="primar"':''}>Recipes</button><button type="button" data-resfane="havari"${resFane==='havari'?' class="primar"':''}>Breakdowns${nApne?` <span class="tel">${nApne}</span>`:''}</button></div>`;
+  if(resFane==='havari'){el.innerHTML=havHtml(V,faner);return}
   const R=Object.values(resepter).filter(r=>r.verk===V.id);
   const gr={};for(const r of R){const m=(r.masse||'Other').trim();(gr[m]=gr[m]||[]).push(r)}
   const masser=Object.keys(gr).sort((a,b)=>a.replace(/\d.*/,'').localeCompare(b.replace(/\d.*/,''),'nb')||resMasseNr(a)-resMasseNr(b)||a.localeCompare(b,'nb'));
-  el.innerHTML=`<div class="tabhode"><h2 style="margin:0">${esc(V.navn||'Plant')}</h2><span class="knapper" style="margin:0"><button type="button" class="primar" id="resNy">+ Hot dosing</button><button type="button" class="primar" id="resNyK">+ Cold dosing</button>${admin||eier?'<button type="button" id="resRedVerk">Edit plant</button>':''}</span></div>
+  el.innerHTML=faner+`<div class="tabhode"><h2 style="margin:0">${esc(V.navn||'Plant')}</h2><span class="knapper" style="margin:0"><button type="button" class="primar" id="resNy">+ Hot dosing</button><button type="button" class="primar" id="resNyK">+ Cold dosing</button>${admin||eier?'<button type="button" id="resRedVerk">Edit plant</button>':''}</span></div>
   ${V.sted||V.merk?`<p class="k" style="margin:4px 0 0">${esc([V.sted,V.merk].filter(Boolean).join(' · '))}</p>`:''}
   <p class="k">${R.length} recipe${R.length===1?'':'s'} in ${masser.length} mix type${masser.length===1?'':'s'}.</p>
   ${masser.length?masser.map(m=>`<details class="res-gr"${resApen[V.id+'|'+m]!==false?' open':''} data-resgr="${esc(V.id+'|'+m)}"><summary><b>${esc(m)}</b> <span class="k">(${gr[m].length})</span></summary>
@@ -2691,6 +2695,66 @@ document.addEventListener('click',e=>{
   const a=e.target.closest('[data-resapne]');if(a){const r=resepter[a.dataset.resapne];if(r)resDlg(r);return}
 });
 document.addEventListener('toggle',e=>{const d=e.target;if(d?.dataset?.resgr)resApen[d.dataset.resgr]=d.open},true);
+
+// ---------- Havari / reparasjon (breakdown) per verk ----------
+const HAV_KOMP=['Brenner','Trommel','Filter / posefilter','Varmelevator','Sikt','Varmsiloer','Vekter','Blander','Bitumenanlegg','Fillersystem','Kaldmating / bånd','RA-anlegg','Siloer / skip','Styresystem / PLS','Elektrisk','Kompressor / luft','Hjullaster / annen maskin','Annet'];
+const HAV_STATUS=[['apen','Open – production stopped'],['midl','Temporary fix – running'],['lost','Repaired']];
+const havMin=h=>{if(!h.start)return 0;const a=new Date(h.start),b=h.slutt?new Date(h.slutt):new Date();return Math.max(0,Math.round((b-a)/60000))};
+const havTid=m=>m<60?`${m} min`:`${Math.floor(m/60)} h ${m%60?m%60+' min':''}`.trim();
+const havDato=t=>t?new Date(t).toLocaleString('nb-NO',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}):'';
+let havFilt='';
+function havHtml(V,faner){
+  const L=Object.values(havarier).filter(h=>h.verk===V.id).sort((a,b)=>(a.status==='lost')-(b.status==='lost')||String(b.start||'').localeCompare(String(a.start||'')));
+  const aar=new Date().getFullYear(),Iaar=L.filter(h=>String(h.start||'').startsWith(String(aar)));
+  const stopp=Iaar.filter(h=>h.stopp!==false).reduce((s,h)=>s+havMin(h),0),tapt=Iaar.reduce((s,h)=>s+(+h.tapt||0),0);
+  const perK={};for(const h of Iaar){perK[h.komp||'Annet']=(perK[h.komp||'Annet']||0)+1}
+  const vis=L.filter(h=>!havFilt||h.komp===havFilt);
+  return faner+`<div class="tabhode"><h2 style="margin:0">${esc(V.navn||'Plant')} – breakdowns & repairs</h2><span class="knapper" style="margin:0"><button type="button" class="primar" id="havNy">+ Register breakdown</button></span></div>
+  <div class="hj-rad" style="margin:10px 0">
+    <div class="hj-kort"><small class="k">Open now</small><div style="font-size:24px;font-weight:700">${L.filter(h=>h.status!=='lost').length}</div></div>
+    <div class="hj-kort"><small class="k">Breakdowns ${aar}</small><div style="font-size:24px;font-weight:700">${Iaar.length}</div></div>
+    <div class="hj-kort"><small class="k">Production stop ${aar}</small><div style="font-size:24px;font-weight:700">${havTid(stopp)}</div></div>
+    ${tapt?`<div class="hj-kort"><small class="k">Lost production ${aar}</small><div style="font-size:24px;font-weight:700">${visTall(tapt)} t</div></div>`:''}
+  </div>
+  ${Object.keys(perK).length?`<p class="rl">Most frequent ${aar}: ${Object.entries(perK).sort((a,b)=>b[1]-a[1]).map(([k,n])=>`<button type="button" class="lite" data-havfilt="${esc(k)}"${havFilt===k?' style="border-color:#F37A0A"':''}>${esc(k)} (${n})</button>`).join(' ')}${havFilt?' <button type="button" class="lite" data-havfilt="">Show all</button>':''}</p>`:''}
+  ${vis.length?`<div class="scroll"><table class="stack"><thead><tr><th>Start</th><th>Component</th><th>What happened</th><th>Action</th><th>Stop</th><th>Status</th><th></th></tr></thead><tbody>${vis.map(h=>{const m=havMin(h);
+    return `<tr${h.status==='apen'?' class="rad-rod"':''}><td class="n">${esc(havDato(h.start))}</td><td>${esc(h.komp||'')}</td><td><b>${esc(h.symptom||'')}</b>${h.arsak?`<br><small class="k">Cause: ${esc(h.arsak)}</small>`:''}</td><td>${esc(h.tiltak||'')}${h.deler?`<br><small class="k">Parts: ${esc(h.deler)}</small>`:''}${h.oppf?`<br><small class="bad">Follow-up: ${esc(h.oppf)}</small>`:''}</td><td class="n">${h.stopp===false?'<small class="k">no stop</small>':havTid(m)+(h.slutt?'':' …')}</td><td>${h.status==='lost'?'<span style="color:#3ecf8e">Repaired</span>':h.status==='midl'?'<span class="bad">Temporary</span>':'<span class="bad">Open</span>'}</td><td><button type="button" class="lite" data-havapne="${esc(h.id)}">✎</button></td></tr>`}).join('')}</tbody></table></div>`:'<p class="tom">No breakdowns registered for this plant.</p>'}`;
+}
+function havDlg(h){
+  const n=new Date();const lok=d=>{const z=v=>String(v).padStart(2,'0');return `${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}T${z(d.getHours())}:${z(d.getMinutes())}`};
+  const x=h||{verk:resVerk,start:lok(n),status:'apen',stopp:true};
+  apnePlanDlg(`<h2 style="grid-column:1/-1">${h?'Breakdown / repair':'Register breakdown'}</h2>
+  <label>Plant<select id="hvVerk">${resVerkSort().map(v=>`<option value="${esc(v.id)}"${v.id===x.verk?' selected':''}>${esc(v.navn)}</option>`).join('')}</select></label>
+  <label>Component / area<input id="hvKomp" list="hvKompL" value="${esc(x.komp||'')}" placeholder="E.g. Brenner"><datalist id="hvKompL">${HAV_KOMP.map(k=>`<option value="${esc(k)}">`).join('')}</datalist></label>
+  <label>Started<input type="datetime-local" id="hvStart" value="${esc(x.start||'')}"></label>
+  <label>Running again<input type="datetime-local" id="hvSlutt" value="${esc(x.slutt||'')}"></label>
+  <label class="chk" style="grid-column:1/-1"><input type="checkbox" id="hvStopp"${x.stopp!==false?' checked':''}> Production stopped</label>
+  <label style="grid-column:1/-1">What happened<textarea id="hvSymptom" rows="2" placeholder="E.g. Burner tripped, flame failure">${esc(x.symptom||'')}</textarea></label>
+  <label style="grid-column:1/-1">Cause (if known)<textarea id="hvArsak" rows="2" placeholder="E.g. Dirty flame sensor">${esc(x.arsak||'')}</textarea></label>
+  <label style="grid-column:1/-1">What was done<textarea id="hvTiltak" rows="2" placeholder="E.g. Cleaned sensor, reset burner">${esc(x.tiltak||'')}</textarea></label>
+  <label>Parts used<input id="hvDeler" value="${esc(x.deler||'')}" placeholder="E.g. Flame sensor"></label>
+  <label>Lost production (t)<input type="number" id="hvTapt" step="1" value="${esc(x.tapt??'')}" placeholder="Optional"></label>
+  <label>Repaired by<input id="hvAv" value="${esc(x.av||(typeof navnPa==='function'?navnPa(meg):''))}"></label>
+  <label>Status<select id="hvStatus">${HAV_STATUS.map(([k,t])=>`<option value="${k}"${k===x.status?' selected':''}>${esc(t)}</option>`).join('')}</select></label>
+  <label style="grid-column:1/-1">Follow-up needed<input id="hvOppf" value="${esc(x.oppf||'')}" placeholder="E.g. Order spare sensor, check at next service"></label>
+  <label style="grid-column:1/-1">Photo / file<input type="file" id="hvFil" accept="image/*,.pdf">${x.fil?.url?`<small><a class="lenke" href="${esc(x.fil.url)}" target="_blank" rel="noopener">${esc(x.fil.navn||'file')}</a></small>`:''}</label>
+  <div class="knapper" style="grid-column:1/-1"><button type="button" class="primar" id="hvLagre">Save</button>${h&&(admin||eier)?'<button type="button" class="fare" id="hvSlett">Delete</button>':''}<button type="button" id="hvLukk">Cancel</button></div>`);
+  $('hvLukk').onclick=()=>{$('dlgPlan').hidden=true};
+  $('hvStatus').onchange=()=>{if($('hvStatus').value==='lost'&&!$('hvSlutt').value)$('hvSlutt').value=lok(new Date())};
+  $('hvLagre').onclick=async()=>{const d={verk:$('hvVerk').value,komp:$('hvKomp').value.trim(),start:$('hvStart').value,slutt:$('hvSlutt').value,stopp:$('hvStopp').checked,symptom:$('hvSymptom').value.trim(),arsak:$('hvArsak').value.trim(),tiltak:$('hvTiltak').value.trim(),deler:$('hvDeler').value.trim(),tapt:$('hvTapt').value===''?'':+$('hvTapt').value,av:$('hvAv').value.trim(),status:$('hvStatus').value,oppf:$('hvOppf').value.trim(),fil:x.fil||null,uid:x.uid||meg,endret:Date.now(),endretAv:meg};
+    if(!d.symptom||!d.start){status('Fill in when it started and what happened.');return}
+    if(d.slutt&&d.slutt<d.start){status('«Running again» is before the start.');return}
+    const f=$('hvFil').files?.[0];if(f){try{status('Uploading file …');const a=await (await claude.use('assets')).upload(f);d.fil={id:a.id,url:a.url,navn:f.name}}catch{status('Could not upload the file.');return}}
+    const id=h?.id||'h'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+    try{await db.doc(`havari/${id}`).set(d);$('dlgPlan').hidden=true;resVerk=d.verk;resFane='havari';tegnRes();status('Breakdown saved.')}catch{status('Could not save.')}};
+  if(h&&(admin||eier))$('hvSlett').onclick=e=>bekreft(e.target,'Tap again to delete',async()=>{try{await db.doc(`havari/${h.id}`).delete();$('dlgPlan').hidden=true;status('Deleted.')}catch{status('Could not delete.')}});
+}
+document.addEventListener('click',e=>{
+  const f=e.target.closest('[data-resfane]');if(f){resFane=f.dataset.resfane;tegnRes();return}
+  if(e.target.id==='havNy'){havDlg(null);return}
+  const a=e.target.closest('[data-havapne]');if(a){const h=havarier[a.dataset.havapne];if(h)havDlg(h);return}
+  const fl=e.target.closest('[data-havfilt]');if(fl){havFilt=fl.dataset.havfilt;tegnRes();return}
+});
 
 function tegnLager(){
   if(!artLastet)return;
@@ -5551,6 +5615,6 @@ async function hentNavn(){
 })();
 }
 </script>
-<script>(function(){var V="1797868769",vist=false;function sjekk(){if(vist)return;fetch("versjon.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(t&&t!==V){vist=true;var b=document.createElement("div");b.className="mt-banner";b.style.cssText="position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9999;background:#F37A0A;color:#141619;padding:10px 16px;border-radius:10px;font-weight:600;display:flex;gap:12px;align-items:center;box-shadow:0 4px 18px rgba(0,0,0,.4)";b.innerHTML="<span>"+(window.mtSprak==="no"?"Ny versjon av appen er klar.":"A new version of the app is ready.")+"</span>";var k=document.createElement("button");k.textContent=window.mtSprak==="no"?"Oppdater":"Update";k.style.cssText="background:#141619;color:#fff;border:0;border-radius:8px;padding:6px 12px;cursor:pointer";k.onclick=function(){k.disabled=true;var uo=new URL(location.href);uo.searchParams.set("v",t);var u=uo.href;try{caches&&caches.keys().then(function(n){n.forEach(function(x){caches.delete(x)})})}catch(e){}fetch(u,{cache:"reload"}).catch(function(){}).then(function(){location.replace(u)})};b.appendChild(k);document.body.appendChild(b)}}).catch(function(){})}sjekk();setInterval(sjekk,180000);document.addEventListener("visibilitychange",function(){if(!document.hidden)sjekk()})})();</script>
+<script>(function(){var V="1797869153",vist=false;function sjekk(){if(vist)return;fetch("versjon.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(t&&t!==V){vist=true;var b=document.createElement("div");b.className="mt-banner";b.style.cssText="position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9999;background:#F37A0A;color:#141619;padding:10px 16px;border-radius:10px;font-weight:600;display:flex;gap:12px;align-items:center;box-shadow:0 4px 18px rgba(0,0,0,.4)";b.innerHTML="<span>"+(window.mtSprak==="no"?"Ny versjon av appen er klar.":"A new version of the app is ready.")+"</span>";var k=document.createElement("button");k.textContent=window.mtSprak==="no"?"Oppdater":"Update";k.style.cssText="background:#141619;color:#fff;border:0;border-radius:8px;padding:6px 12px;cursor:pointer";k.onclick=function(){k.disabled=true;var uo=new URL(location.href);uo.searchParams.set("v",t);var u=uo.href;try{caches&&caches.keys().then(function(n){n.forEach(function(x){caches.delete(x)})})}catch(e){}fetch(u,{cache:"reload"}).catch(function(){}).then(function(){location.replace(u)})};b.appendChild(k);document.body.appendChild(b)}}).catch(function(){})}sjekk();setInterval(sjekk,180000);document.addEventListener("visibilitychange",function(){if(!document.hidden)sjekk()})})();</script>
 </body>
 </html>

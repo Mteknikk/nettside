@@ -326,7 +326,7 @@
   }
 
   /* ---------- Hva hver bruker ser (faner) ---------- */
-  const FANER = [['tHjem', 'Home'], ['tPlan', 'Production planning'], ['tRes', 'Recipes'], ['tFlate', 'Fleet & maintenance'], ['tPs', 'Project overview'], ['tKart', 'Map'], ['tDbib', 'Datasheet library'], ['tFor', 'Log hours'], ['tCont', 'Containers'], ['tBronn', 'Wells & reports'], ['tLager', 'Warehouse'], ['tTrt', 'TRT/EED'], ['tPro', 'Projects'], ['tOver', 'Overview', 1], ['tAns', 'Employees', 1]];
+  const FANER = [['tHjem', 'Home'], ['tPlan', 'Production planning'], ['tRes', 'Asphalt plants'], ['tFlate', 'Fleet & maintenance'], ['tPs', 'Project overview'], ['tKart', 'Map'], ['tDbib', 'Datasheet library'], ['tFor', 'Log hours'], ['tCont', 'Containers'], ['tBronn', 'Wells & reports'], ['tLager', 'Warehouse'], ['tTrt', 'TRT/EED'], ['tPro', 'Projects'], ['tOver', 'Overview', 1], ['tAns', 'Employees', 1]];
   const STILLINGER = [['admin', 'Admin'], ['ansatt', 'Employee'], ['prosjektleder', 'Project manager'], ['selger', 'Sales'], ['container', 'Container driver'], ['ue_rorlegger', 'Subcontractor plumber (UE)'], ['mekaniker', 'Mechanic']];
   window.mtStillinger = STILLINGER;
   const MODULER = FANER.filter(x => x[0] !== 'tAns');
