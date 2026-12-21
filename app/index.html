@@ -97,14 +97,14 @@ details.res-gr{border:1px solid var(--line);border-radius:12px;padding:8px 12px;
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
-<script src="supabase.js?v=1797873647"></script>
-<link rel="stylesheet" href="mt-runtime.css?v=1797873647">
-<script src="mt-sprak.js?v=1797873647"></script>
-<script src="mt-runtime.js?v=1797873647"></script>
-<script src="mt-les.js?v=1797873647"></script>
+<script src="supabase.js?v=1797873937"></script>
+<link rel="stylesheet" href="mt-runtime.css?v=1797873937">
+<script src="mt-sprak.js?v=1797873937"></script>
+<script src="mt-runtime.js?v=1797873937"></script>
+<script src="mt-les.js?v=1797873937"></script>
 <link rel="stylesheet" href="leaflet/leaflet.css">
 <script src="leaflet/leaflet.js"></script>
-<script src="mt-kart.js?v=1797873647"></script>
+<script src="mt-kart.js?v=1797873937"></script>
 
 <style>
 header{padding:28px 0 8px}
@@ -2778,15 +2778,22 @@ function vtHtml(V,faner){
   const kn=k=>VT_KAT.find(z=>z[0]===k)?.[1]||k;const h=m=>visTall(Math.round(m/6)/10);
   try{hentNavnFor(Object.keys(perP))}catch{}
   return faner+`<div class="tabhode"><h2 style="margin:0">${esc(V.navn||'Plant')} – hours</h2></div>
-  <p class="k">From the ordinary hour logging: work and driving entries where the project or the comment mentions ${vtOrd(V).map(w=>'«'+esc(w)+'»').join(', ')}. The comment decides the category (production, repair, maintenance, cleaning). Change the words under «Edit plant».</p>
-  <div class="ansform" style="margin:8px 0"><label>From<input type="date" id="vtFra" value="${esc(vtFra)}"></label><label>To<input type="date" id="vtTil" value="${esc(vtTil)}"></label></div>
-  <div class="hj-rad" style="margin:10px 0"><div class="hj-kort"><small class="k">Work hours</small><div style="font-size:24px;font-weight:700">${h(tot)} h</div></div><div class="hj-kort"><small class="k">Travel time</small><div style="font-size:24px;font-weight:700">${h(reise)} h</div><small class="k">Total incl. travel ${h(tot+reise)} h</small></div>
+  <p class="k">Travel is not lost: it is shown separately and added to «To invoice». From the ordinary hour logging: work and driving entries where the project or the comment mentions ${vtOrd(V).map(w=>'«'+esc(w)+'»').join(', ')}. The comment decides the category (production, repair, maintenance, cleaning). Change the words under «Edit plant».</p>
+  <div class="ansform" style="margin:8px 0"><label>From<input type="date" id="vtFra" value="${esc(vtFra)}"></label><label>To<input type="date" id="vtTil" value="${esc(vtTil)}"></label><div class="knapper"><button type="button" id="vtCsv"${R.length?'':' disabled'}>Download invoice basis (Excel)</button></div></div>
+  <div class="hj-rad" style="margin:10px 0"><div class="hj-kort"><small class="k">Work hours</small><div style="font-size:24px;font-weight:700">${h(tot)} h</div></div><div class="hj-kort"><small class="k">Travel (billable)</small><div style="font-size:24px;font-weight:700">${h(reise)} h</div></div><div class="hj-kort" style="border-color:#F37A0A"><small class="k">To invoice (work + travel)</small><div style="font-size:24px;font-weight:700">${h(tot+reise)} h</div></div>
     ${VT_KAT.filter(([k])=>perK[k]).map(([k,n])=>`<div class="hj-kort"><small class="k">${esc(n)}</small><div style="font-size:24px;font-weight:700">${h(perK[k])} h</div><small class="k">${tot?Math.round(perK[k]/tot*100):0} %</small></div>`).join('')}</div>
-  ${R.length?`<h3>Per person</h3><div class="scroll"><table class="stack"><thead><tr><th>Person</th>${VT_KAT.filter(([k])=>perK[k]).map(([,n])=>`<th>${esc(n)}</th>`).join('')}<th>Work total</th><th>Travel</th><th>Incl. travel</th></tr></thead><tbody>${Object.entries(perP).sort((a,b)=>b[1].m-a[1].m).map(([u,p])=>`<tr><td>${esc(navnPa(u))}</td>${VT_KAT.filter(([k])=>perK[k]).map(([k])=>`<td class="n">${p.k[k]?h(p.k[k]):''}</td>`).join('')}<td class="n"><b>${h(p.m)}</b></td><td class="n">${p.reise?h(p.reise):''}</td><td class="n">${h(p.m+p.reise)}</td></tr>`).join('')}</tbody></table></div>
-  <h3>Entries</h3><div class="scroll"><table class="stack"><thead><tr><th>Date</th><th>Person</th><th>Time</th><th>Hours</th><th>Travel</th><th>Category</th><th>Project / comment</th></tr></thead><tbody>${R.map(x=>`<tr><td>${esc(kort(x.r.dato))}</td><td>${esc(navnPa(x.uid))}</td><td>${esc((x.r.start||'')+'–'+(x.r.slutt||''))}</td><td class="n">${x.m?h(x.m):''}</td><td class="n">${x.reise?h(x.reise):''}${!x.kj&&x.reise&&x.r.reiseTrukket?' <small class="k">(deducted)</small>':''}</td><td>${esc(x.kj?'Driving':kn(x.kat))}</td><td>${esc([x.r.prosjekt,x.r.kommentar].filter(Boolean).join(' · '))}</td></tr>`).join('')}</tbody></table></div>`
+  ${R.length?`<h3>Per person</h3><div class="scroll"><table class="stack"><thead><tr><th>Person</th>${VT_KAT.filter(([k])=>perK[k]).map(([,n])=>`<th>${esc(n)}</th>`).join('')}<th>Work</th><th>Travel</th><th>To invoice</th></tr></thead><tbody>${Object.entries(perP).sort((a,b)=>b[1].m-a[1].m).map(([u,p])=>`<tr><td>${esc(navnPa(u))}</td>${VT_KAT.filter(([k])=>perK[k]).map(([k])=>`<td class="n">${p.k[k]?h(p.k[k]):''}</td>`).join('')}<td class="n"><b>${h(p.m)}</b></td><td class="n">${p.reise?h(p.reise):''}</td><td class="n"><b>${h(p.m+p.reise)}</b></td></tr>`).join('')}</tbody></table></div>
+  <h3>Entries</h3><div class="scroll"><table class="stack"><thead><tr><th>Date</th><th>Person</th><th>Time</th><th>Work</th><th>Travel</th><th>To invoice</th><th>Category</th><th>Project / comment</th></tr></thead><tbody>${R.map(x=>`<tr><td>${esc(kort(x.r.dato))}</td><td>${esc(navnPa(x.uid))}</td><td>${esc((x.r.start||'')+'–'+(x.r.slutt||''))}</td><td class="n">${x.m?h(x.m):''}</td><td class="n">${x.reise?h(x.reise):''}</td><td class="n">${h(x.m+x.reise)}</td><td>${esc(x.kj?'Driving':kn(x.kat))}</td><td>${esc([x.r.prosjekt,x.r.kommentar].filter(Boolean).join(' · '))}</td></tr>`).join('')}</tbody></table></div>`
   :'<p class="tom">No hours found for this plant in the period. Check that the project field or the comment mentions the plant.</p>'}`;
 }
 document.addEventListener('change',e=>{if(e.target.id==='vtFra'){vtFra=e.target.value;tegnRes()}else if(e.target.id==='vtTil'){vtTil=e.target.value;tegnRes()}});
+
+document.addEventListener('click',async e=>{if(e.target.id!=='vtCsv')return;const V=resVerkL[resVerk];if(!V)return;const R=vtRader(V);const h=m=>String(Math.round(m/6)/10).replace('.',',');
+  const kn=k=>VT_KAT.find(z=>z[0]===k)?.[1]||k;const q=t=>`"${String(t??'').replace(/"/g,'""')}"`;
+  const rad=[['Dato','Person','Start','Slutt','Arbeid (t)','Reise (t)','Til fakturering (t)','Kategori','Prosjekt','Kommentar'],...R.map(x=>[kort(x.r.dato),navnPa(x.uid),x.r.start||'',x.r.slutt||'',h(x.m),h(x.reise),h(x.m+x.reise),x.kj?'Kjøring':kn(x.kat),x.r.prosjekt||'',x.r.kommentar||''])];
+  const tot=R.reduce((s,x)=>s+x.m,0),rs=R.reduce((s,x)=>s+x.reise,0);rad.push(['Sum','','','',h(tot),h(rs),h(tot+rs),'','','']);
+  const blob=new Blob(['\ufeff'+rad.map(r=>r.map(q).join(';')).join('\r\n')],{type:'text/csv'});
+  try{const dl=await claude.use('downloads');await dl.save({filename:`Timer-${(V.navn||'verk').replace(/[^A-Za-z0-9æøåÆØÅ_-]+/g,'-')}-${vtFra}-${vtTil}.csv`,data:blob})}catch{status('Kunne ikke laste ned.')}});
 
 function tegnLager(){
   if(!artLastet)return;
@@ -5647,6 +5654,6 @@ async function hentNavn(){
 })();
 }
 </script>
-<script>(function(){var V="1797873647",vist=false;function sjekk(){if(vist)return;fetch("versjon.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(t&&t!==V){vist=true;var b=document.createElement("div");b.className="mt-banner";b.style.cssText="position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9999;background:#F37A0A;color:#141619;padding:10px 16px;border-radius:10px;font-weight:600;display:flex;gap:12px;align-items:center;box-shadow:0 4px 18px rgba(0,0,0,.4)";b.innerHTML="<span>"+(window.mtSprak==="no"?"Ny versjon av appen er klar.":"A new version of the app is ready.")+"</span>";var k=document.createElement("button");k.textContent=window.mtSprak==="no"?"Oppdater":"Update";k.style.cssText="background:#141619;color:#fff;border:0;border-radius:8px;padding:6px 12px;cursor:pointer";k.onclick=function(){k.disabled=true;var uo=new URL(location.href);uo.searchParams.set("v",t);var u=uo.href;try{caches&&caches.keys().then(function(n){n.forEach(function(x){caches.delete(x)})})}catch(e){}fetch(u,{cache:"reload"}).catch(function(){}).then(function(){location.replace(u)})};b.appendChild(k);document.body.appendChild(b)}}).catch(function(){})}sjekk();setInterval(sjekk,180000);document.addEventListener("visibilitychange",function(){if(!document.hidden)sjekk()})})();</script>
+<script>(function(){var V="1797873937",vist=false;function sjekk(){if(vist)return;fetch("versjon.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(t&&t!==V){vist=true;var b=document.createElement("div");b.className="mt-banner";b.style.cssText="position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9999;background:#F37A0A;color:#141619;padding:10px 16px;border-radius:10px;font-weight:600;display:flex;gap:12px;align-items:center;box-shadow:0 4px 18px rgba(0,0,0,.4)";b.innerHTML="<span>"+(window.mtSprak==="no"?"Ny versjon av appen er klar.":"A new version of the app is ready.")+"</span>";var k=document.createElement("button");k.textContent=window.mtSprak==="no"?"Oppdater":"Update";k.style.cssText="background:#141619;color:#fff;border:0;border-radius:8px;padding:6px 12px;cursor:pointer";k.onclick=function(){k.disabled=true;var uo=new URL(location.href);uo.searchParams.set("v",t);var u=uo.href;try{caches&&caches.keys().then(function(n){n.forEach(function(x){caches.delete(x)})})}catch(e){}fetch(u,{cache:"reload"}).catch(function(){}).then(function(){location.replace(u)})};b.appendChild(k);document.body.appendChild(b)}}).catch(function(){})}sjekk();setInterval(sjekk,180000);document.addEventListener("visibilitychange",function(){if(!document.hidden)sjekk()})})();</script>
 </body>
 </html>
