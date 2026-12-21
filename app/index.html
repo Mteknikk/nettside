@@ -90,18 +90,19 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .fl-st{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;line-height:1.5;border:1px solid var(--line);white-space:nowrap}.fl-st-jobb{border-color:#F37A0A;color:#F37A0A}.fl-st-verk{border-color:#c0392b;color:#e06b5c}.fl-st-ledig{opacity:.85}.fl-st-ute{opacity:.6}.pl-jobb.pl-ved{background:repeating-linear-gradient(45deg,rgba(192,57,43,.35) 0 6px,rgba(192,57,43,.2) 6px 12px);border-color:#c0392b}
 .hj-filter{display:inline-flex;align-items:center;gap:6px;margin-right:10px}.hj-filter select{width:auto;padding:4px 8px}tr.valgt td{background:rgba(243,122,10,.12)}
 #skjema{align-self:start;align-content:start}
+.bstat{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;font-size:11px;font-weight:600;border:1px solid var(--line);vertical-align:middle}.bstat-ok{border-color:#3ecf8e;color:#3ecf8e}.bstat-av{border-color:#e06b5c;color:#e06b5c}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
-<script src="supabase.js?v=1797861255"></script>
-<link rel="stylesheet" href="mt-runtime.css?v=1797861255">
-<script src="mt-sprak.js?v=1797861255"></script>
-<script src="mt-runtime.js?v=1797861255"></script>
-<script src="mt-les.js?v=1797861255"></script>
+<script src="supabase.js?v=1797863408"></script>
+<link rel="stylesheet" href="mt-runtime.css?v=1797863408">
+<script src="mt-sprak.js?v=1797863408"></script>
+<script src="mt-runtime.js?v=1797863408"></script>
+<script src="mt-les.js?v=1797863408"></script>
 <link rel="stylesheet" href="leaflet/leaflet.css">
 <script src="leaflet/leaflet.js"></script>
-<script src="mt-kart.js?v=1797861255"></script>
+<script src="mt-kart.js?v=1797863408"></script>
 
 <style>
 header{padding:28px 0 8px}
@@ -1591,7 +1592,7 @@ function linjeLik(ol,fl){
 // Matcher fakturaer og ordrebekreftelser mot bestillinger for et prosjekt (dk)
 function innkjopFor(dk,fak,ob){
   const ordre=Object.values(bestilt).filter(o=>o.dk===dk).sort((a,b)=>(a.tid||0)-(b.tid||0));
-  const rader=ordre.flatMap(o=>(o.linjer||[]).map((l,i)=>({o,l,i,fakt:0,fpris:[],ob:0,avvik:[]})));
+  const rader=ordre.filter(o=>o.status!=='avvist').flatMap(o=>(o.linjer||[]).map((l,i)=>({o,l,i,fakt:0,fpris:[],ob:0,avvik:[]})));
   const ikkeBestilt=[];
   for(const f of fak||[]){const lk=levKode(f.leverandor);
     (f.linjer||[]).forEach(fl=>{let best=null,bp=0;for(const r of rader){if(lk&&r.o.lev!==lk)continue;const p=linjeLik(r.l,fl);if(p>bp){bp=p;best=r}}
@@ -1607,17 +1608,61 @@ function innkjopHtml(x){
   const dk=docKey(x.key);const I=innkjopFor(dk,x.fak,x.ordre);if(!I.ordre.length)return '';
   const k2=v=>Math.round(v).toLocaleString('nb-NO')+' kr';
   const varsel=I.avvik.length?`<div class="varsel-rod"><span><b>Price deviation on ${I.avvik.length} invoice line${I.avvik.length===1?'':'s'}:</b> ${I.avvik.slice(0,4).map(a=>`${esc(a.r.l.navn)} – invoiced ${k2(a.fp)}, ordered ${k2(a.op)} (${a.pst>0?'+':''}${Math.round(a.pst)} %, invoice ${esc(a.f.fakturanr||'')})`).join(' · ')}${I.avvik.length>4?' …':''}</span></div>`:'';
-  const kort=I.ordre.map(o=>{const R=I.rader.filter(r=>r.o===o);const sum=R.reduce((s,r)=>s+(+r.l.pris||0)*(+r.l.q||0),0);
-    return `<div class="fak"><div class="fh"><b>${esc(LEVNAVN[o.lev]||o.lev)} · order ${esc(kort(o.dato))}</b><span>${o.levering?'delivery '+esc(kort(o.levering))+' · ':''}${sum?k2(sum)+' excl. VAT · ':''}ordered by ${esc(o.bestiltAv||navnPa(o.uid))}${o.fra?' · '+esc(o.fra):''} <button type="button" class="lite" data-bslett="${esc(o.id)}">Delete</button></span></div>
+  const kortH=I.ordre.map(o=>{const R=I.rader.filter(r=>r.o===o);const sum=R.reduce((s,r)=>s+(+r.l.pris||0)*(+r.l.q||0),0);
+    const st=o.status==='avvist'?'<span class="bstat bstat-av">Not delivered</span>':o.status==='bekreftet'?'<span class="bstat bstat-ok">Confirmed</span>':'<span class="bstat">Sent</span>';
+    const gml=o.erstatter?bestilt[o.erstatter]:null,ny=o.erstattetAv?bestilt[o.erstattetAv]:null;
+    const info=[o.status==='avvist'?`<b>Not delivered:</b> ${esc(o.grunn||'no reason given')}${ny?` → reordered from ${esc(LEVNAVN[ny.lev]||ny.lev)} ${esc(kort(ny.dato))}`:''}`:'',gml?`Replaces order from ${esc(LEVNAVN[gml.lev]||gml.lev)} ${esc(kort(gml.dato))}${gml.grunn?' ('+esc(gml.grunn)+')':''}`:'',o.merpris?`<span class="bad">${k2(o.merpris)} more than cheapest supplier</span>`:'',o.kommentar?`Comment: <i>${esc(o.kommentar)}</i>`:''].filter(Boolean);
+    const knp=o.status==='avvist'?(ny?'':`<button type="button" class="primar" data-bny="${esc(o.id)}">Order from another supplier</button>`):`${o.status!=='bekreftet'?`<button type="button" class="lite" data-bstatus="${esc(o.id)}|bekreftet">Confirmed</button>`:''}<button type="button" class="lite" data-bavvis="${esc(o.id)}">Not in stock</button>`;
+    if(o.status==='avvist')return `<div class="fak" style="opacity:.85"><div class="fh"><b>${esc(LEVNAVN[o.lev]||o.lev)} · order ${esc(kort(o.dato))} ${st}</b><span>${knp} <button type="button" class="lite" data-bslett="${esc(o.id)}">Delete</button></span></div><p class="rl" style="margin:4px 0">${info.join(' · ')}</p><p class="k" style="margin:0;text-decoration:line-through">${(o.linjer||[]).map(l=>esc(`${visTall(+l.q||0)} ${l.enhet||''} ${l.navn}`)).join(' · ')}</p></div>`;
+    return `<div class="fak"><div class="fh"><b>${esc(LEVNAVN[o.lev]||o.lev)} · order ${esc(kort(o.dato))} ${st}</b><span>${o.levering?'delivery '+esc(kort(o.levering))+' · ':''}${sum?k2(sum)+' excl. VAT · ':''}ordered by ${esc(o.bestiltAv||navnPa(o.uid))}${o.fra?' · '+esc(o.fra):''} ${knp} <button type="button" class="lite" data-bslett="${esc(o.id)}">Delete</button></span></div>${info.length?`<p class="rl" style="margin:4px 0">${info.join(' · ')}</p>`:''}
     <div class="scroll"><table class="stack"><thead><tr><th>Item</th><th>Ordered</th><th>Order price</th><th>Confirmed</th><th>Invoiced</th><th>Invoice price</th><th>Status</th></tr></thead><tbody>${R.map(r=>{const q=+r.l.q||0,fp=r.fpris.length?r.fpris[r.fpris.length-1]:null;
       const st=r.avvik.length?'<span class="bad">Price deviation</span>':r.fakt>=q&&q>0?'<span style="color:#3ecf8e">Invoiced</span>':r.fakt>0?'<span class="bad">Partly invoiced</span>':r.ob>0?'Confirmed':'<span class="k">Waiting</span>';
       return `<tr><td>${esc(r.l.navn)}${r.l.nr?`<br><small class="k">${esc(r.l.nr)}</small>`:''}</td><td class="n">${visTall(q)} ${esc(r.l.enhet||'')}</td><td class="n">${r.l.pris?k2(r.l.pris):'–'}</td><td class="n">${r.ob?visTall(r.ob):''}</td><td class="n">${r.fakt?visTall(r.fakt):''}</td><td class="n${r.avvik.length?' bad':''}">${fp!=null?k2(fp):''}</td><td>${st}</td></tr>`}).join('')}</tbody></table></div></div>`}).join('');
   const ikke=I.ikkeBestilt.length?`<details style="margin-top:6px"><summary>${I.ikkeBestilt.length} invoice line${I.ikkeBestilt.length===1?'':'s'} not found in any order</summary><ul>${I.ikkeBestilt.map(z=>`<li>${esc(z.f.leverandor||'')} ${esc(z.f.fakturanr||'')}: ${esc(z.fl.navn||'')} – ${visTall(+z.fl.antall||0)} ${esc(z.fl.enhet||'')} à ${k2(+z.fl.pris||0)}</li>`).join('')}</ul></details>`:'';
-  return `<div><h3>Purchasing – orders, confirmations and invoices</h3>${varsel}${kort}${ikke}<p class="k" style="margin-top:6px">Invoices and order confirmations from the same supplier are matched automatically against the order (item number, otherwise description). Unit prices that differ more than 2 % (or 1 kr) are flagged.</p></div>`;
+  return `<div><h3>Purchasing – orders, confirmations and invoices</h3>${varsel}${kortH}${ikke}<p class="k" style="margin-top:6px">Invoices and order confirmations from the same supplier are matched automatically against the order (item number, otherwise description). Unit prices that differ more than 2 % (or 1 kr) are flagged.</p></div>`;
 }
 function prisAvvikEtterFaktura(prosjekt){
   try{const x=prosjektData()[proKey(prosjekt)];if(!x)return '';const I=innkjopFor(docKey(x.key),x.fak,x.ordre);return I.avvik.length?` Warning: ${I.avvik.length} line${I.avvik.length===1?'':'s'} with a different unit price than ordered.`:''}catch{return ''}
 }
+
+// ---------- Status på bestillinger: bekreftet / ikke på lager / bestill hos annen ----------
+async function bestLagre(id,endr){const o=bestilt[id];if(!o)return;const{id:_,...d}=o;await db.doc(`bestilt/${id}`).set({...d,...endr,endret:Date.now()})}
+function nyBestDlg(o){
+  const x=prosjektData()[aktivPro]||{navn:o.prosjekt,key:o.key};
+  const lik=(v,l)=>v.kat===l.kat&&(v.d||null)===(l.d||null)&&(v.d2||null)===(l.d2||null)&&(v.len||null)===(l.len||null)&&(v.kat==='bor'?false:(v.var||'')===(l.var||''));
+  const per={};
+  for(const l of o.linjer||[]){const orig={v:{...l,lev:o.lev,pris:+l.pris||0,enhet:l.enhet,navn:l.navn},q:+l.q||0};
+    let kand=[];
+    for(const navn of [l.navn,l.kalk,String(l.navn||'').replace(/uten lodd/i,'inkl. lodd')].filter(Boolean)){let fs=null;try{fs=forslag({navn,antall:+l.q||0,enhet:l.enhet},+l.q||0,{})}catch{}
+      kand=(fs?.per||[]).filter(p=>p.v.lev!==o.lev).map(p=>({v:p.v,q:p.q||+l.q||0}));if(kand.length)break}
+    if(!kand.length)kand=PRISV.filter(v=>v.lev!==o.lev&&lik(v,l)).map(v=>({v,q:+l.q||0}));
+    for(const {v,q} of kand){const p=per[v.lev]=per[v.lev]||{lev:v.lev,list:[]};const fins=p.list.find(z=>z.idx===l);
+      if(fins){if(q*prisFor(v)<fins.valgt.q*prisFor(fins.valgt.v))fins.valgt={q,v};continue}
+      p.list.push({idx:l,valgt:{q,v},l:{navn:l.kalk||l.navn},fs:{per:[{v,q},orig]}})}}
+  const n=(o.linjer||[]).length,orgSum=(o.linjer||[]).reduce((s,l)=>s+(+l.pris||0)*(+l.q||0),0);
+  const alt=Object.values(per).map(p=>({...p,sum:p.list.reduce((s,r)=>s+r.valgt.q*prisFor(r.valgt.v),0)})).sort((a,b)=>b.list.length-a.list.length||a.sum-b.sum);
+  let d=document.getElementById('dlgNyBest');if(!d){d=document.createElement('div');d.id='dlgNyBest';d.className='dlg';d.style.zIndex=29;document.body.appendChild(d)}
+  const k2=v=>Math.round(v).toLocaleString('nb-NO')+' kr';
+  d.innerHTML=`<div style="width:min(640px,100%);background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px">
+  <h2 style="margin-top:0">Bestill hos annen leverandør</h2>
+  <p class="k">Opprinnelig bestilling hos <b>${esc(LEVNAVN[o.lev]||o.lev)}</b> ${esc(kort(o.dato))}: ${k2(orgSum)}${o.grunn?` · ${esc(o.grunn)}`:''}</p>
+  ${alt.length?`<div class="scroll"><table class="stack"><thead><tr><th>Leverandør</th><th>Varer</th><th>Sum</th><th>Forskjell</th><th></th></tr></thead><tbody>${alt.map(a=>`<tr><td><b>${esc(LEVNAVN[a.lev]||a.lev)}</b>${a.lev==='D'?` <small class="k">(${esc(debeKildeTekst())})</small>`:''}</td><td>${a.list.length} av ${n}</td><td class="n">${k2(a.sum)}</td><td class="n${a.sum>orgSum?' bad':''}">${a.sum>orgSum?'+':''}${k2(a.sum-orgSum)}</td><td><button type="button" class="primar" data-nyblev="${esc(a.lev)}">Lag bestilling</button></td></tr>`).join('')}</tbody></table></div>
+  <p class="k">Varer som ikke finnes hos den valgte leverandøren, må bestilles separat.</p>`:'<p class="tom">Ingen andre leverandører har de samme varene i prislistene.</p>'}
+  <div style="margin:10px 0">${debeValg('nbKilde')}</div>
+  <div class="knapper"><button type="button" id="nbLukk">Lukk</button></div></div>`;
+  d.hidden=false;
+  d.querySelector('#nbLukk').onclick=()=>{d.hidden=true};
+  const kilde=d.querySelector('#nbKilde');if(kilde)kilde.onchange=e=>{debeKilde=e.target.value;try{localStorage.setItem('mtDebeKilde',debeKilde)}catch{}nyBestDlg(o)};
+  d.querySelectorAll('[data-nyblev]').forEach(b=>b.onclick=()=>{const a=alt.find(z=>z.lev===b.dataset.nyblev);d.hidden=true;
+    skrivBestilling(x,a.lev,a.list,{erstatter:o.id,kommentar:`${o.grunn||'Ikke på lager'} hos ${LEVNAVN[o.lev]||o.lev}`})});
+}
+document.addEventListener('click',async e=>{
+  const st=e.target.closest('[data-bstatus]');if(st){const[id,s]=st.dataset.bstatus.split('|');try{await bestLagre(id,{status:s});status('Bestillingen er markert som bekreftet.')}catch{status('Kunne ikke lagre.')}return}
+  const av=e.target.closest('[data-bavvis]');if(av){const id=av.dataset.bavvis,o=bestilt[id];if(!o)return;
+    const grunn=prompt(`Hvorfor ble bestillingen hos ${LEVNAVN[o.lev]||o.lev} ikke levert?`,'Ikke på lager');if(grunn===null)return;
+    try{await bestLagre(id,{status:'avvist',grunn:grunn.trim()||'Ikke på lager',avvistTid:Date.now()});status('Bestillingen er markert som ikke levert. Velg en annen leverandør.');nyBestDlg({...o,id,status:'avvist',grunn:grunn.trim()||'Ikke på lager'})}catch{status('Kunne ikke lagre.')}return}
+  const ny=e.target.closest('[data-bny]');if(ny){const o=bestilt[ny.dataset.bny];if(o)nyBestDlg({...o,id:ny.dataset.bny});return}
+});
 
 // ================= UE: priser skjult, bestilling må godkjennes =================
 const prisGrpKey=v=>[v.kat,v.d,v.d2||'',v.len||'',/^(kum|ror)$/.test(v.kat)||/ef/.test(v.var||'')?v.var:''].join('|');
@@ -3228,7 +3273,7 @@ function lastPris(data){
 function vareTrekk(navn,ctx){
   const t=String(navn||'').toLowerCase().replace(/&gt;/g,'>');const n=s=>+s;
   let m;
-  if(/kollektor|collector/.test(t)&&!/væske|vaeske|fluid|lodd|weight 1|guidance|styre|manifold|fordeler|chamber|kum|lid|hatt/.test(t.replace(/included weight[^,]*/,''))){
+  if(/kollektor|collector/.test(t)&&!/væske|vaeske|fluid|lodd|weight 1|guidance|styre|manifold|fordeler|chamber|kum|lid|hatt/.test(t.replace(/included weight[^,]*|uten lodd|inkl\.? lodd|without weight/g,''))){
     const d=(t.match(/(?:2\s*x\s*|ø)(40|45|50|55|63)(?!\d)/)||[])[1];const len=(t.match(/(\d{2,3})\s*m(?![m\d])/)||[])[1];
     return d?{kat:'kol',d:+d,len:len?+len:null,var:/rifl|riffl/.test(t)?'riff':/oval/.test(t)?'oval':'std',uten:/without|uten lodd/.test(t)}:null;
   }
@@ -3317,8 +3362,9 @@ let onsketLevering='';
 const bestiltAv=()=>{const n=navnPa(meg);return [n&&n!==meg?n:'',MT.epost||''].filter(Boolean).join(', ')};
 const levDatoTekst=()=>onsketLevering?new Date(onsketLevering+'T12:00').toLocaleDateString('nb-NO',{weekday:'long',day:'numeric',month:'long',year:'numeric'}):'';
 document.addEventListener('change',e=>{if(e.target.classList?.contains('levdato')){onsketLevering=e.target.value;document.querySelectorAll('.levdato').forEach(i=>{if(i!==e.target)i.value=onsketLevering})}});
-function skrivBestilling(x,lev,list){
+function skrivBestilling(x,lev,list,meta={}){
   const linjer=list.filter(r=>r.valgt&&r.valgt.q>0);if(!linjer.length)return;
+  const billigst=linjer.reduce((s,r)=>{const ps=(r.fs?.per||[]).filter(p=>p.q>0);const own=r.valgt.q*prisFor(r.valgt.v);return s+(ps.length?Math.min(own,...ps.map(p=>p.q*prisFor(p.v))):own)},0);
   const a=adrFor(x.navn)||{};const firma=MT.firma||{};const dato=new Date().toLocaleDateString('nb-NO');
   const sum=linjer.reduce((s,r)=>s+r.valgt.q*prisFor(r.valgt.v),0);
   const tekst=`Hei,\n\nVi ønsker å bestille følgende til prosjekt ${x.navn}${a.adresse?' ('+[a.adresse,a.sted].filter(Boolean).join(', ')+')':''}:\n\n`+
@@ -3334,10 +3380,11 @@ body{font-family:Arial,sans-serif;color:#111;max-width:800px;margin:20px auto;pa
 <div class="ikke"><h3>E-posttekst (kopier)</h3><pre id="t">${esc(tekst)}</pre><button onclick="navigator.clipboard.writeText(document.getElementById('t').innerText);this.textContent='Kopiert'">Kopier e-posttekst</button> <button onclick="window.print()">Skriv ut / lagre som PDF</button></div>
 </body></html>`;
   let v=document.getElementById('dlgMal');if(!v){v=document.createElement('div');v.id='dlgMal';v.className='dlg';v.style.zIndex=30;document.body.appendChild(v)}
-  v.innerHTML=`<div style="width:min(900px,100%);height:min(92vh,1100px);background:#fff;border-radius:12px;display:grid;grid-template-rows:auto 1fr;overflow:hidden"><div class="knapper" style="padding:10px;background:var(--panel);margin:0"><button type="button" class="primar" id="malPrint">Skriv ut / lagre som PDF</button><button type="button" id="malKopi">Kopier e-posttekst</button><button type="button" id="malReg" class="primar">Lagre bestillingen</button><button type="button" id="malLukk">Lukk</button></div><iframe id="malF" style="width:100%;height:100%;border:0;background:#fff"></iframe></div>`;
+  v.innerHTML=`<div style="width:min(900px,100%);height:min(92vh,1100px);background:#fff;border-radius:12px;display:grid;grid-template-rows:auto 1fr;overflow:hidden"><div class="knapper" style="padding:10px;background:var(--panel);margin:0"><button type="button" class="primar" id="malPrint">Skriv ut / lagre som PDF</button><button type="button" id="malKopi">Kopier e-posttekst</button><button type="button" id="malReg" class="primar">Lagre bestillingen</button><button type="button" id="malLukk">Lukk</button><label style="flex:1 1 100%;margin:0">Intern kommentar${sum-billigst>1||meta.erstatter?' <b style="color:var(--rose)">(påkrevd)</b>':' (valgfritt)'}<input id="malKom" value="${esc(meta.kommentar||'')}" placeholder="${sum-billigst>1?'Hvorfor denne leverandøren? F.eks. ikke på lager hos billigste':'F.eks. avtalt med leverandør, leveringstid'}" autocomplete="off"></label>${sum-billigst>1?`<small style="flex:1 1 100%;color:var(--rose)">Denne bestillingen er ${krs(sum-billigst)} dyrere enn billigste leverandør. Skriv hvorfor før du lagrer.</small>`:''}</div><iframe id="malF" style="width:100%;height:100%;border:0;background:#fff"></iframe></div>`;
   v.hidden=false;const f=v.querySelector('#malF');f.srcdoc=html;
   v.querySelector('#malLukk').onclick=()=>{v.hidden=true};
-  v.querySelector('#malReg').onclick=async e=>{e.target.disabled=true;try{await registrerBestilt(x,lev,linjer);e.target.textContent='Lagret';status(x.key?`Bestillingen hos ${LEVNAVN[lev]} er lagret på prosjekt ${x.navn}. Fakturaer matches automatisk mot den, og datablader legges i FDV-mappen.`:`Bestillingen hos ${LEVNAVN[lev]} er lagret under lagerbestillinger.`)}catch(err){e.target.disabled=false;status('Kunne ikke registrere: '+(err?.message||err))}};
+  v.querySelector('#malReg').onclick=async e=>{const kom=(v.querySelector('#malKom')?.value||'').trim();if((sum-billigst>1||meta.erstatter)&&!kom){status('Skriv en kommentar om hvorfor bestillingen går til denne leverandøren.');v.querySelector('#malKom').focus();return}
+    e.target.disabled=true;try{await registrerBestilt(x,lev,linjer,{kommentar:kom,erstatter:meta.erstatter||'',merpris:sum-billigst>1?Math.round(sum-billigst):0});e.target.textContent='Lagret';status(x.key?`Bestillingen hos ${LEVNAVN[lev]} er lagret på prosjekt ${x.navn}. Fakturaer matches automatisk mot den, og datablader legges i FDV-mappen.`:`Bestillingen hos ${LEVNAVN[lev]} er lagret under lagerbestillinger.`)}catch(err){e.target.disabled=false;status('Kunne ikke registrere: '+(err?.message||err))}};
   v.querySelector('#malPrint').onclick=()=>{try{f.contentWindow.focus();f.contentWindow.print()}catch{}};
   v.querySelector('#malKopi').onclick=async e=>{try{await navigator.clipboard.writeText(tekst);e.target.textContent='Kopiert'}catch{e.target.textContent='Kunne ikke kopiere'}};
 }
@@ -4410,7 +4457,7 @@ function startFdv(){
 // Hva prosjektet trenger datablad for: bestilt materiell først, så kalkylen (billigste leverandør), så brønnregistreringene
 function fdvBehov(x){
   const dk=docKey(x.key),ut=[];
-  const ordre=Object.values(bestilt).filter(o=>o.dk===dk).sort((a,b)=>(a.tid||0)-(b.tid||0));
+  const ordre=Object.values(bestilt).filter(o=>o.dk===dk&&o.status!=='avvist').sort((a,b)=>(a.tid||0)-(b.tid||0));
   for(const o of ordre)for(const l of o.linjer||[])ut.push({kat:dbKat(l.kat),d:l.d||null,lev:o.lev,navn:l.navn,kilde:`Bestilt hos ${levTxt(o.lev)} ${kort(o.dato)}`});
   let av=null;if(!ordre.length)try{av=avvik(x)}catch{}
   if(av){let ctx={};try{ctx=kalkCtx(av)}catch{}
@@ -4473,7 +4520,7 @@ function fdvHtml(x){
   ${rad(DS.filer.length?(DS.mangler.length?null:true):false,'Datablader',`${DS.filer.length} dokument${DS.filer.length===1?'':'er'} legges ved${DS.mangler.length?` · <span class="bad">mangler for: ${DS.mangler.map(m=>esc(m.navn)+(m.lev?' ('+esc(levTxt(m.lev))+')':'')).join(', ')}</span>`:''}`)}
   </div>
   ${DS.filer.length?`<details style="margin-top:8px"><summary>Datablader som legges ved (${DS.filer.length})</summary><div class="scroll"><table class="stack"><thead><tr><th>Dokument</th><th>Type</th><th>Leverandør</th><th>Gjelder</th></tr></thead><tbody>${DS.filer.map(f=>`<tr><td>${f.fil?.url?`<a class="lenke" href="${esc(f.fil.url)}" target="_blank" rel="noopener">${esc(f.navn||f.fil?.navn||'')}</a>`:esc(f.navn||'')}</td><td>${esc(f.type||'')}</td><td>${esc(levTxt(f.lev))}</td><td>${esc(f.til.join(' · '))}</td></tr>`).join('')}</tbody></table></div></details>`:''}
-  <details style="margin-top:8px"><summary>Registrerte bestillinger (${ordre.length})</summary>${ordre.length?ordre.map(o=>`<div class="rrad"><span><b>${esc(levTxt(o.lev))} · ${esc(kort(o.dato||''))}</b><small>${(o.linjer||[]).map(l=>esc(`${l.q} ${l.enhet||''} ${l.navn}`)).join(' · ')}</small></span><span class="knapper"><button type="button" class="lite" data-bslett="${esc(o.id)}">Slett</button></span></div>`).join(''):'<p class="rl">Ingen ennå. Bestillinger registreres fra bestillingsmalen («Registrer som bestilt»). Til prosjektet har en bestilling, brukes kalkylen og billigste leverandør.</p>'}</details></div>`;
+  <details style="margin-top:8px"><summary>Registrerte bestillinger (${ordre.length})</summary>${ordre.length?ordre.map(o=>`<div class="rrad"><span><b>${esc(levTxt(o.lev))} · ${esc(kort(o.dato||''))}${o.status==='avvist'?' <span class="bad">(ikke levert – brukes ikke i FDV)</span>':''}</b><small>${(o.linjer||[]).map(l=>esc(`${l.q} ${l.enhet||''} ${l.navn}`)).join(' · ')}</small></span><span class="knapper"><button type="button" class="lite" data-bslett="${esc(o.id)}">Slett</button></span></div>`).join(''):'<p class="rl">Ingen ennå. Bestillinger registreres fra bestillingsmalen («Registrer som bestilt»). Til prosjektet har en bestilling, brukes kalkylen og billigste leverandør.</p>'}</details></div>`;
 }
 document.addEventListener('click',async e=>{
   if(e.target.id==='fdvBib'){apneDB();return}
@@ -4526,11 +4573,12 @@ document.addEventListener('click',async e=>{
 });
 
 // ---------- Registrer bestilling (kalles fra bestillingsmalen) ----------
-async function registrerBestilt(x,lev,linjer){
+async function registrerBestilt(x,lev,linjer,ekstra={}){
   const dk=x.key?docKey(x.key):'lager',tid=Date.now();
-  const d={dk,key:x.key||'',prosjekt:x.navn,lev,dato:iso(new Date()),tid,uid:meg,bestiltAv:bestiltAv(),fra:lev==='D'?debeKilde:'',levering:typeof onsketLevering!=='undefined'?onsketLevering:'',
+  const d={status:'sendt',kommentar:ekstra.kommentar||'',erstatter:ekstra.erstatter||'',merpris:ekstra.merpris||0,dk,key:x.key||'',prosjekt:x.navn,lev,dato:iso(new Date()),tid,uid:meg,bestiltAv:bestiltAv(),fra:lev==='D'?debeKilde:'',levering:typeof onsketLevering!=='undefined'?onsketLevering:'',
     linjer:linjer.map(r=>({navn:r.valgt.v.navn,nr:r.valgt.v.nr||'',kat:r.valgt.v.kat,d:r.valgt.v.d||null,d2:r.valgt.v.d2||null,var:r.valgt.v.var||'',len:r.valgt.v.len||null,q:r.valgt.q,enhet:r.valgt.v.enhet||'',pris:prisFor(r.valgt.v),kalk:r.l.navn||''}))};
-  await db.doc(`bestilt/${dk}_${lev}_${tid.toString(36)}`).set(d);
+  const id=`${dk}_${lev}_${tid.toString(36)}`;await db.doc(`bestilt/${id}`).set(d);
+  if(ekstra.erstatter&&bestilt[ekstra.erstatter]){const{id:_,...gml}=bestilt[ekstra.erstatter];await db.doc(`bestilt/${ekstra.erstatter}`).set({...gml,erstattetAv:id})}
 }
 
 // ---------- Generering av samlet PDF ----------
@@ -5285,6 +5333,6 @@ async function hentNavn(){
 })();
 }
 </script>
-<script>(function(){var V="1797861255",vist=false;function sjekk(){if(vist)return;fetch("versjon.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(t&&t!==V){vist=true;var b=document.createElement("div");b.className="mt-banner";b.style.cssText="position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9999;background:#F37A0A;color:#141619;padding:10px 16px;border-radius:10px;font-weight:600;display:flex;gap:12px;align-items:center;box-shadow:0 4px 18px rgba(0,0,0,.4)";b.innerHTML="<span>"+(window.mtSprak==="no"?"Ny versjon av appen er klar.":"A new version of the app is ready.")+"</span>";var k=document.createElement("button");k.textContent=window.mtSprak==="no"?"Oppdater":"Update";k.style.cssText="background:#141619;color:#fff;border:0;border-radius:8px;padding:6px 12px;cursor:pointer";k.onclick=function(){k.disabled=true;var uo=new URL(location.href);uo.searchParams.set("v",t);var u=uo.href;try{caches&&caches.keys().then(function(n){n.forEach(function(x){caches.delete(x)})})}catch(e){}fetch(u,{cache:"reload"}).catch(function(){}).then(function(){location.replace(u)})};b.appendChild(k);document.body.appendChild(b)}}).catch(function(){})}sjekk();setInterval(sjekk,180000);document.addEventListener("visibilitychange",function(){if(!document.hidden)sjekk()})})();</script>
+<script>(function(){var V="1797863408",vist=false;function sjekk(){if(vist)return;fetch("versjon.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(t&&t!==V){vist=true;var b=document.createElement("div");b.className="mt-banner";b.style.cssText="position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9999;background:#F37A0A;color:#141619;padding:10px 16px;border-radius:10px;font-weight:600;display:flex;gap:12px;align-items:center;box-shadow:0 4px 18px rgba(0,0,0,.4)";b.innerHTML="<span>"+(window.mtSprak==="no"?"Ny versjon av appen er klar.":"A new version of the app is ready.")+"</span>";var k=document.createElement("button");k.textContent=window.mtSprak==="no"?"Oppdater":"Update";k.style.cssText="background:#141619;color:#fff;border:0;border-radius:8px;padding:6px 12px;cursor:pointer";k.onclick=function(){k.disabled=true;var uo=new URL(location.href);uo.searchParams.set("v",t);var u=uo.href;try{caches&&caches.keys().then(function(n){n.forEach(function(x){caches.delete(x)})})}catch(e){}fetch(u,{cache:"reload"}).catch(function(){}).then(function(){location.replace(u)})};b.appendChild(k);document.body.appendChild(b)}}).catch(function(){})}sjekk();setInterval(sjekk,180000);document.addEventListener("visibilitychange",function(){if(!document.hidden)sjekk()})})();</script>
 </body>
 </html>
