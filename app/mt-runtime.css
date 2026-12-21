@@ -87,3 +87,5 @@ header h1 .mt-firmalogo{height:.9em;width:auto;vertical-align:-0.1em;margin-righ
 @media (max-width:700px){.dlg>form{max-height:calc(100dvh - 130px);overflow-y:auto;padding-bottom:30px}}
 
 .mt-uevalg{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--soft,#aab);margin-top:4px;cursor:pointer}.mt-uevalg input{width:auto;min-height:0}
+
+.mt-tilg .mt-uevalg{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.mt-tilg .mt-uevalg select{flex:1 1 200px;width:auto}.mt-tilg .mt-uevalg input[type=checkbox]{width:22px;height:22px;flex:0 0 auto}

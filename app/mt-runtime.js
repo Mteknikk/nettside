@@ -326,11 +326,12 @@
   }
 
   /* ---------- Hva hver bruker ser (faner) ---------- */
-  const FANER = [['tFor', 'Log hours'], ['tCont', 'Containers'], ['tBronn', 'Wells & reports'], ['tLager', 'Warehouse'], ['tTrt', 'TRT/EED'], ['tPro', 'Projects'], ['tOver', 'Overview', 1], ['tAns', 'Employees', 1]];
+  const FANER = [['tHjem', 'Home'], ['tPlan', 'Production planning'], ['tRes', 'Recipes'], ['tFlate', 'Fleet & maintenance'], ['tPs', 'Project overview'], ['tKart', 'Map'], ['tDbib', 'Datasheet library'], ['tFor', 'Log hours'], ['tCont', 'Containers'], ['tBronn', 'Wells & reports'], ['tLager', 'Warehouse'], ['tTrt', 'TRT/EED'], ['tPro', 'Projects'], ['tOver', 'Overview', 1], ['tAns', 'Employees', 1]];
   const STILLINGER = [['admin', 'Admin'], ['ansatt', 'Employee'], ['prosjektleder', 'Project manager'], ['selger', 'Sales'], ['container', 'Container driver'], ['ue_rorlegger', 'Subcontractor plumber (UE)'], ['mekaniker', 'Mechanic']];
   window.mtStillinger = STILLINGER;
   const MODULER = FANER.filter(x => x[0] !== 'tAns');
-  const firmaHar = (c, id) => id === 'tAns' || (id === 'tTrt' ? !!c?.modules?.includes('tTrt') : (!c?.modules || c.modules.includes(id)));
+  const MENYFANER = ['tHjem', 'tPlan', 'tFlate', 'tPs', 'tKart', 'tDbib'];
+  const firmaHar = (c, id) => id === 'tRes' ? /teknikk/i.test(c?.name || '') : id === 'tAns' || MENYFANER.includes(id) || (id === 'tTrt' ? !!c?.modules?.includes('tTrt') : (!c?.modules || c.modules.includes(id)));
   const trtLov = () => !MT.stotte && firmaHar(MT.firma, 'tTrt') && (MT.faner ? MT.faner.includes('tTrt') : MT.nivaa >= 4);
   function chipHtml(id, navn) { return `<span class="mt-chip" draggable="true" data-fane="${id}" tabindex="0" role="button" title="Drag, or click to move">${esc(navn)}</span>`; }
   function soneHtml(ja, nei, jaTekst, neiTekst) {
@@ -356,6 +357,7 @@
   }
   const valgte = g => [...g.querySelectorAll('[data-sone="ja"] [data-fane]')].map(c => c.dataset.fane);
 
+  window.mtHarFane = id => !MT.faner ? true : (MT.faner.includes(id) && firmaHar(MT.firma, id));
   window.mtFaner = function () {
     const nav = document.getElementById('faner'); if (!nav) return;
     const tt = document.getElementById('tTrt'); if (tt) tt.hidden = !trtLov();
@@ -386,10 +388,10 @@
       ${liste.length ? liste.map(rad).join('') : '<p class="mt-hint">No employees or admins yet.</p>'}
       <p class="mt-meld" id="mtTilgMeld" role="status"></p>
       <div class="mt-knapper"><button type="button" id="mtTilgLukk">Close</button></div></div>`);
-    const meld = t => { d.querySelector('#mtTilgMeld').textContent = t; };
+    const meld = t => { d.querySelector('#mtTilgMeld').textContent = t; let el = document.getElementById('mtTilgToast'); if (!el) { el = document.createElement('div'); el.id = 'mtTilgToast'; el.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:99999;background:#F37A0A;color:#111;font-weight:600;padding:10px 16px;border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.4);max-width:90vw;text-align:center'; document.body.appendChild(el); } el.textContent = t; el.hidden = false; clearTimeout(el._t); if (t !== 'Saving …') el._t = setTimeout(() => { el.hidden = true; }, 3000); };
     d.querySelector('#mtTilgLukk').onclick = () => d.close();
     d.querySelectorAll('[data-ue]').forEach(c => c.addEventListener('change', async () => { meld('Saving …'); const { error } = await sb.rpc('set_member_ue', { p_company: MT.firmaId, p_user: c.dataset.ue, p_ue: c.checked }); meld(error ? 'Could not save: ' + error.message : 'Saved.'); }));
-    d.querySelectorAll('[data-stilling]').forEach(c => c.addEventListener('change', async () => { if (!c.value) return; meld('Saving …'); const { error } = await sb.rpc('set_member_stilling', { p_company: MT.firmaId, p_user: c.dataset.stilling, p_stilling: c.value }); if (error) return meld('Could not save: ' + error.message); d.close(); tilgangDialog(); }));
+    d.querySelectorAll('[data-stilling]').forEach(c => { c.dataset.var = c.value; const lagre = async () => { if (!c.value || c.value === c.dataset.var) return; c.dataset.var = c.value; meld('Saving …'); const { error } = await sb.rpc('set_member_stilling', { p_company: MT.firmaId, p_user: c.dataset.stilling, p_stilling: c.value }); if (error) return meld('Could not save: ' + error.message); meld('Position saved. The person gets the new access the next time they open the app.'); d.close(); tilgangDialog(); }; c.addEventListener('change', lagre); c.addEventListener('input', lagre); c.addEventListener('blur', lagre); });
   dnd(d, async g => {
       meld('Saving …');
       const { error } = await sb.rpc('set_member_tabs', { p_company: MT.firmaId, p_user: g.dataset.uid, p_tabs: valgte(g) });
