@@ -95,14 +95,14 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
-<script src="supabase.js?v=1797863408"></script>
-<link rel="stylesheet" href="mt-runtime.css?v=1797863408">
-<script src="mt-sprak.js?v=1797863408"></script>
-<script src="mt-runtime.js?v=1797863408"></script>
-<script src="mt-les.js?v=1797863408"></script>
+<script src="supabase.js?v=1797863639"></script>
+<link rel="stylesheet" href="mt-runtime.css?v=1797863639">
+<script src="mt-sprak.js?v=1797863639"></script>
+<script src="mt-runtime.js?v=1797863639"></script>
+<script src="mt-les.js?v=1797863639"></script>
 <link rel="stylesheet" href="leaflet/leaflet.css">
 <script src="leaflet/leaflet.js"></script>
-<script src="mt-kart.js?v=1797863408"></script>
+<script src="mt-kart.js?v=1797863639"></script>
 
 <style>
 header{padding:28px 0 8px}
@@ -437,6 +437,7 @@ td .knapper{gap:6px}
   </form>
   <div class="lseksjon"><div class="tabhode"><h2 id="cUteT">Out now</h2><label style="flex:0 1 260px">Find<input type="search" id="cSok" placeholder="Project, street, type or no." autocomplete="off"></label></div><div id="cUte"><p class="tom">No containers out.</p></div></div>
   <div class="lseksjon" id="cUeS" hidden><h2 id="cUeT">In storage at subcontractors (UE)</h2><div id="cUeListe"></div></div>
+  <div class="lseksjon" id="cTr"></div>
   <div class="lseksjon"><h2>Recently picked up</h2><div class="scroll"><table class="stack chist"><thead><tr><th>Container</th><th>Project</th><th>Out</th><th>Picked up</th><th>Days</th><th>Result</th></tr></thead><tbody id="cHist"></tbody></table></div></div>
 </div></section>
 
@@ -3638,6 +3639,7 @@ $('cVarsel').addEventListener('click',()=>{fane('cont');$('cSok').value='';tegnC
 function tegnCont(){
   oppdaterContVarsel();try{tegnUe()}catch{}try{$('ueListe').innerHTML=ueNavn().map(n=>`<option value="${esc(n)}">`).join('')}catch{}
   if($('vCont').hidden)return;
+  try{tegnTr()}catch{}
   const O=opphold(),q=$('cSok').value.trim().toLowerCase();
   const hosUe=O.filter(o=>!o.inn&&o.ue&&(!q||`${o.type} ${o.nr} ${o.ue}`.toLowerCase().includes(q))).sort((a,b)=>(a.ue||'').localeCompare(b.ue||'')||(a.ut||'').localeCompare(b.ut||''));
   $('cUeS').hidden=!hosUe.length;$('cUeT').textContent=`In storage at subcontractors (UE) (${hosUe.length})`;
@@ -3657,7 +3659,7 @@ async function contEvent(e){
   return id;
 }
 $('cDato').value=iso(new Date());
-$('cPosVelg').addEventListener('click',async()=>{const p=$('cPro').value.trim();const k=await velgPaaKart({start:$('cPos').value,adresse:adrTekst(p),tittel:'Where is the container?'});if(k)$('cPos').value=k});
+$('cPosVelg').addEventListener('click',async()=>{const p=$('cPro').value.trim();const k=await velgPaaKart({start:$('cPos').value,adresse:adrTekst(p),tittel:'Where is the container?'});if(k){$('cPos').value=k;try{await contAutoPro(k)}catch{}}});
 $('cForm').addEventListener('submit',async e=>{
   e.preventDefault();if(!db||!meg){status('You must be signed in.');return}
   const d={h:'ut',dato:$('cDato').value,type:$('cType').value,nr:$('cNr').value.trim(),prosjekt:$('cPro').value.trim(),kom:$('cKom').value.trim(),pos:$('cPos').value.trim()};
@@ -3784,6 +3786,98 @@ ${em.linjer.map(l=>`<tr><td>${esc(l.type)} – utsetting/tømming${l.datoer?.len
   const r=v.querySelector('#emReg');if(r)r.onclick=async()=>{r.disabled=true;const tid=Date.now();
     try{await db.doc(`endring/${docKey(x.key)}_${tid.toString(36)}`).set({...em,dk:docKey(x.key),key:x.key,prosjekt:x.navn,tid,uid:meg});r.textContent='Registrert';status(`${em.nr} er registrert som sendt. Varselet på prosjektet forsvinner.`)}
     catch(err){r.disabled=false;status('Kunne ikke registrere: '+(err?.message||err))}};
+}
+
+// ================= Tømmerapport: tømte containere per mottak (for fakturering) =================
+let trMottak='',trFra='',trTil='';
+function trStandard(){const d=new Date();if(!trFra)trFra=iso(new Date(d.getFullYear(),d.getMonth(),1));if(!trTil)trTil=iso(new Date(d.getFullYear(),d.getMonth()+1,0))}
+const trNavn=i=>[i?.tipp,i?.ue].filter(Boolean).filter((v,k,a)=>a.findIndex(z=>z.toLowerCase()===v.toLowerCase())===k).join(' – ');
+function trAlleTomminger(){return opphold().filter(o=>o.inn&&o.inn.valg==='tomt'&&(o.inn.tipp||o.inn.ue||o.inn.til==='ue'))}
+function trUtvalg(){
+  trStandard();const q=trMottak.trim().toLowerCase();
+  return trAlleTomminger().filter(o=>{const d=o.inn.dato||'';if(trFra&&d<trFra)return false;if(trTil&&d>trTil)return false;
+    return !q||`${o.inn.tipp||''} ${o.inn.ue||''}`.toLowerCase().includes(q)}).sort((a,b)=>(a.inn.dato||'').localeCompare(b.inn.dato||'')||(a.prosjekt||'').localeCompare(b.prosjekt||''));
+}
+function trHtml(){
+  if(!(admin||eier))return '';
+  trStandard();
+  const mottak=[...new Set(trAlleTomminger().map(o=>trNavn(o.inn)).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'nb'));
+  const U=trUtvalg();const typer={};for(const o of U)typer[o.type||'Container']=(typer[o.type||'Container']||0)+1;
+  return `<div class="tabhode"><h2 style="margin:0">Emptying report</h2></div>
+  <p class="k">Emptied containers per receiving site and period – send it to the site so they can invoice for the right containers.</p>
+  <div class="ansform" style="margin:8px 0">
+    <label>Receiving site<input id="trMottak" list="trMottakL" value="${esc(trMottak)}" placeholder="E.g. Drøbak (empty = all)" autocomplete="off"><datalist id="trMottakL">${mottak.map(m=>`<option value="${esc(m)}">`).join('')}</datalist></label>
+    <label>From<input type="date" id="trFra" value="${esc(trFra)}"></label>
+    <label>To<input type="date" id="trTil" value="${esc(trTil)}"></label>
+    <div class="knapper"><button type="button" class="primar" id="trLag"${U.length?'':' disabled'}>Create report (PDF)</button></div>
+  </div>
+  ${U.length?`<p class="rl">${U.length} emptied: ${Object.entries(typer).map(([t,n])=>`${n} × ${esc(t)}`).join(', ')}</p>
+  <div class="scroll"><table class="stack"><thead><tr><th>Emptied</th><th>Container</th><th>Project</th><th>Address</th><th>Receiving site</th></tr></thead><tbody>${U.map(o=>{const a=adrFor(o.prosjekt)||{};return `<tr><td class="n">${esc(kort(o.inn.dato))}</td><td>${esc(cNavn(o))}</td><td>${esc(o.prosjekt||'')}</td><td>${esc([a.adresse,a.sted].filter(Boolean).join(', '))}</td><td>${esc(trNavn(o.inn))}</td></tr>`}).join('')}</tbody></table></div>`
+  :`<p class="tom">No emptied containers${trMottak?` at «${esc(trMottak)}»`:''} in this period.</p>`}`;
+}
+function tegnTr(){const el=document.getElementById('cTr');if(el)el.innerHTML=trHtml()}
+function trRapport(){
+  const U=trUtvalg();if(!U.length)return;
+  const firma=MT.firma||{},idag=new Date().toLocaleDateString('nb-NO');
+  const navnL=[...new Set(U.map(o=>trNavn(o.inn)))];const mott=navnL.length===1?navnL[0]:trMottak.trim()||navnL.join(', ');
+  const typer={};for(const o of U)typer[o.type||'Container']=(typer[o.type||'Container']||0)+1;
+  const perPro={};for(const o of U){const k=o.prosjekt||'–';const p=perPro[k]=perPro[k]||{n:0,t:{}};p.n++;p.t[o.type||'Container']=(p.t[o.type||'Container']||0)+1}
+  const html=`<!DOCTYPE html><html lang="no"><head><meta charset="utf-8"><title>Tømmerapport ${esc(mott)} ${esc(kort(trFra))}–${esc(kort(trTil))}</title><style>
+body{font-family:Arial,sans-serif;color:#111;max-width:820px;margin:20px auto;padding:0 16px;font-size:10.5pt}h1{font-size:20pt;margin:0}h2{font-size:13pt;margin:18px 0 6px}
+table{width:100%;border-collapse:collapse;margin-top:6px}th,td{border-bottom:1px solid #ccc;padding:5px 4px;text-align:left;vertical-align:top}th{background:#f0f0f0}td.n,th.n{text-align:right}
+.top{display:flex;justify-content:space-between;gap:20px;border-bottom:3px solid #F37A0A;padding-bottom:8px;margin-bottom:12px}.k{color:#555}.sum{font-size:12pt}
+@page{size:A4;margin:0}@media print{.ikke{display:none}body{margin:0 auto;padding:14mm 15mm;max-width:none}}</style></head><body>
+<div class="top"><div><h1>Tømmerapport</h1><div class="k">Mottak: <b>${esc(mott)}</b><br>Periode: <b>${esc(kort(trFra))} – ${esc(kort(trTil))}</b></div></div><div style="text-align:right">${firma.logo_url?`<img src="${esc(firma.logo_url)}" style="max-height:50px"><br>`:''}<b>${esc(firma.name||'')}</b><br><span class="k">${esc(firma.orgnr?'Org.nr. '+firma.orgnr:'')}</span><br><span class="k">Dato: ${esc(idag)}</span></div></div>
+<p class="sum">Totalt <b>${U.length}</b> tømte containere: ${Object.entries(typer).map(([t,n])=>`<b>${n}</b> × ${esc(t)}`).join(', ')}</p>
+<h2>Per prosjekt (fakturagrunnlag)</h2>
+<table><thead><tr><th>Prosjekt</th><th>Adresse</th><th>Kunde</th><th>Containere</th><th class="n">Antall</th></tr></thead><tbody>${Object.entries(perPro).map(([k,p])=>{const a=adrFor(k)||{};return `<tr><td><b>${esc(k)}</b></td><td>${esc([a.adresse,a.sted].filter(Boolean).join(', '))}</td><td>${esc(a.kunde||'')}</td><td>${Object.entries(p.t).map(([t,n])=>`${n} × ${esc(t)}`).join(', ')}</td><td class="n">${p.n}</td></tr>`}).join('')}</tbody>
+<tfoot><tr><td colspan="4"><b>Sum</b></td><td class="n"><b>${U.length}</b></td></tr></tfoot></table>
+<h2>Alle tømminger</h2>
+<table><thead><tr><th>Tømt</th><th>Container</th><th>Prosjekt</th><th>Satt ut</th><th class="n">Døgn ute</th><th>Mottak</th></tr></thead><tbody>${U.map(o=>`<tr><td>${esc(kort(o.inn.dato))}</td><td>${esc(cNavn(o))}</td><td>${esc(o.prosjekt||'')}</td><td>${esc(kort(o.ut))}</td><td class="n">${dogn(o.ut,o.inn.dato)}</td><td>${esc(trNavn(o.inn))}</td></tr>`).join('')}</tbody></table>
+<p class="k" style="margin-top:14px">Vennligst fakturer ${esc(firma.name||'oss')} i henhold til antall tømte containere over, med prosjektnummer som referanse.</p>
+<div class="ikke" style="margin-top:14px"><button onclick="window.print()">Skriv ut / lagre som PDF</button></div>
+</body></html>`;
+  let v=document.getElementById('dlgTr');if(!v){v=document.createElement('div');v.id='dlgTr';v.className='dlg';v.style.zIndex=30;document.body.appendChild(v)}
+  v.innerHTML=`<div style="width:min(900px,100%);height:min(92vh,1100px);background:#fff;border-radius:12px;display:grid;grid-template-rows:auto 1fr;overflow:hidden"><div class="knapper" style="padding:10px;background:var(--panel);margin:0"><button type="button" class="primar" id="trPrint">Skriv ut / lagre som PDF</button><button type="button" id="trCsv">Last ned Excel (CSV)</button><button type="button" id="trLukk">Lukk</button></div><iframe id="trF" style="width:100%;height:100%;border:0;background:#fff"></iframe></div>`;
+  v.hidden=false;const f=v.querySelector('#trF');f.srcdoc=html;
+  v.querySelector('#trLukk').onclick=()=>{v.hidden=true};
+  v.querySelector('#trPrint').onclick=()=>{try{f.contentWindow.focus();f.contentWindow.print()}catch{}};
+  v.querySelector('#trCsv').onclick=async()=>{const q=t=>`"${String(t??'').replace(/"/g,'""')}"`;
+    const rader=[['Tømt','Container','Prosjekt','Adresse','Kunde','Satt ut','Døgn ute','Mottak'],...U.map(o=>{const a=adrFor(o.prosjekt)||{};return [kort(o.inn.dato),cNavn(o),o.prosjekt||'',[a.adresse,a.sted].filter(Boolean).join(', '),a.kunde||'',kort(o.ut),dogn(o.ut,o.inn.dato),trNavn(o.inn)]})];
+    const blob=new Blob(['\ufeff'+rader.map(r=>r.map(q).join(';')).join('\r\n')],{type:'text/csv'});
+    try{const dl=await claude.use('downloads');await dl.save({filename:`Tommerapport-${(trMottak||'alle').replace(/[^A-Za-z0-9æøåÆØÅ_-]+/g,'-')}-${trFra}-${trTil}.csv`,data:blob})}catch{status('Kunne ikke laste ned.')}};
+}
+document.addEventListener('change',e=>{
+  if(e.target.id==='trMottak'){trMottak=e.target.value;tegnTr()}
+  else if(e.target.id==='trFra'){trFra=e.target.value;tegnTr()}
+  else if(e.target.id==='trTil'){trTil=e.target.value;tegnTr()}
+});
+document.addEventListener('click',e=>{if(e.target.id==='trLag')trRapport()});
+
+// ---------- Fyll inn prosjekt ut fra posisjonen containeren settes på (nærmeste aktive prosjekt) ----------
+async function contNaerProsjekt(lat,lon){
+  try{if(typeof lastGeo==='function')await lastGeo()}catch{}
+  const avst=(a,b,c,d)=>{const R=6371000,r=Math.PI/180,x=(d-b)*r*Math.cos((a+c)/2*r),y=(c-a)*r;return Math.sqrt(x*x+y*y)*R/1};
+  let best=null;
+  for(const [dk,bp] of Object.entries(bronnPro||{})){
+    if(typeof skjult!=='undefined'&&skjult[dk])continue;
+    if(typeof psStadium==='function'&&psStadium(dk)==='garanti')continue;
+    let pos=null;const n=+bp.antall||0;let la=0,lo=0,c=0;
+    for(let i=1;i<=n;i++){const m=String(bronner[`${dk}_b${i}`]?.koord||'').match(/(-?\d+(?:\.\d+)?)\s*[,;\s]\s*(-?\d+(?:\.\d+)?)/);if(m){la+=+m[1];lo+=+m[2];c++}}
+    if(c)pos=[la/c,lo/c];
+    else if(typeof geoKache!=='undefined'&&geoKache&&typeof geoNokkel==='function'){const a=adrFor(bp.prosjekt)||{};const gate=bp.adresse||a.adresse||'',sted=bp.sted||a.sted||'';const g=geoKache[geoNokkel(gate,(String(sted).match(/\d{4}/)||[''])[0],String(sted).replace(/^\d{4}\s*/,''))];if(g&&isFinite(g[0]))pos=[+g[0],+g[1]];else if(g&&isFinite(g.lat))pos=[+g.lat,+g.lon]}
+    if(!pos)continue;const m=avst(lat,lon,pos[0],pos[1]);
+    if(!best||m<best.m)best={m,navn:bp.prosjekt||bp.key,adr:[bp.adresse,bp.sted].filter(Boolean).join(', ')}}
+  return best;
+}
+async function contAutoPro(k){
+  if(document.querySelector('input[name="cHvor"]:checked')?.value==='ue')return;
+  const z=String(k||'').split(/[,;\s]+/).filter(Boolean).map(Number);if(z.length<2||!isFinite(z[0])||!isFinite(z[1]))return;
+  const b=await contNaerProsjekt(z[0],z[1]);
+  if(!b||b.m>2000){status(b?`No active project within 2 km (nearest is ${b.navn}, ${(b.m/1000).toFixed(1)} km away). Fill in the project yourself.`:'No active project with a known position. Fill in the project yourself.');return}
+  const f=$('cPro');const for_=f.value.trim();
+  f.value=b.navn;
+  status(`Project ${b.navn}${b.adr?' ('+b.adr+')':''} filled in – ${b.m<1000?Math.round(b.m)+' m':(b.m/1000).toFixed(1)+' km'} from the point.${for_&&nk(for_)!==nk(b.navn)?` Replaced «${for_}».`:''}`);
 }
 
 function contHtml(x){
@@ -5333,6 +5427,6 @@ async function hentNavn(){
 })();
 }
 </script>
-<script>(function(){var V="1797863408",vist=false;function sjekk(){if(vist)return;fetch("versjon.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(t&&t!==V){vist=true;var b=document.createElement("div");b.className="mt-banner";b.style.cssText="position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9999;background:#F37A0A;color:#141619;padding:10px 16px;border-radius:10px;font-weight:600;display:flex;gap:12px;align-items:center;box-shadow:0 4px 18px rgba(0,0,0,.4)";b.innerHTML="<span>"+(window.mtSprak==="no"?"Ny versjon av appen er klar.":"A new version of the app is ready.")+"</span>";var k=document.createElement("button");k.textContent=window.mtSprak==="no"?"Oppdater":"Update";k.style.cssText="background:#141619;color:#fff;border:0;border-radius:8px;padding:6px 12px;cursor:pointer";k.onclick=function(){k.disabled=true;var uo=new URL(location.href);uo.searchParams.set("v",t);var u=uo.href;try{caches&&caches.keys().then(function(n){n.forEach(function(x){caches.delete(x)})})}catch(e){}fetch(u,{cache:"reload"}).catch(function(){}).then(function(){location.replace(u)})};b.appendChild(k);document.body.appendChild(b)}}).catch(function(){})}sjekk();setInterval(sjekk,180000);document.addEventListener("visibilitychange",function(){if(!document.hidden)sjekk()})})();</script>
+<script>(function(){var V="1797863639",vist=false;function sjekk(){if(vist)return;fetch("versjon.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(t&&t!==V){vist=true;var b=document.createElement("div");b.className="mt-banner";b.style.cssText="position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9999;background:#F37A0A;color:#141619;padding:10px 16px;border-radius:10px;font-weight:600;display:flex;gap:12px;align-items:center;box-shadow:0 4px 18px rgba(0,0,0,.4)";b.innerHTML="<span>"+(window.mtSprak==="no"?"Ny versjon av appen er klar.":"A new version of the app is ready.")+"</span>";var k=document.createElement("button");k.textContent=window.mtSprak==="no"?"Oppdater":"Update";k.style.cssText="background:#141619;color:#fff;border:0;border-radius:8px;padding:6px 12px;cursor:pointer";k.onclick=function(){k.disabled=true;var uo=new URL(location.href);uo.searchParams.set("v",t);var u=uo.href;try{caches&&caches.keys().then(function(n){n.forEach(function(x){caches.delete(x)})})}catch(e){}fetch(u,{cache:"reload"}).catch(function(){}).then(function(){location.replace(u)})};b.appendChild(k);document.body.appendChild(b)}}).catch(function(){})}sjekk();setInterval(sjekk,180000);document.addEventListener("visibilitychange",function(){if(!document.hidden)sjekk()})})();</script>
 </body>
 </html>
