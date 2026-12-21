@@ -96,14 +96,14 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
-<script src="supabase.js?v=1797867169"></script>
-<link rel="stylesheet" href="mt-runtime.css?v=1797867169">
-<script src="mt-sprak.js?v=1797867169"></script>
-<script src="mt-runtime.js?v=1797867169"></script>
-<script src="mt-les.js?v=1797867169"></script>
+<script src="supabase.js?v=1797867441"></script>
+<link rel="stylesheet" href="mt-runtime.css?v=1797867441">
+<script src="mt-sprak.js?v=1797867441"></script>
+<script src="mt-runtime.js?v=1797867441"></script>
+<script src="mt-les.js?v=1797867441"></script>
 <link rel="stylesheet" href="leaflet/leaflet.css">
 <script src="leaflet/leaflet.js"></script>
-<script src="mt-kart.js?v=1797867169"></script>
+<script src="mt-kart.js?v=1797867441"></script>
 
 <style>
 header{padding:28px 0 8px}
@@ -3793,21 +3793,29 @@ ${em.linjer.map(l=>`<tr><td>${esc(l.type)} – utsetting/tømming${l.datoer?.len
 let trMottak='',trFra='',trTil='';
 function trStandard(){const d=new Date();if(!trFra)trFra=iso(new Date(d.getFullYear(),d.getMonth(),1));if(!trTil)trTil=iso(new Date(d.getFullYear(),d.getMonth()+1,0))}
 const trNavn=i=>[i?.tipp,i?.ue].filter(Boolean).filter((v,k,a)=>a.findIndex(z=>z.toLowerCase()===v.toLowerCase())===k).join(' – ');
+// Ett mottak per sted: registrert UE (navn eller adresse) vinner, ellers UE-feltet, ellers tippested
+function trSted(i){const v=[i?.ue,i?.tipp].map(x=>String(x||'').trim()).filter(Boolean);
+  try{for(const u of Object.values(ueReg||{})){const n=String(u.navn||'').trim().toLowerCase(),a=String(u.adresse||'').trim().toLowerCase();if(v.some(x=>{const l=x.toLowerCase();return l===n||(a&&l===a)}))return u.navn}}catch{}
+  return v[0]||''}
 function trAlleTomminger(){return opphold().filter(o=>o.inn&&o.inn.valg==='tomt'&&(o.inn.tipp||o.inn.ue||o.inn.til==='ue'))}
 function trUtvalg(){
   trStandard();const q=trMottak.trim().toLowerCase();
   return trAlleTomminger().filter(o=>{const d=o.inn.dato||'';if(trFra&&d<trFra)return false;if(trTil&&d>trTil)return false;
-    return !q||`${o.inn.tipp||''} ${o.inn.ue||''}`.toLowerCase().includes(q)}).sort((a,b)=>(a.inn.dato||'').localeCompare(b.inn.dato||'')||(a.prosjekt||'').localeCompare(b.prosjekt||''));
+    return !q||trSted(o.inn).toLowerCase()===q}).sort((a,b)=>(a.inn.dato||'').localeCompare(b.inn.dato||'')||(a.prosjekt||'').localeCompare(b.prosjekt||''));
 }
 function trHtml(){
   if(!(admin||eier))return '';
   trStandard();
-  const mottak=[...new Set(trAlleTomminger().map(o=>trNavn(o.inn)).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'nb'));
+  const sett=new Map();const leggTil=v=>{v=String(v||'').trim();if(v&&!sett.has(v.toLowerCase()))sett.set(v.toLowerCase(),v)};
+  try{Object.values(ueReg||{}).forEach(u=>leggTil(u.navn))}catch{}
+  for(const o of trAlleTomminger())leggTil(trSted(o.inn))
+  const mottak=[...sett.values()].sort((a,b)=>a.localeCompare(b,'nb'));
+  const tell=m=>trAlleTomminger().filter(o=>trSted(o.inn).toLowerCase()===m.toLowerCase()).length;
   const U=trUtvalg();const typer={};for(const o of U)typer[o.type||'Container']=(typer[o.type||'Container']||0)+1;
   return `<div class="tabhode"><h2 style="margin:0">Emptying report</h2></div>
   <p class="k">Emptied containers per receiving site and period – send it to the site so they can invoice for the right containers.</p>
   <div class="ansform" style="margin:8px 0">
-    <label>Receiving site<input id="trMottak" list="trMottakL" value="${esc(trMottak)}" placeholder="E.g. Drøbak (empty = all)" autocomplete="off"><datalist id="trMottakL">${mottak.map(m=>`<option value="${esc(m)}">`).join('')}</datalist></label>
+    <label>Receiving site<select id="trMottak"><option value="">All receiving sites</option>${mottak.map(m=>`<option value="${esc(m)}"${m.toLowerCase()===trMottak.toLowerCase()?' selected':''}>${esc(m)} (${tell(m)})</option>`).join('')}</select></label>
     <label>From<input type="date" id="trFra" value="${esc(trFra)}"></label>
     <label>To<input type="date" id="trTil" value="${esc(trTil)}"></label>
     <div class="knapper"><button type="button" class="primar" id="trLag"${U.length?'':' disabled'}>Create report (PDF)</button></div>
@@ -5439,6 +5447,6 @@ async function hentNavn(){
 })();
 }
 </script>
-<script>(function(){var V="1797867169",vist=false;function sjekk(){if(vist)return;fetch("versjon.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(t&&t!==V){vist=true;var b=document.createElement("div");b.className="mt-banner";b.style.cssText="position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9999;background:#F37A0A;color:#141619;padding:10px 16px;border-radius:10px;font-weight:600;display:flex;gap:12px;align-items:center;box-shadow:0 4px 18px rgba(0,0,0,.4)";b.innerHTML="<span>"+(window.mtSprak==="no"?"Ny versjon av appen er klar.":"A new version of the app is ready.")+"</span>";var k=document.createElement("button");k.textContent=window.mtSprak==="no"?"Oppdater":"Update";k.style.cssText="background:#141619;color:#fff;border:0;border-radius:8px;padding:6px 12px;cursor:pointer";k.onclick=function(){k.disabled=true;var uo=new URL(location.href);uo.searchParams.set("v",t);var u=uo.href;try{caches&&caches.keys().then(function(n){n.forEach(function(x){caches.delete(x)})})}catch(e){}fetch(u,{cache:"reload"}).catch(function(){}).then(function(){location.replace(u)})};b.appendChild(k);document.body.appendChild(b)}}).catch(function(){})}sjekk();setInterval(sjekk,180000);document.addEventListener("visibilitychange",function(){if(!document.hidden)sjekk()})})();</script>
+<script>(function(){var V="1797867441",vist=false;function sjekk(){if(vist)return;fetch("versjon.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(t&&t!==V){vist=true;var b=document.createElement("div");b.className="mt-banner";b.style.cssText="position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9999;background:#F37A0A;color:#141619;padding:10px 16px;border-radius:10px;font-weight:600;display:flex;gap:12px;align-items:center;box-shadow:0 4px 18px rgba(0,0,0,.4)";b.innerHTML="<span>"+(window.mtSprak==="no"?"Ny versjon av appen er klar.":"A new version of the app is ready.")+"</span>";var k=document.createElement("button");k.textContent=window.mtSprak==="no"?"Oppdater":"Update";k.style.cssText="background:#141619;color:#fff;border:0;border-radius:8px;padding:6px 12px;cursor:pointer";k.onclick=function(){k.disabled=true;var uo=new URL(location.href);uo.searchParams.set("v",t);var u=uo.href;try{caches&&caches.keys().then(function(n){n.forEach(function(x){caches.delete(x)})})}catch(e){}fetch(u,{cache:"reload"}).catch(function(){}).then(function(){location.replace(u)})};b.appendChild(k);document.body.appendChild(b)}}).catch(function(){})}sjekk();setInterval(sjekk,180000);document.addEventListener("visibilitychange",function(){if(!document.hidden)sjekk()})})();</script>
 </body>
 </html>
