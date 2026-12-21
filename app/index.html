@@ -94,14 +94,14 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
-<script src="supabase.js?v=1797859084"></script>
-<link rel="stylesheet" href="mt-runtime.css?v=1797859084">
-<script src="mt-sprak.js?v=1797859084"></script>
-<script src="mt-runtime.js?v=1797859084"></script>
-<script src="mt-les.js?v=1797859084"></script>
+<script src="supabase.js?v=1797861255"></script>
+<link rel="stylesheet" href="mt-runtime.css?v=1797861255">
+<script src="mt-sprak.js?v=1797861255"></script>
+<script src="mt-runtime.js?v=1797861255"></script>
+<script src="mt-les.js?v=1797861255"></script>
 <link rel="stylesheet" href="leaflet/leaflet.css">
 <script src="leaflet/leaflet.js"></script>
-<script src="mt-kart.js?v=1797859084"></script>
+<script src="mt-kart.js?v=1797861255"></script>
 
 <style>
 header{padding:28px 0 8px}
@@ -3570,7 +3570,7 @@ function opphold(){
   const O={};
   for(const e of ev){
     if(e.h==='ut')O[e.id]={id:e.id,uid:e.uid,type:e.type,nr:e.nr||'',prosjekt:e.prosjekt||'',ue:e.ue||'',sted:e.ue?'UE '+ueKanon(e.ue):(e.prosjekt||''),ut:e.dato,kom:e.kom||'',pos:e.pos||'',retur:!!e.retur,tid:e.tid,inn:null};
-    else if(e.h==='inn'&&O[e.ref]&&!O[e.ref].inn)O[e.ref].inn={dato:e.dato,valg:e.valg,tipp:e.tipp||'',til:e.til,ue:e.ue||'',nyttProsjekt:e.nyttProsjekt,kom:e.kom||'',uid:e.uid,id:e.id};
+    else if(e.h==='inn'&&O[e.ref]&&!O[e.ref].inn)O[e.ref].inn={dato:e.dato,valg:e.valg,tipp:e.tipp||'',ue:e.ue||'',til:e.til,ue:e.ue||'',nyttProsjekt:e.nyttProsjekt,kom:e.kom||'',uid:e.uid,id:e.id};
   }
   return Object.values(O);
 }
@@ -4412,7 +4412,7 @@ function fdvBehov(x){
   const dk=docKey(x.key),ut=[];
   const ordre=Object.values(bestilt).filter(o=>o.dk===dk).sort((a,b)=>(a.tid||0)-(b.tid||0));
   for(const o of ordre)for(const l of o.linjer||[])ut.push({kat:dbKat(l.kat),d:l.d||null,lev:o.lev,navn:l.navn,kilde:`Bestilt hos ${levTxt(o.lev)} ${kort(o.dato)}`});
-  let av=null;try{av=avvik(x)}catch{}
+  let av=null;if(!ordre.length)try{av=avvik(x)}catch{}
   if(av){let ctx={};try{ctx=kalkCtx(av)}catch{}
     for(const l of av.linjer){if(!(+l.kalk>0))continue;const t=vareTrekk(l.navn,ctx);if(!t)continue;const k=dbKat(t.kat);
       if(ut.some(u=>u.kat===k&&(!u.d||!t.d||+u.d===+t.d)))continue;
@@ -4448,6 +4448,9 @@ function fdvDatablad(x){
   return {behov,filer:[...filer.values()],mangler};
 }
 
+// ---------- Containere i FDV ----------
+function fdvCont(x){let O=[];try{O=opphold().filter(o=>proKey(o.prosjekt)===x.key)}catch{}return O.sort((a,b)=>(a.ut||'').localeCompare(b.ut||''))}
+const contInnTxt=i=>!i?'Står ute':i.til==='ue'||i.tipp?`${i.valg==='tomt'?'Tømt':'Levert'}${i.tipp?' hos '+i.tipp:''}`:i.til==='prosjekt'?`Flyttet til prosjekt ${i.nyttProsjekt||''}`:i.valg==='tomt'?'Tømt, til lager':'Ikke tømt, til lager';
 // ---------- Prosjektpanel ----------
 function fdvHtml(x){
   if(!admin)return '';
@@ -4466,10 +4469,11 @@ function fdvHtml(x){
   ${rad(n?stopt===n:false,'Støperapport',n?`${stopt} av ${n} bekreftet støpt`:'–')}
   ${rad(n?tr===n:false,'Trykktesting',n?`${tr} av ${n} trykktestet${rf('trykk')?' · opplastet trykktestrapport legges ved':''}`:'–')}
   ${rad(rf('kobling')?true:null,'Koblingsskjema samlekum / samlestokk',rf('kobling')?'Opplastet skjema legges ved':'Ikke laget ennå – får en side «ettersendes». Kan lastes opp under Mandatory reports.')}
+  ${(()=>{const C=fdvCont(x);const ute=C.filter(o=>!o.inn).length;return rad(C.length?(ute?null:true):null,'Containerrapport',C.length?`${C.length} container${C.length===1?'':'e'} · ${C.length-ute} hentet${ute?` · <span class="bad">${ute} står fortsatt ute</span>`:''}`:'Ingen containere registrert på prosjektet')})()}
   ${rad(DS.filer.length?(DS.mangler.length?null:true):false,'Datablader',`${DS.filer.length} dokument${DS.filer.length===1?'':'er'} legges ved${DS.mangler.length?` · <span class="bad">mangler for: ${DS.mangler.map(m=>esc(m.navn)+(m.lev?' ('+esc(levTxt(m.lev))+')':'')).join(', ')}</span>`:''}`)}
   </div>
   ${DS.filer.length?`<details style="margin-top:8px"><summary>Datablader som legges ved (${DS.filer.length})</summary><div class="scroll"><table class="stack"><thead><tr><th>Dokument</th><th>Type</th><th>Leverandør</th><th>Gjelder</th></tr></thead><tbody>${DS.filer.map(f=>`<tr><td>${f.fil?.url?`<a class="lenke" href="${esc(f.fil.url)}" target="_blank" rel="noopener">${esc(f.navn||f.fil?.navn||'')}</a>`:esc(f.navn||'')}</td><td>${esc(f.type||'')}</td><td>${esc(levTxt(f.lev))}</td><td>${esc(f.til.join(' · '))}</td></tr>`).join('')}</tbody></table></div></details>`:''}
-  <details style="margin-top:8px"><summary>Registrerte bestillinger (${ordre.length})</summary>${ordre.length?ordre.map(o=>`<div class="rrad"><span><b>${esc(levTxt(o.lev))} · ${esc(kort(o.dato||''))}</b><small>${(o.linjer||[]).map(l=>esc(`${l.q} ${l.enhet||''} ${l.navn}`)).join(' · ')}</small></span><span class="knapper"><button type="button" class="lite" data-bslett="${esc(o.id)}">Slett</button></span></div>`).join(''):'<p class="rl">Ingen ennå. Bestillinger registreres fra bestillingsmalen («Registrer som bestilt»). Til da brukes kalkylen og billigste leverandør.</p>'}</details></div>`;
+  <details style="margin-top:8px"><summary>Registrerte bestillinger (${ordre.length})</summary>${ordre.length?ordre.map(o=>`<div class="rrad"><span><b>${esc(levTxt(o.lev))} · ${esc(kort(o.dato||''))}</b><small>${(o.linjer||[]).map(l=>esc(`${l.q} ${l.enhet||''} ${l.navn}`)).join(' · ')}</small></span><span class="knapper"><button type="button" class="lite" data-bslett="${esc(o.id)}">Slett</button></span></div>`).join(''):'<p class="rl">Ingen ennå. Bestillinger registreres fra bestillingsmalen («Registrer som bestilt»). Til prosjektet har en bestilling, brukes kalkylen og billigste leverandør.</p>'}</details></div>`;
 }
 document.addEventListener('click',async e=>{
   if(e.target.id==='fdvBib'){apneDB();return}
@@ -4644,7 +4648,21 @@ table{width:100%;border-collapse:collapse;font-size:8.6pt}table.kort td{white-sp
       if(!(r?.fil&&leggFil(sider,await vedlegg('koblingsskjema',r.fil),r.fil.navn)))sider.push({html:side('Koblingsskjema samlekum / samlestokk','<div class="tom">Koblingsskjema over samlekummer / samlestokk<br><b>ettersendes</b></div>')});
       deler.push({tittel:'Koblingsskjema samlekum / samlestokk',sider});}
 
-    // 6. Datablader
+    // 6. Containerrapport
+    {const C=fdvCont(x);
+      if(C.length){
+        const rader=C.map(o=>`<tr><td>${esc(cNavn(o))}</td><td>${esc(kort(o.ut))}</td><td>${o.inn?esc(kort(o.inn.dato)):'–'}</td><td class="n">${dogn(o.ut,o.inn?.dato)}</td><td>${esc(contInnTxt(o.inn))}</td><td>${esc(o.inn?.ue&&o.inn.ue!==o.inn.tipp?o.inn.ue:'')}</td></tr>`);
+        const sum={};for(const o of C){const t=sum[o.type||'Container']=sum[o.type||'Container']||{n:0,d:0,t:0};t.n++;t.d+=dogn(o.ut,o.inn?.dato);if(o.inn?.valg==='tomt')t.t++}
+        const mottak=[...new Set(C.map(o=>o.inn?.tipp).filter(Boolean))];
+        const tab=r=>`<table class="kort"><thead><tr><th>Container</th><th>Satt ut</th><th>Hentet</th><th>Døgn</th><th>Resultat</th><th>Mottak / adresse</th></tr></thead><tbody>${r.join('')}</tbody></table>`;
+        const intro=`<p>Oversikt over containere for borekaks og vann på prosjektet, med dato for utsetting og henting og hvor innholdet er levert.</p>
+        <table><thead><tr><th>Type</th><th>Antall</th><th>Døgn totalt</th><th>Tømt</th></tr></thead><tbody>${Object.entries(sum).map(([t,v])=>`<tr><td>${esc(t)}</td><td class="n">${v.n}</td><td class="n">${v.d}</td><td class="n">${v.t}</td></tr>`).join('')}</tbody></table>
+        ${mottak.length?`<p style="margin-top:3mm">Levert til: <b>${mottak.map(esc).join(', ')}</b></p>`:''}<h2>Containerlogg</h2>`;
+        const ute=C.filter(o=>!o.inn).length;
+        const sider=chunk(rader,26).map((r,i)=>({html:side(i?'Containerrapport (forts.)':'Containerrapport',(i?'':intro)+tab(r)+(ute&&i===Math.ceil(rader.length/26)-1?`<div class="merk">${ute} container${ute===1?'':'e'} står fortsatt ute per ${idag}.</div>`:''))}));
+        deler.push({tittel:'Containerrapport',sider});}}
+
+    // 7. Datablader
     status('FDV: henter datablader …');
     {const DS=fdvDatablad(x);const sider=[],ikke=[];let i=0;
       for(const f of DS.filer){i++;status(`FDV: henter datablad ${i} av ${DS.filer.length} …`);const v=await vedlegg(f.navn,f.fil);if(!leggFil(sider,v,f.navn))ikke.push(f)}
@@ -5267,6 +5285,6 @@ async function hentNavn(){
 })();
 }
 </script>
-<script>(function(){var V="1797859084",vist=false;function sjekk(){if(vist)return;fetch("versjon.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(t&&t!==V){vist=true;var b=document.createElement("div");b.className="mt-banner";b.style.cssText="position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9999;background:#F37A0A;color:#141619;padding:10px 16px;border-radius:10px;font-weight:600;display:flex;gap:12px;align-items:center;box-shadow:0 4px 18px rgba(0,0,0,.4)";b.innerHTML="<span>"+(window.mtSprak==="no"?"Ny versjon av appen er klar.":"A new version of the app is ready.")+"</span>";var k=document.createElement("button");k.textContent=window.mtSprak==="no"?"Oppdater":"Update";k.style.cssText="background:#141619;color:#fff;border:0;border-radius:8px;padding:6px 12px;cursor:pointer";k.onclick=function(){k.disabled=true;var uo=new URL(location.href);uo.searchParams.set("v",t);var u=uo.href;try{caches&&caches.keys().then(function(n){n.forEach(function(x){caches.delete(x)})})}catch(e){}fetch(u,{cache:"reload"}).catch(function(){}).then(function(){location.replace(u)})};b.appendChild(k);document.body.appendChild(b)}}).catch(function(){})}sjekk();setInterval(sjekk,180000);document.addEventListener("visibilitychange",function(){if(!document.hidden)sjekk()})})();</script>
+<script>(function(){var V="1797861255",vist=false;function sjekk(){if(vist)return;fetch("versjon.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(t&&t!==V){vist=true;var b=document.createElement("div");b.className="mt-banner";b.style.cssText="position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9999;background:#F37A0A;color:#141619;padding:10px 16px;border-radius:10px;font-weight:600;display:flex;gap:12px;align-items:center;box-shadow:0 4px 18px rgba(0,0,0,.4)";b.innerHTML="<span>"+(window.mtSprak==="no"?"Ny versjon av appen er klar.":"A new version of the app is ready.")+"</span>";var k=document.createElement("button");k.textContent=window.mtSprak==="no"?"Oppdater":"Update";k.style.cssText="background:#141619;color:#fff;border:0;border-radius:8px;padding:6px 12px;cursor:pointer";k.onclick=function(){k.disabled=true;var uo=new URL(location.href);uo.searchParams.set("v",t);var u=uo.href;try{caches&&caches.keys().then(function(n){n.forEach(function(x){caches.delete(x)})})}catch(e){}fetch(u,{cache:"reload"}).catch(function(){}).then(function(){location.replace(u)})};b.appendChild(k);document.body.appendChild(b)}}).catch(function(){})}sjekk();setInterval(sjekk,180000);document.addEventListener("visibilitychange",function(){if(!document.hidden)sjekk()})})();</script>
 </body>
 </html>
