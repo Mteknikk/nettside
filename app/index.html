@@ -93,18 +93,19 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .bstat{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;font-size:11px;font-weight:600;border:1px solid var(--line);vertical-align:middle}.bstat-ok{border-color:#3ecf8e;color:#3ecf8e}.bstat-av{border-color:#e06b5c;color:#e06b5c}
 .trknapp[hidden]{display:none}#cTr .ansform input[type=date]{min-width:0;width:100%;max-width:100%}
 details.res-gr{border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin:10px 0}details.res-gr summary{cursor:pointer;font-size:16px}h4.res-sub{margin:10px 0 4px;font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted,#9aa)}
+.rblokk{display:grid;gap:6px;grid-column:1/-1}.rblokk .rbl{display:grid;grid-template-columns:86px 1fr auto 1fr;gap:6px;align-items:center}.rblokk .rbl input{min-width:0;padding-left:8px;padding-right:6px}.rblokk small{opacity:.75}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
-<script src="supabase.js?v=1797874833"></script>
-<link rel="stylesheet" href="mt-runtime.css?v=1797874833">
-<script src="mt-sprak.js?v=1797874833"></script>
-<script src="mt-runtime.js?v=1797874833"></script>
-<script src="mt-les.js?v=1797874833"></script>
+<script src="supabase.js?v=1797875547"></script>
+<link rel="stylesheet" href="mt-runtime.css?v=1797875547">
+<script src="mt-sprak.js?v=1797875547"></script>
+<script src="mt-runtime.js?v=1797875547"></script>
+<script src="mt-les.js?v=1797875547"></script>
 <link rel="stylesheet" href="leaflet/leaflet.css">
 <script src="leaflet/leaflet.js"></script>
-<script src="mt-kart.js?v=1797874833"></script>
+<script src="mt-kart.js?v=1797875547"></script>
 
 <style>
 header{padding:28px 0 8px}
@@ -174,8 +175,12 @@ input[type=date]::-webkit-calendar-picker-indicator{position:absolute;inset:0;wi
     <label class="tidf">Start time<input type="time" id="start" step="300" required></label>
     <label class="tidf">End time<input type="time" id="slutt" step="300" required></label>
     <label class="tidf">Break (minutes)<input type="number" id="pause" min="0" step="5" value="0" inputmode="numeric"></label>
-    <label class="tidf" id="reiseL">Driving to/from project (minutes)<input type="number" id="reise" min="0" step="5" inputmode="numeric" placeholder="E.g. 60"></label>
-    <label class="chk tidf" id="reiseTrL"><input type="checkbox" id="reiseTr"> Already deducted from start/end time</label>
+    <div class="full tidf rblokk" id="reiseL"><b>Driving (comes on top of the work time)</b>
+      <div class="rbl"><span>To the job</span><input type="time" id="rTilFra" step="300" aria-label="Driving to the job, from"><span>–</span><input type="time" id="rTilTil" step="300" aria-label="Driving to the job, to"></div>
+      <div class="rbl"><span>Back / home</span><input type="time" id="rHjFra" step="300" aria-label="Driving back, from"><span>–</span><input type="time" id="rHjTil" step="300" aria-label="Driving back, to"></div>
+      <small id="rSum">Leave empty if there was no driving.</small></div>
+    <label class="tidf" id="reiseGL" hidden>Driving in minutes (old entry)<input type="number" id="reise" min="0" step="5" inputmode="numeric"></label>
+    <label class="chk tidf" id="reiseTrL" hidden><input type="checkbox" id="reiseTr"> Already deducted from start/end time</label>
     <label id="contL" hidden>Container (1 pc)<select id="container"><option value="">Choose container …</option><option value="Kakscontainer">Kakscontainer</option><option value="Vanncontainer">Vanncontainer</option><option value="Rotocont">Rotocont</option><option value="Rotocont +">Rotocont +</option></select></label>
     <label id="kmL" hidden>Km driven<input type="number" id="km" min="0" step="1" inputmode="decimal" placeholder="E.g. 85"></label>
     <label class="full" id="prosjektL">Project<input id="prosjekt" list="prosjektliste" placeholder="E.g. x32xxxx" autocomplete="off" required><button type="button" class="lite" id="planLenke" hidden style="justify-self:start">See what is planned for this project</button></label>
@@ -912,15 +917,24 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelect
 // Skjema
 const f={type:$('type'),km:$('km'),container:$('container'),dato:$('dato'),start:$('start'),slutt:$('slutt'),pause:$('pause'),reise:$('reise'),prosjekt:$('prosjekt'),kommentar:$('kommentar')};
 f.dato.value=iso(new Date());
-const visKm=()=>{const t=f.type.value;setTimeout(()=>{$('reiseL').hidden=$('reiseTrL').hidden=t!=='arbeid'});$('kmL').hidden=t!=='kjoring';$('prosjektL').hidden=t==='avspasering';$('contL').hidden=t!=='container';document.querySelectorAll('.tidf').forEach(el=>el.hidden=t==='container');if(t==='container'){$('varsel').hidden=true;$('otBoks').hidden=true}else visVarsel()};
+const visKm=()=>{const t=f.type.value;setTimeout(()=>{$('reiseL').hidden=t!=='arbeid';$('reiseGL').hidden=$('reiseTrL').hidden=t!=='arbeid'||!gammelReise});$('kmL').hidden=t!=='kjoring';$('prosjektL').hidden=t==='avspasering';$('contL').hidden=t!=='container';document.querySelectorAll('.tidf').forEach(el=>el.hidden=t==='container');if(t==='container'){$('varsel').hidden=true;$('otBoks').hidden=true}else visVarsel()};
 f.type.addEventListener('change',visKm);
 function beregn(r,sumEl,infoEl){
   if(!r.start||!r.slutt){sumEl.textContent='0 h';infoEl.textContent='Enter start and end time';return}
   sumEl.textContent=ft(minutter(r))+' h';
-  const deler=[];{let sp=min(r.slutt)-min(r.start);if(sp<=0)sp+=1440;if(!r.reiseTrukket&&+r.reise>0&&+r.reise>=sp-(+r.pause||0))deler.push('⚠ Driving ('+r.reise+' min) is as long as or longer than start–end, so the work time becomes 0. If the start and end time is work only, tick «Already deducted from start/end time». A pure travel day is logged with type «Driving»')}if(min(r.slutt)<=min(r.start))deler.push('Runs past midnight');if(+r.pause)deler.push('after '+r.pause+' min break');if(+r.reise)deler.push(r.reiseTrukket?`driving ${r.reise} min already deducted`:`minus ${r.reise} min driving to/from project`);
+  const deler=[];{let sp=min(r.slutt)-min(r.start);if(sp<=0)sp+=1440;if(!r.reiseTrukket&&+r.reise>0&&+r.reise>=sp-(+r.pause||0))deler.push('⚠ Driving ('+r.reise+' min) is as long as or longer than start–end, so the work time becomes 0. If the start and end time is work only, tick «Already deducted from start/end time». A pure travel day is logged with type «Driving»')}if(min(r.slutt)<=min(r.start))deler.push('Runs past midnight');if(+r.pause)deler.push('after '+r.pause+' min break');if(+r.reise)deler.push(r.reiseTid?`+ ${ft(r.reise)} h driving on top`:r.reiseTrukket?`driving ${r.reise} min already deducted`:`minus ${r.reise} min driving to/from project`);
   infoEl.textContent=deler.join(', ');
 }
-const utkast=()=>({id:redigerer||'_utkast',type:f.type.value,dato:f.dato.value,start:f.start.value,slutt:f.slutt.value,pause:Math.max(0,+f.pause.value||0),...(f.type.value==='arbeid'&&+f.reise.value>0?{reise:+f.reise.value,reiseTrukket:$('reiseTr').checked}:{})});
+let gammelReise=false;
+const rSpenn=(a,b)=>{if(!a||!b)return 0;let m=min(b)-min(a);if(m<0)m+=1440;return m};
+function reiseFraSkjema(){
+  const tf=$('rTilFra').value,tt=$('rTilTil').value,hf=$('rHjFra').value,ht=$('rHjTil').value,m=rSpenn(tf,tt)+rSpenn(hf,ht);
+  if(m>0)return {reise:m,reiseTrukket:true,reiseTid:{til:[tf,tt],hjem:[hf,ht]}};
+  if(gammelReise&&+f.reise.value>0)return {reise:+f.reise.value,reiseTrukket:$('reiseTr').checked};
+  return {};
+}
+function visRSum(){const x=reiseFraSkjema();$('rSum').textContent=x.reiseTid?`Driving: ${ft(x.reise)} h, comes on top of the work time and is counted as travel.`:(($('rTilFra').value||$('rHjFra').value)?'Fill in both from and to.':'Leave empty if there was no driving.')}
+const utkast=()=>({id:redigerer||'_utkast',type:f.type.value,dato:f.dato.value,start:f.start.value,slutt:f.slutt.value,pause:Math.max(0,+f.pause.value||0),...(f.type.value==='arbeid'?reiseFraSkjema():{})});
 function oppdaterOT(r){
   const b=$('otBoks');if(f.type.value==='container'){b.hidden=true;return 0}
   const m=meg&&gyldig(r)&&r.start!==r.slutt?otAndel(rader(hvem()),r):0;
@@ -947,14 +961,14 @@ function visVarsel(){
   }
   v.innerHTML=linjer.join('');v.hidden=!linjer.length;
 }
-const visBeregnet=()=>{beregn({start:f.start.value,slutt:f.slutt.value,pause:f.pause.value,...(f.type.value==='arbeid'?{reise:+f.reise.value||0,reiseTrukket:$('reiseTr').checked}:{})},$('beregnet'),$('beregnetInfo'));visVarsel()};
-['input','change'].forEach(e=>[f.start,f.slutt,f.pause,f.dato,f.reise,$('reiseTr')].forEach(el=>el.addEventListener(e,visBeregnet)));
-f.prosjekt.addEventListener('change',()=>{if(redigerer||f.reise.value!==''||f.type.value!=='arbeid')return;const p=f.prosjekt.value.trim().toLowerCase();if(!p)return;
+const visBeregnet=()=>{beregn({start:f.start.value,slutt:f.slutt.value,pause:f.pause.value,...(f.type.value==='arbeid'?reiseFraSkjema():{})},$('beregnet'),$('beregnetInfo'));visRSum();visVarsel()};
+['input','change'].forEach(e=>[f.start,f.slutt,f.pause,f.dato,f.reise,$('reiseTr'),$('rTilFra'),$('rTilTil'),$('rHjFra'),$('rHjTil')].forEach(el=>el.addEventListener(e,visBeregnet)));
+f.prosjekt.addEventListener('change',()=>{if(1)return;const p=f.prosjekt.value.trim().toLowerCase();if(!p)return;
   const sist=rader(hvem()).filter(r=>+r.reise>0&&(r.prosjekt||'').toLowerCase()===p).sort((a,b)=>(b.endret||0)-(a.endret||0))[0];if(sist){f.reise.value=sist.reise;visBeregnet()}});
 
 function nullstill(){
   redigerer=null;$('fTittel').textContent='New entry';$('lagre').textContent='Save hours';$('avbryt').hidden=true;
-  f.start.value='';f.slutt.value='';f.pause.value=String(meg&&erRot(hvem(),iso(new Date()))?GR.stdPause||0:0);f.km.value='';f.reise.value='';$('reiseTr').checked=false;f.container.value='';f.kommentar.value='';$('otForh').checked=false;$('otAv').value='';$('otPaid').checked=false;$('otBank').checked=false;visBeregnet();visKm();$('varsel').hidden=true;$('otBoks').hidden=true;
+  f.start.value='';f.slutt.value='';f.pause.value=String(meg&&erRot(hvem(),iso(new Date()))?GR.stdPause||0:0);f.km.value='';f.reise.value='';$('reiseTr').checked=false;gammelReise=false;['rTilFra','rTilTil','rHjFra','rHjTil'].forEach(i=>$(i).value='');f.container.value='';f.kommentar.value='';$('otForh').checked=false;$('otAv').value='';$('otPaid').checked=false;$('otBank').checked=false;visBeregnet();visKm();$('varsel').hidden=true;$('otBoks').hidden=true;
 }
 $('avbryt').addEventListener('click',nullstill);
 
@@ -969,7 +983,7 @@ $('skjema').addEventListener('submit',async e=>{
     r.id=redigerer||nyId();r.endret=Date.now();await lagreRad(r);return;
   }
   const r={type:f.type.value,dato:f.dato.value,start:f.start.value,slutt:f.slutt.value,pause:Math.max(0,+f.pause.value||0),prosjekt:f.prosjekt.value.trim(),kommentar:f.kommentar.value.trim()};
-  if(r.type==='arbeid'&&+f.reise.value>0){r.reise=+f.reise.value;r.reiseTrukket=$('reiseTr').checked}
+  if(r.type==='arbeid'){const x=reiseFraSkjema();if(x.reise){Object.assign(r,x)}else if(($('rTilFra').value||$('rTilTil').value||$('rHjFra').value||$('rHjTil').value)){status('Fill in both from and to for the driving.');return}}
   if(r.type==='kjoring'){if(f.km.value===''||+f.km.value<0){status('Enter km driven.');f.km.focus();return}r.km=+f.km.value}
   if(erFri(r)){r.prosjekt='';r.pause=r.pause||0}
   if(!r.dato||!r.start||!r.slutt||(!r.prosjekt&&!erFri(r))){status('Fill in date, start, end and project.');return}
@@ -1062,7 +1076,7 @@ function visMine(){
   const dager={};vis.forEach(r=>(dager[r.dato]=dager[r.dato]||[]).push(r));
   $('mineListe').innerHTML=Object.entries(dager).map(([d,rs])=>`<div class="dag"><span>${esc(dagNavn(d))}</span><span>${ft(rs.filter(r=>!erFri(r)).reduce((s,r)=>s+minutter(r),0))} h</span></div>`+rs.map(r=>{
     const l=erLaast(r),krav=apneKrav(hvem(),r.id);
-    return `<div class="rad"><span class="tid">${erCont(r)?'Container':`${esc(r.start)}–${esc(r.slutt)}`}</span><span class="pr">${erCont(r)?`<span class="merke">${esc(r.container||'')} · 1 pc</span> `:''}${erFri(r)?'Time off from time bank':esc(r.prosjekt)}${+r.reise&&!r.reiseTrukket?`<span class="merke">−${r.reise} min driving</span>`:''}${r.ot?`<span class="merke${otOk(r)?'':' ikkegodkj'}">${r.ot.valg==='timebank'?'Time bank +':'Overtime '}${ft(r.ot.min)} h${otOk(r)?'':' · not approved'}</span>`:''}${r.type==='kjoring'?`<span class="merke">Driving · ${esc(fKm(kmTall(r)))} km</span>`:''}${r.pause?` <small>· ${esc(r.pause)} min break</small>`:''}${l?'<span class="merke">Locked</span>':''}${r.bekreftet?'<span class="merke">Over limit, confirmed</span>':''}</span><span class="t">${erCont(r)?'1 pc':`${erFri(r)?'−':''}${ft(minutter(r))} h`}</span>${r.kommentar?`<span class="km">${esc(r.kommentar)}</span>`:''}${krav.map(k=>`<span class="krav">Change requested ${esc(nar(k.tid))}: ${esc(k.tekst)}<b> · ${k.status==='godkjent'?'Approved: press «Edit & resubmit», correct the entry and save':k.status==='innsendt'?'Resubmitted, waiting for your manager':'Waiting for approval'}</b></span>`).join('')}<span class="ak">${l?(krav.some(k=>k.status==='innsendt')?'':`<button data-k="${esc(r.id)}">Request change</button>`):krav.some(k=>k.status==='godkjent')?`<button data-e="${esc(r.id)}">Edit &amp; resubmit</button>`:`<button data-e="${esc(r.id)}">Edit</button><button data-s="${esc(r.id)}">Delete</button>`}</span></div>`;
+    return `<div class="rad"><span class="tid">${erCont(r)?'Container':`${esc(r.start)}–${esc(r.slutt)}`}</span><span class="pr">${erCont(r)?`<span class="merke">${esc(r.container||'')} · 1 pc</span> `:''}${erFri(r)?'Time off from time bank':esc(r.prosjekt)}${+r.reise&&!r.reiseTrukket?`<span class="merke">−${r.reise} min driving</span>`:''}${r.reiseTid?`<span class="merke">Driving ${[r.reiseTid.til,r.reiseTid.hjem].filter(x=>x&&x[0]&&x[1]).map(x=>esc(x[0])+'–'+esc(x[1])).join(', ')} · ${ft(r.reise)} h</span>`:''}${r.ot?`<span class="merke${otOk(r)?'':' ikkegodkj'}">${r.ot.valg==='timebank'?'Time bank +':'Overtime '}${ft(r.ot.min)} h${otOk(r)?'':' · not approved'}</span>`:''}${r.type==='kjoring'?`<span class="merke">Driving · ${esc(fKm(kmTall(r)))} km</span>`:''}${r.pause?` <small>· ${esc(r.pause)} min break</small>`:''}${l?'<span class="merke">Locked</span>':''}${r.bekreftet?'<span class="merke">Over limit, confirmed</span>':''}</span><span class="t">${erCont(r)?'1 pc':`${erFri(r)?'−':''}${ft(minutter(r))} h`}</span>${r.kommentar?`<span class="km">${esc(r.kommentar)}</span>`:''}${krav.map(k=>`<span class="krav">Change requested ${esc(nar(k.tid))}: ${esc(k.tekst)}<b> · ${k.status==='godkjent'?'Approved: press «Edit & resubmit», correct the entry and save':k.status==='innsendt'?'Resubmitted, waiting for your manager':'Waiting for approval'}</b></span>`).join('')}<span class="ak">${l?(krav.some(k=>k.status==='innsendt')?'':`<button data-k="${esc(r.id)}">Request change</button>`):krav.some(k=>k.status==='godkjent')?`<button data-e="${esc(r.id)}">Edit &amp; resubmit</button>`:`<button data-e="${esc(r.id)}">Edit</button><button data-s="${esc(r.id)}">Delete</button>`}</span></div>`;
   }).join('')).join('');
 }
 $('mineListe').addEventListener('click',async e=>{
@@ -1073,7 +1087,7 @@ $('mineListe').addEventListener('click',async e=>{
     $('reqTekst').value='';$('dlgReq').hidden=false;$('reqTekst').focus();return;
   }
   if(b.dataset.e){
-    redigerer=r.id;Object.keys(f).forEach(k=>f[k].value=r[k]??'');f.type.value=r.type||'arbeid';$('otForh').checked=!!r.ot?.forhand;$('otAv').value=r.ot?.godkjentAv||'';$('otPaid').checked=r.ot?.valg==='overtid';$('otBank').checked=r.ot?.valg==='timebank';$('reiseTr').checked=!!r.reiseTrukket;visKm();
+    redigerer=r.id;Object.keys(f).forEach(k=>f[k].value=r[k]??'');f.type.value=r.type||'arbeid';$('otForh').checked=!!r.ot?.forhand;$('otAv').value=r.ot?.godkjentAv||'';$('otPaid').checked=r.ot?.valg==='overtid';$('otBank').checked=r.ot?.valg==='timebank';$('reiseTr').checked=!!r.reiseTrukket;gammelReise=+r.reise>0&&!r.reiseTid;{const t=r.reiseTid||{};$('rTilFra').value=t.til?.[0]||'';$('rTilTil').value=t.til?.[1]||'';$('rHjFra').value=t.hjem?.[0]||'';$('rHjTil').value=t.hjem?.[1]||''}visKm();
     $('fTittel').textContent='Edit entry';$('lagre').textContent='Save changes';$('avbryt').hidden=false;visBeregnet();
     $('skjema').scrollIntoView({behavior:'smooth',block:'start'});f.start.focus();
   }else{
@@ -5677,6 +5691,6 @@ async function hentNavn(){
 })();
 }
 </script>
-<script>(function(){var V="1797874833",vist=false;function sjekk(){if(vist)return;fetch("versjon.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(t&&t!==V){vist=true;var b=document.createElement("div");b.className="mt-banner";b.style.cssText="position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9999;background:#F37A0A;color:#141619;padding:10px 16px;border-radius:10px;font-weight:600;display:flex;gap:12px;align-items:center;box-shadow:0 4px 18px rgba(0,0,0,.4)";b.innerHTML="<span>"+(window.mtSprak==="no"?"Ny versjon av appen er klar.":"A new version of the app is ready.")+"</span>";var k=document.createElement("button");k.textContent=window.mtSprak==="no"?"Oppdater":"Update";k.style.cssText="background:#141619;color:#fff;border:0;border-radius:8px;padding:6px 12px;cursor:pointer";k.onclick=function(){k.disabled=true;var uo=new URL(location.href);uo.searchParams.set("v",t);var u=uo.href;try{caches&&caches.keys().then(function(n){n.forEach(function(x){caches.delete(x)})})}catch(e){}fetch(u,{cache:"reload"}).catch(function(){}).then(function(){location.replace(u)})};b.appendChild(k);document.body.appendChild(b)}}).catch(function(){})}sjekk();setInterval(sjekk,180000);document.addEventListener("visibilitychange",function(){if(!document.hidden)sjekk()})})();</script>
+<script>(function(){var V="1797875547",vist=false;function sjekk(){if(vist)return;fetch("versjon.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(t&&t!==V){vist=true;var b=document.createElement("div");b.className="mt-banner";b.style.cssText="position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9999;background:#F37A0A;color:#141619;padding:10px 16px;border-radius:10px;font-weight:600;display:flex;gap:12px;align-items:center;box-shadow:0 4px 18px rgba(0,0,0,.4)";b.innerHTML="<span>"+(window.mtSprak==="no"?"Ny versjon av appen er klar.":"A new version of the app is ready.")+"</span>";var k=document.createElement("button");k.textContent=window.mtSprak==="no"?"Oppdater":"Update";k.style.cssText="background:#141619;color:#fff;border:0;border-radius:8px;padding:6px 12px;cursor:pointer";k.onclick=function(){k.disabled=true;var uo=new URL(location.href);uo.searchParams.set("v",t);var u=uo.href;try{caches&&caches.keys().then(function(n){n.forEach(function(x){caches.delete(x)})})}catch(e){}fetch(u,{cache:"reload"}).catch(function(){}).then(function(){location.replace(u)})};b.appendChild(k);document.body.appendChild(b)}}).catch(function(){})}sjekk();setInterval(sjekk,180000);document.addEventListener("visibilitychange",function(){if(!document.hidden)sjekk()})})();</script>
 </body>
 </html>
