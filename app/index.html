@@ -97,14 +97,14 @@ details.res-gr{border:1px solid var(--line);border-radius:12px;padding:8px 12px;
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
-<script src="supabase.js?v=1797874537"></script>
-<link rel="stylesheet" href="mt-runtime.css?v=1797874537">
-<script src="mt-sprak.js?v=1797874537"></script>
-<script src="mt-runtime.js?v=1797874537"></script>
-<script src="mt-les.js?v=1797874537"></script>
+<script src="supabase.js?v=1797874833"></script>
+<link rel="stylesheet" href="mt-runtime.css?v=1797874833">
+<script src="mt-sprak.js?v=1797874833"></script>
+<script src="mt-runtime.js?v=1797874833"></script>
+<script src="mt-les.js?v=1797874833"></script>
 <link rel="stylesheet" href="leaflet/leaflet.css">
 <script src="leaflet/leaflet.js"></script>
-<script src="mt-kart.js?v=1797874537"></script>
+<script src="mt-kart.js?v=1797874833"></script>
 
 <style>
 header{padding:28px 0 8px}
@@ -817,7 +817,9 @@ const hvem=()=>forUid||meg;
 const navn={},apne={},laste={},endr={},opp={},ferske=new Set(),lyttere=new Set();
 let oppKlar=false;
 const erOpplast=(uid,id)=>(opp[uid+'_'+id]?.til||0)>Date.now();
-const erLaast=r=>r.kilde==='laast'||(datoLaast(r)&&!erOpplast(r.uid,r.id));
+const kravInnsendt=(uid,id)=>Object.values(endr[uid]||{}).some(k=>k.rad===id&&k.status==='innsendt');
+const kravGodkjent=(uid,id)=>Object.values(endr[uid]||{}).filter(k=>k.rad===id&&k.status==='godkjent');
+const erLaast=r=>kravInnsendt(r.uid,r.id)||r.kilde==='laast'||(datoLaast(r)&&!erOpplast(r.uid,r.id));
 function rader(uid){
   const m={};
   for(const r of Object.values(apne[uid]||{}))m[r.id]={...r,uid,kilde:'timer'};
@@ -1009,6 +1011,7 @@ async function lagreRad(r){
   try{
     if(forUid)r.fortAv=meg;
     await db.doc(`timer/${hvem()}/rader/${r.id}`).set(r);
+    if(!ny)for(const k of kravGodkjent(hvem(),r.id))await db.doc(`endring/${hvem()}/rader/${k.id}`).set({...k,status:'innsendt',innsendt:Date.now()});
     if(!Object.keys(apne[hvem()]||{}).length) await db.doc(`timer/${hvem()}`).set({aktiv:true});
     status((ny?(erCont(r)?`Saved: 1 × ${r.container} on ${r.prosjekt}.`:'Saved: '+ft(minutter(r))+' h on '+r.prosjekt+'.'):'Entry updated.')+(r.bekreftet?' Confirmed over the legal limits.':''));
     nullstill();
@@ -1059,7 +1062,7 @@ function visMine(){
   const dager={};vis.forEach(r=>(dager[r.dato]=dager[r.dato]||[]).push(r));
   $('mineListe').innerHTML=Object.entries(dager).map(([d,rs])=>`<div class="dag"><span>${esc(dagNavn(d))}</span><span>${ft(rs.filter(r=>!erFri(r)).reduce((s,r)=>s+minutter(r),0))} h</span></div>`+rs.map(r=>{
     const l=erLaast(r),krav=apneKrav(hvem(),r.id);
-    return `<div class="rad"><span class="tid">${erCont(r)?'Container':`${esc(r.start)}–${esc(r.slutt)}`}</span><span class="pr">${erCont(r)?`<span class="merke">${esc(r.container||'')} · 1 pc</span> `:''}${erFri(r)?'Time off from time bank':esc(r.prosjekt)}${+r.reise&&!r.reiseTrukket?`<span class="merke">−${r.reise} min driving</span>`:''}${r.ot?`<span class="merke${otOk(r)?'':' ikkegodkj'}">${r.ot.valg==='timebank'?'Time bank +':'Overtime '}${ft(r.ot.min)} h${otOk(r)?'':' · not approved'}</span>`:''}${r.type==='kjoring'?`<span class="merke">Driving · ${esc(fKm(kmTall(r)))} km</span>`:''}${r.pause?` <small>· ${esc(r.pause)} min break</small>`:''}${l?'<span class="merke">Locked</span>':''}${r.bekreftet?'<span class="merke">Over limit, confirmed</span>':''}</span><span class="t">${erCont(r)?'1 pc':`${erFri(r)?'−':''}${ft(minutter(r))} h`}</span>${r.kommentar?`<span class="km">${esc(r.kommentar)}</span>`:''}${krav.map(k=>`<span class="krav">Change requested ${esc(nar(k.tid))}: ${esc(k.tekst)}</span>`).join('')}<span class="ak">${l?`<button data-k="${esc(r.id)}">Request change</button>`:`<button data-e="${esc(r.id)}">Edit</button><button data-s="${esc(r.id)}">Delete</button>`}</span></div>`;
+    return `<div class="rad"><span class="tid">${erCont(r)?'Container':`${esc(r.start)}–${esc(r.slutt)}`}</span><span class="pr">${erCont(r)?`<span class="merke">${esc(r.container||'')} · 1 pc</span> `:''}${erFri(r)?'Time off from time bank':esc(r.prosjekt)}${+r.reise&&!r.reiseTrukket?`<span class="merke">−${r.reise} min driving</span>`:''}${r.ot?`<span class="merke${otOk(r)?'':' ikkegodkj'}">${r.ot.valg==='timebank'?'Time bank +':'Overtime '}${ft(r.ot.min)} h${otOk(r)?'':' · not approved'}</span>`:''}${r.type==='kjoring'?`<span class="merke">Driving · ${esc(fKm(kmTall(r)))} km</span>`:''}${r.pause?` <small>· ${esc(r.pause)} min break</small>`:''}${l?'<span class="merke">Locked</span>':''}${r.bekreftet?'<span class="merke">Over limit, confirmed</span>':''}</span><span class="t">${erCont(r)?'1 pc':`${erFri(r)?'−':''}${ft(minutter(r))} h`}</span>${r.kommentar?`<span class="km">${esc(r.kommentar)}</span>`:''}${krav.map(k=>`<span class="krav">Change requested ${esc(nar(k.tid))}: ${esc(k.tekst)}<b> · ${k.status==='godkjent'?'Approved: press «Edit & resubmit», correct the entry and save':k.status==='innsendt'?'Resubmitted, waiting for your manager':'Waiting for approval'}</b></span>`).join('')}<span class="ak">${l?(krav.some(k=>k.status==='innsendt')?'':`<button data-k="${esc(r.id)}">Request change</button>`):krav.some(k=>k.status==='godkjent')?`<button data-e="${esc(r.id)}">Edit &amp; resubmit</button>`:`<button data-e="${esc(r.id)}">Edit</button><button data-s="${esc(r.id)}">Delete</button>`}</span></div>`;
   }).join('')).join('');
 }
 $('mineListe').addEventListener('click',async e=>{
@@ -1256,7 +1259,7 @@ function visForesporsler(){
   const krav=uids().flatMap(u=>Object.values(endr[u]||{}).filter(k=>k.status!=='ferdig').map(k=>({...k,uid:u}))).sort((a,b)=>a.tid-b.tid);
   $('foresp').hidden=!krav.length;$('forespAnt').textContent=krav.length?`(${krav.length})`:'';
   $('forespListe').innerHTML=krav.map(k=>{const r=finn(k.uid,k.rad);
-    return `<div class="fr"><span class="hv">${esc(navnPa(k.uid))} · ${esc(kort(k.dato))}${r?` · ${esc(r.start)}–${esc(r.slutt)} · ${esc(r.prosjekt)} · ${ft(minutter(r))} h`:''}</span><small>${esc(nar(k.tid))}</small><span class="tx">${esc(k.tekst)}</span><span class="ak">${r?`<button class="lite" data-ru="${esc(k.uid)}" data-rr="${esc(k.rad)}" data-rk="${esc(k.id)}">Edit entry</button>`:''}<button class="lite" data-fu="${esc(k.uid)}" data-fk="${esc(k.id)}">Mark as done</button></span></div>`}).join('');
+    return `<div class="fr"><span class="hv">${esc(navnPa(k.uid))} · ${esc(kort(k.dato))}${r?` · ${esc(r.start)}–${esc(r.slutt)} · ${esc(r.prosjekt)} · ${ft(minutter(r))} h`:''}</span><small>${esc(nar(k.tid))}</small><span class="tx">${esc(k.tekst)}<b class="kst"> · ${k.status==='godkjent'?'Approved, waiting for the employee to correct it':k.status==='innsendt'?'Resubmitted by the employee, check and accept':'New request'}</b></span><span class="ak">${r?`<button class="lite" data-ru="${esc(k.uid)}" data-rr="${esc(k.rad)}" data-rk="${esc(k.id)}">Edit entry</button>`:''}${r&&k.status!=='godkjent'&&k.status!=='innsendt'?`<button class="lite primar" data-gu="${esc(k.uid)}" data-gk="${esc(k.id)}">Approve, let employee edit</button>`:''}${r&&k.status==='innsendt'?`<button class="lite primar" data-lu="${esc(k.uid)}" data-lk="${esc(k.id)}">Accept and lock</button>`:''}<button class="lite" data-fu="${esc(k.uid)}" data-fk="${esc(k.id)}">${k.status==='innsendt'?'Close without locking':'Reject / mark as done'}</button></span></div>`}).join('');
 }
 function visAmlAdm(){
   const fra=$('fra').value,til=$('til').value,fa=$('fAnsatt').value,w=iso(mandag(new Date()));
@@ -1354,6 +1357,26 @@ $('aLasOpp').addEventListener('click',async()=>{
     if(r.kilde==='laast'){await db.doc(`timer/${uid}/rader/${r.id}`).set(rad);await db.doc(`laast/${uid}/rader/${r.id}`).delete()}
     $('dlgAdm').hidden=true;status(`Unlocked: ${navnPa(uid)} can edit this entry for the next ${OPPLAST_TIMER} hours.`);
   }catch(err){status('Could not unlock. ('+(err?.message||err)+')')}
+});
+
+document.addEventListener('click',async e=>{
+  const b=e.target.closest('button[data-gu],button[data-lu]');if(!b)return;
+  const uid=b.dataset.gu||b.dataset.lu,k=(endr[uid]||{})[b.dataset.gk||b.dataset.lk];if(!k)return;
+  const r=finn(uid,k.rad);if(!r){status('The entry no longer exists.');return}
+  const rad={...r};delete rad.uid;delete rad.kilde;delete rad.m;b.disabled=true;
+  try{
+    if(b.dataset.gu){
+      await db.doc(`opplast/${uid}_${r.id}`).set({uid,id:r.id,til:Date.now()+OPPLAST_TIMER*36e5});
+      if(r.kilde==='laast'){await db.doc(`timer/${uid}/rader/${r.id}`).set(rad);await db.doc(`laast/${uid}/rader/${r.id}`).delete()}
+      await db.doc(`endring/${uid}/rader/${k.id}`).set({...k,status:'godkjent',godkjent:Date.now(),godkjentAv:meg});
+      status(`Approved: ${navnPa(uid)} can now correct the entry and resubmit it (open for ${OPPLAST_TIMER} hours).`);
+    }else{
+      if(r.kilde==='timer'){await db.doc(`laast/${uid}/rader/${r.id}`).set({...rad,laastTid:Date.now()});await db.doc(`timer/${uid}/rader/${r.id}`).delete()}
+      try{await db.doc(`opplast/${uid}_${r.id}`).delete()}catch{}
+      await db.doc(`endring/${uid}/rader/${k.id}`).set({...k,status:'ferdig',ferdig:Date.now()});
+      status('Accepted and locked.');
+    }
+  }catch(err){status('Could not update. ('+(err?.message||err)+')');b.disabled=false}
 });
 
 // Ekte lås: flytter gamle føringer til området bare eieren kan skrive i
@@ -5654,6 +5677,6 @@ async function hentNavn(){
 })();
 }
 </script>
-<script>(function(){var V="1797874537",vist=false;function sjekk(){if(vist)return;fetch("versjon.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(t&&t!==V){vist=true;var b=document.createElement("div");b.className="mt-banner";b.style.cssText="position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9999;background:#F37A0A;color:#141619;padding:10px 16px;border-radius:10px;font-weight:600;display:flex;gap:12px;align-items:center;box-shadow:0 4px 18px rgba(0,0,0,.4)";b.innerHTML="<span>"+(window.mtSprak==="no"?"Ny versjon av appen er klar.":"A new version of the app is ready.")+"</span>";var k=document.createElement("button");k.textContent=window.mtSprak==="no"?"Oppdater":"Update";k.style.cssText="background:#141619;color:#fff;border:0;border-radius:8px;padding:6px 12px;cursor:pointer";k.onclick=function(){k.disabled=true;var uo=new URL(location.href);uo.searchParams.set("v",t);var u=uo.href;try{caches&&caches.keys().then(function(n){n.forEach(function(x){caches.delete(x)})})}catch(e){}fetch(u,{cache:"reload"}).catch(function(){}).then(function(){location.replace(u)})};b.appendChild(k);document.body.appendChild(b)}}).catch(function(){})}sjekk();setInterval(sjekk,180000);document.addEventListener("visibilitychange",function(){if(!document.hidden)sjekk()})})();</script>
+<script>(function(){var V="1797874833",vist=false;function sjekk(){if(vist)return;fetch("versjon.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(t&&t!==V){vist=true;var b=document.createElement("div");b.className="mt-banner";b.style.cssText="position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9999;background:#F37A0A;color:#141619;padding:10px 16px;border-radius:10px;font-weight:600;display:flex;gap:12px;align-items:center;box-shadow:0 4px 18px rgba(0,0,0,.4)";b.innerHTML="<span>"+(window.mtSprak==="no"?"Ny versjon av appen er klar.":"A new version of the app is ready.")+"</span>";var k=document.createElement("button");k.textContent=window.mtSprak==="no"?"Oppdater":"Update";k.style.cssText="background:#141619;color:#fff;border:0;border-radius:8px;padding:6px 12px;cursor:pointer";k.onclick=function(){k.disabled=true;var uo=new URL(location.href);uo.searchParams.set("v",t);var u=uo.href;try{caches&&caches.keys().then(function(n){n.forEach(function(x){caches.delete(x)})})}catch(e){}fetch(u,{cache:"reload"}).catch(function(){}).then(function(){location.replace(u)})};b.appendChild(k);document.body.appendChild(b)}}).catch(function(){})}sjekk();setInterval(sjekk,180000);document.addEventListener("visibilitychange",function(){if(!document.hidden)sjekk()})})();</script>
 </body>
 </html>
