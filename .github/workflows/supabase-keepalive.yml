@@ -12,8 +12,8 @@ jobs:
     steps:
       - name: Ping database
         run: |
-          code=$(curl -s -o /dev/null -w "%{http_code}" \
-            "https://cbovoolnvlvqhwmmjyvw.supabase.co/rest/v1/docs?select=path&limit=1" \
-            -H "apikey: sb_publishable_vs_-eXTVAK1AoCU4KMQTTg_Ghiw_jDl")
-          echo "Svar fra Supabase: $code"
-          test "$code" -lt 500
+          code=$(curl -s -o svar.txt -w "%{http_code}" -X POST \
+            "https://cbovoolnvlvqhwmmjyvw.supabase.co/rest/v1/rpc/keepalive_ping" \
+            -H "apikey: sb_publishable_vs_-eXTVAK1AoCU4KMQTTg_Ghiw_jDl" -H "Content-Type: application/json" -d '{}')
+          echo "Svar fra Supabase: $code $(cat svar.txt)"
+          test "$code" = 200
