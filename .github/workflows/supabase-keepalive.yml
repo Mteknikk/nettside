@@ -1,19 +1,41 @@
-# Holder Supabase-prosjektet aktivt slik at gratisplanen ikke setter det på pause.
-# Kjører en liten spørring mot databasen to ganger i uken. Nøkkelen er den offentlige
-# publishable-nøkkelen som appen allerede bruker, så ingen hemmeligheter trengs.
+# Holder Supabase-prosjektet aktivt slik at gratisplanen ikke setter det på pause (etter 7 dager uten aktivitet).
+# Kjører hver dag, men sjekker først når det sist var ekte aktivitet i appen.
+#  - Har noen brukt appen de siste 5 dagene: telleren regnes som nullstilt, jobben gjør ikke mer.
+#  - Ingen aktivitet på 5 dager eller mer: jobben gjør et ekstra kall slik at prosjektet holdes våkent.
+# Feiler kallet, prøves det inntil 3 ganger. Jobben markeres aldri som feilet, slik at den ikke går i loop
+# eller sender feilmeldinger hver dag. Nøkkelen er den offentlige nøkkelen appen allerede bruker.
 name: Supabase keep-alive
 on:
   schedule:
-    - cron: "17 5 * * 1,4"   # mandag og torsdag ca. kl 06–07 norsk tid
+    - cron: "17 5 * * *"
   workflow_dispatch: {}
+concurrency:
+  group: supabase-keepalive
+  cancel-in-progress: true
 jobs:
   ping:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
-      - name: Ping database
+      - name: Sjekk aktivitet
         run: |
-          code=$(curl -s -o svar.txt -w "%{http_code}" -X POST \
-            "https://cbovoolnvlvqhwmmjyvw.supabase.co/rest/v1/rpc/keepalive_ping" \
-            -H "apikey: sb_publishable_vs_-eXTVAK1AoCU4KMQTTg_Ghiw_jDl" -H "Content-Type: application/json" -d '{}')
-          echo "Svar fra Supabase: $code $(cat svar.txt)"
-          test "$code" = 200
+          URL="https://cbovoolnvlvqhwmmjyvw.supabase.co/rest/v1/rpc"
+          KEY="sb_publishable_vs_-eXTVAK1AoCU4KMQTTg_Ghiw_jDl"
+          kall() { curl -s -m 20 -o svar.json -w "%{http_code}" -X POST "$URL/$1" -H "apikey: $KEY" -H "Content-Type: application/json" -d '{}'; }
+          for forsok in 1 2 3; do
+            code=$(kall keepalive_status)
+            if [ "$code" = "200" ]; then break; fi
+            echo "Forsøk $forsok ga svar $code, prøver igjen om 30 sekunder"; sleep 30
+          done
+          if [ "$code" != "200" ]; then
+            echo "::warning::Fikk ikke kontakt med Supabase (svar $code). Prøver igjen i morgen."
+            exit 0
+          fi
+          dager=$(python3 -c "import json;print(json.load(open('svar.json')).get('dager_siden') or 999)")
+          echo "Siste aktivitet i appen: $dager dager siden"
+          if python3 -c "import sys;sys.exit(0 if float('$dager')<5 else 1)"; then
+            echo "Det har vært aktivitet. Telleren er nullstilt, ingenting mer å gjøre."
+          else
+            code=$(kall keepalive_ping)
+            echo "Ingen aktivitet på $dager dager. Holder prosjektet våkent (svar $code)."
+          fi
