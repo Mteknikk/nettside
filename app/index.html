@@ -102,14 +102,14 @@ details.res-gr{border:1px solid var(--line);border-radius:12px;padding:8px 12px;
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
-<script src="supabase.js?v=1798545588"></script>
-<link rel="stylesheet" href="mt-runtime.css?v=1798545588">
-<script src="mt-sprak.js?v=1798545588"></script>
-<script src="mt-runtime.js?v=1798545588"></script>
-<script src="mt-les.js?v=1798545588"></script>
+<script src="supabase.js?v=1798546284"></script>
+<link rel="stylesheet" href="mt-runtime.css?v=1798546284">
+<script src="mt-sprak.js?v=1798546284"></script>
+<script src="mt-runtime.js?v=1798546284"></script>
+<script src="mt-les.js?v=1798546284"></script>
 <link rel="stylesheet" href="leaflet/leaflet.css">
 <script src="leaflet/leaflet.js"></script>
-<script src="mt-kart.js?v=1798545588"></script>
+<script src="mt-kart.js?v=1798546284"></script>
 
 <style>
 header{padding:28px 0 8px}
@@ -2056,7 +2056,14 @@ const planEnkel=()=>{const v=planInnst?._enkel;return typeof v==='boolean'?v:/te
 const peJobber=()=>Object.values(planJobb).filter(j=>j.tavle==='enkel');
 const peUke=s=>s?ukeNr(pDato(s)):'';
 const peSlutt=j=>j.dato?iso(pPluss(pDato(j.dato),Math.max(1,+j.dager||1)-1)):'';
-const peAnsNavn=id=>id?(ansatte[id]?.navn||'(removed)'):'';
+const peAnsNavn=id=>!id?'':id.startsWith('u:')?(typeof navnPa==='function'&&navnPa(id.slice(2))!=='Unknown employee'?navnPa(id.slice(2)):'Me'):(ansatte[id]?.navn||'(removed)');
+function pePersoner(){
+  const L=Object.values(ansatte).map(a=>({id:a.id,navn:a.navn||'',uid:(()=>{try{return kobling(a)}catch{return ''}})()}));
+  const brukt=new Set(L.map(x=>x.uid).filter(Boolean));
+  const ekstra=[...new Set([meg,...(typeof uids==='function'?uids():[])])].filter(u=>u&&!brukt.has(u)&&!(typeof erPlass==='function'&&erPlass(u)));
+  for(const u of ekstra){let n=typeof navnPa==='function'?navnPa(u):'';if(u===meg&&(!n||n==='Unknown employee'))n='Me';if(n&&n!=='Unknown employee')L.push({id:'u:'+u,navn:n,uid:u})}
+  return L.sort((a,b)=>(b.uid===meg)-(a.uid===meg)||a.navn.localeCompare(b.navn,'nb'));
+}
 const peBil=id=>id&&typeof maskiner!=='undefined'&&maskiner[id]?maskiner[id].navn||'':'';
 function peRadHtml(j){
   const per=peAnsNavn(j.ansatt),bil=peBil(j.bil);
@@ -2115,7 +2122,7 @@ function peDlg(j){
   <label>Planned done<input type="hidden" id="peDato" value="${esc(x.dato||'')}"><button type="button" id="peDatoKnapp" class="pe-datoknapp">${peDatoTekst(x.dato)}</button></label>
   <label>Days<input type="number" id="peDager" min="1" step="1" value="${esc(x.dager||1)}"></label>
   <div id="pePlukk" class="pe-plukk" hidden></div>
-  <label>Done by<select id="peAns"><option value="">Not assigned</option>${Object.values(ansatte).sort((a,b)=>(a.navn||'').localeCompare(b.navn||'','nb')).map(a=>`<option value="${esc(a.id)}"${a.id===x.ansatt?' selected':''}>${esc(a.navn||'')}</option>`).join('')}</select></label>
+  <label>Done by<select id="peAns"><option value="">Not assigned</option>${pePersoner().map(a=>`<option value="${esc(a.id)}"${a.id===x.ansatt?' selected':''}>${esc(a.navn)}${a.uid===meg&&a.navn!=='Me'?' (me)':''}</option>`).join('')}</select></label>
   <label>Vehicle<select id="peBil"><option value="">No vehicle</option>${typeof maskiner!=='undefined'?Object.values(maskiner).sort((a,b)=>(a.navn||'').localeCompare(b.navn||'','nb')).map(m=>`<option value="${esc(m.id)}"${m.id===x.bil?' selected':''}>${esc(m.navn||'')}</option>`).join(''):''}</select></label>
   <label>Status<select id="peStatus">${PE_STATUS.map(([k,n])=>`<option value="${k}"${k===(x.status||'registrert')?' selected':''}>${n}</option>`).join('')}</select></label>
   <label style="grid-column:1/-1">Description<textarea id="peBeskr" rows="3">${esc(x.beskr||'')}</textarea></label>
@@ -5932,6 +5939,6 @@ async function hentNavn(){
 })();
 }
 </script>
-<script>(function(){var V="1798545588",vist=false;function sjekk(){if(vist)return;fetch("versjon.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(t&&t!==V){vist=true;var b=document.createElement("div");b.className="mt-banner";b.style.cssText="position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9999;background:#F37A0A;color:#141619;padding:10px 16px;border-radius:10px;font-weight:600;display:flex;gap:12px;align-items:center;box-shadow:0 4px 18px rgba(0,0,0,.4)";b.innerHTML="<span>"+(window.mtSprak==="no"?"Ny versjon av appen er klar.":"A new version of the app is ready.")+"</span>";var k=document.createElement("button");k.textContent=window.mtSprak==="no"?"Oppdater":"Update";k.style.cssText="background:#141619;color:#fff;border:0;border-radius:8px;padding:6px 12px;cursor:pointer";k.onclick=function(){k.disabled=true;var uo=new URL(location.href);uo.searchParams.set("v",t);var u=uo.href;try{caches&&caches.keys().then(function(n){n.forEach(function(x){caches.delete(x)})})}catch(e){}fetch(u,{cache:"reload"}).catch(function(){}).then(function(){location.replace(u)})};b.appendChild(k);document.body.appendChild(b)}}).catch(function(){})}sjekk();setInterval(sjekk,180000);document.addEventListener("visibilitychange",function(){if(!document.hidden)sjekk()})})();</script>
+<script>(function(){var V="1798546284",vist=false;function sjekk(){if(vist)return;fetch("versjon.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(t&&t!==V){vist=true;var b=document.createElement("div");b.className="mt-banner";b.style.cssText="position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9999;background:#F37A0A;color:#141619;padding:10px 16px;border-radius:10px;font-weight:600;display:flex;gap:12px;align-items:center;box-shadow:0 4px 18px rgba(0,0,0,.4)";b.innerHTML="<span>"+(window.mtSprak==="no"?"Ny versjon av appen er klar.":"A new version of the app is ready.")+"</span>";var k=document.createElement("button");k.textContent=window.mtSprak==="no"?"Oppdater":"Update";k.style.cssText="background:#141619;color:#fff;border:0;border-radius:8px;padding:6px 12px;cursor:pointer";k.onclick=function(){k.disabled=true;var uo=new URL(location.href);uo.searchParams.set("v",t);var u=uo.href;try{caches&&caches.keys().then(function(n){n.forEach(function(x){caches.delete(x)})})}catch(e){}fetch(u,{cache:"reload"}).catch(function(){}).then(function(){location.replace(u)})};b.appendChild(k);document.body.appendChild(b)}}).catch(function(){})}sjekk();setInterval(sjekk,180000);document.addEventListener("visibilitychange",function(){if(!document.hidden)sjekk()})})();</script>
 </body>
 </html>
