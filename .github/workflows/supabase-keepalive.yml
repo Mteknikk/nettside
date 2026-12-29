@@ -1,0 +1,19 @@
+# Holder Supabase-prosjektet aktivt slik at gratisplanen ikke setter det på pause.
+# Kjører en liten spørring mot databasen to ganger i uken. Nøkkelen er den offentlige
+# publishable-nøkkelen som appen allerede bruker, så ingen hemmeligheter trengs.
+name: Supabase keep-alive
+on:
+  schedule:
+    - cron: "17 5 * * 1,4"   # mandag og torsdag ca. kl 06–07 norsk tid
+  workflow_dispatch: {}
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping database
+        run: |
+          code=$(curl -s -o /dev/null -w "%{http_code}" \
+            "https://cbovoolnvlvqhwmmjyvw.supabase.co/rest/v1/docs?select=path&limit=1" \
+            -H "apikey: sb_publishable_vs_-eXTVAK1AoCU4KMQTTg_Ghiw_jDl")
+          echo "Svar fra Supabase: $code"
+          test "$code" -lt 500
