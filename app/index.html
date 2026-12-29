@@ -101,14 +101,14 @@ details.res-gr{border:1px solid var(--line);border-radius:12px;padding:8px 12px;
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
-<script src="supabase.js?v=1798542782"></script>
-<link rel="stylesheet" href="mt-runtime.css?v=1798542782">
-<script src="mt-sprak.js?v=1798542782"></script>
-<script src="mt-runtime.js?v=1798542782"></script>
-<script src="mt-les.js?v=1798542782"></script>
+<script src="supabase.js?v=1798543393"></script>
+<link rel="stylesheet" href="mt-runtime.css?v=1798543393">
+<script src="mt-sprak.js?v=1798543393"></script>
+<script src="mt-runtime.js?v=1798543393"></script>
+<script src="mt-les.js?v=1798543393"></script>
 <link rel="stylesheet" href="leaflet/leaflet.css">
 <script src="leaflet/leaflet.js"></script>
-<script src="mt-kart.js?v=1798542782"></script>
+<script src="mt-kart.js?v=1798543393"></script>
 
 <style>
 header{padding:28px 0 8px}
@@ -1909,7 +1909,11 @@ document.addEventListener('click',async e=>{
 const planRess={},planJobb={};let planTavle='boring',planFra=null,planDagB=34,planSok='',planRessRed=null,planJobbRed=null;
 const PLAN_UKER=10;
 const PLAN_TAVLER={boring:{navn:'Drilling',ress:'Rig',enh:'m'},kollektor:{navn:'Collector installation',ress:'Crew / truck',enh:'m'}};
+let planInnst={};
+const PLAN_RTYPER={rigg:'Rig',person:'Person',lag:'Team',bil:'Vehicle'};
+const planT=k=>{const b=PLAN_TAVLER[k||planTavle]||{},i=planInnst[k||planTavle]||{};return {...b,...i,rtype:i.rtype||(k||planTavle)==='boring'&&'rigg'||'lag',ress:i.ress||b.ress,enh:i.enh||b.enh}};
 function startPlanTavle(){
+  db.doc('innst/plan').onSnapshot(s=>{planInnst=s.exists?s.data():{};tegnPlanHvisApen()},()=>{});
   db.collection('planress').onSnapshot(s=>{for(const k of Object.keys(planRess))delete planRess[k];s.docs.forEach(d=>{planRess[d.id]={...d.data(),id:d.id}});tegnPlanHvisApen()},()=>{});
   db.collection('planjobb').onSnapshot(s=>{for(const k of Object.keys(planJobb))delete planJobb[k];s.docs.forEach(d=>{planJobb[d.id]={...d.data(),id:d.id}});tegnPlanHvisApen()},()=>{});
 }
@@ -1939,7 +1943,7 @@ function planGrunnlag(){
   return ut;
 }
 function tegnPlan(){
-  const el=$('planInnhold');if(!el)return;const T=PLAN_TAVLER[planTavle];const kan=admin;
+  const el=$('planInnhold');if(!el)return;const T=planT();const kan=admin;
   if(!planFra){const m=new Date();m.setHours(0,0,0,0);m.setDate(m.getDate()-((m.getDay()+6)%7));planFra=m}
   const dager=PLAN_UKER*7,W=planDagB,til=pPluss(planFra,dager-1);
   const R=Object.values(planRess).filter(r=>r.tavle===planTavle).sort((a,b)=>(a.omr||'').localeCompare(b.omr||'','nb')||(+a.rekk||0)-(+b.rekk||0)||(a.navn||'').localeCompare(b.navn||'','nb'));
@@ -1964,7 +1968,7 @@ function tegnPlan(){
       const fr=j.type==='fravaer';const g=fr?null:planGrunnlag().find(x=>x.key===j.key);
       return `<button type="button" class="pl-jobb${fr?' fr':''}${j.status==='forelopig'?' forel':''}" ${kan?'draggable="true"':''} data-pljobb="${esc(j.id)}" style="left:${i0*W+1}px;width:${(i1-i0+1)*W-3}px" title="${esc(fr?(j.tekst||'Absence'):`${j.prosjekt} · ${visTall(+j.meter||0)} ${T.enh}`)}">${fr?`<b>Other</b>, ${esc(j.tekst||'')}`:`<b>${g?`${g.ferdig}/${g.n}, `:''}${visTall(+j.meter||0)} ${T.enh}</b>, ${esc(j.adresse||j.prosjekt||'')}`}</button>`}).join('')+planVedFor(r).map(v=>{const s=pDato(v.fra),e=pDato(v.til||v.fra);if(pDagIdx(e)<0||pDagIdx(s)>dager-1)return '';const i0=Math.max(0,pDagIdx(s)),i1=Math.min(dager-1,pDagIdx(e));const t=(typeof VTYPER!=='undefined'&&VTYPER.find(x=>x[0]===v.type)?.[1])||'Maintenance';
       return `<button type="button" class="pl-jobb pl-ved" data-flved="${esc(v.id)}" style="left:${i0*W+1}px;width:${(i1-i0+1)*W-3}px" title="${esc(t+': '+(maskiner[v.maskin]?.navn||'')+(v.beskr?' – '+v.beskr:''))}"><b>🔧 ${esc(t)}</b>, ${esc(maskiner[v.maskin]?.navn||'')}</button>`}).join('');
-    return `<div class="pl-rad"><div class="pl-nav"><button type="button" class="pl-rnavn\" data-plress="${esc(r.id)}">${esc(r.navn||'')}${r.nr?` <small>(${esc(r.nr)})</small>`:''}</button><span class="k">${visTall(+r.kap||0)} ${T.enh}/d</span>${kan?`<button type="button" class="lite pl-pluss" data-plfravaer="${esc(r.id)}" aria-label="Add absence for ${esc(r.navn||'')}">+</button>`:''}</div><div class="pl-tid pl-drop" data-plrad="${esc(r.id)}" style="${bakgrunn};width:${dager*W}px">${jb}</div></div>`};
+    return `<div class="pl-rad"><div class="pl-nav"><button type="button" class="pl-rnavn\" data-plress="${esc(r.id)}">${esc(r.navn||'')}${r.nr?` <small>(${esc(r.nr)})</small>`:''}</button>${r.bil&&typeof maskiner!=='undefined'&&maskiner[r.bil]?`<span class="k pl-bil">🚗 ${esc(maskiner[r.bil].navn||'')}</span>`:''}<span class="k">${visTall(+r.kap||0)} ${T.enh}/d</span>${kan?`<button type="button" class="lite pl-pluss" data-plfravaer="${esc(r.id)}" aria-label="Add absence for ${esc(r.navn||'')}">+</button>`:''}</div><div class="pl-tid pl-drop" data-plrad="${esc(r.id)}" style="${bakgrunn};width:${dager*W}px">${jb}</div></div>`};
   const grunn=planGrunnlag();
   const ikke=grunn.filter(g=>g.rest>0||!g.dyb).filter(g=>!q||nk(g.navn+' '+g.adr).includes(q));
   const uplassert=J.filter(j=>!j.ress||!j.start).filter(treff);
@@ -1972,7 +1976,7 @@ function tegnPlan(){
     <input type="search" id="plSok" placeholder="Find project or address" value="${esc(planSok)}" autocomplete="off" style="max-width:240px">
     <div class="knapper" style="margin:0"><button type="button" data-plnav="-7" aria-label="Previous week">‹</button><button type="button" data-plnav="0">Today</button><button type="button" data-plnav="7" aria-label="Next week">›</button></div>
     <label class="pl-zoom">Zoom<input type="range" id="plZoom" min="18" max="70" value="${W}"></label>
-    ${kan?`<button type="button" id="plNyRess">+ ${esc(T.ress)}</button>`:''}</div>
+    ${kan?`<button type="button" id="plNyRess">+ ${esc(T.ress)}</button><button type="button" class="lite" id="plInnst" title="Board settings">⚙ Settings</button>`:''}</div>
   ${R.length?'':`<p class="tom">No ${esc(T.ress.toLowerCase())}s yet.${kan?` Press «+ ${esc(T.ress)}» to add one, with its capacity in metres per day.`:''}</p>`}
   <div class="pl-wrap"><div class="pl-rad pl-hode"><div class="pl-nav"><b>${esc(skNavnFor('data-mngaa=pl:'+planTavle)||T.navn)}</b></div><div class="pl-tid"><div class="pl-uker">${uh}</div><div class="pl-dager">${dh}</div></div></div>
   ${omrader.map(o=>omrRad(o)+R.filter(r=>(r.omr||'No area')===o).map(ressRad).join('')).join('')}</div>
@@ -1984,7 +1988,7 @@ function tegnPlan(){
 // ---- dialog ----
 function apnePlanDlg(html){$('plDlgInn').innerHTML=html;$('dlgPlan').hidden=false}
 function jobbDlg(j,ny){
-  const T=PLAN_TAVLER[planTavle],R=Object.values(planRess).filter(r=>r.tavle===planTavle);planJobbRed={...j};const fr=j.type==='fravaer';
+  const T=planT(),R=Object.values(planRess).filter(r=>r.tavle===planTavle);planJobbRed={...j};const fr=j.type==='fravaer';
   apnePlanDlg(`<h2 style="grid-column:1/-1">${fr?'Absence':esc(j.prosjekt||'Job')}</h2>${fr?'':`<p class="k" style="grid-column:1/-1">${esc(j.adresse||'')}</p>`}
   <label>${esc(T.ress)}<select id="pjRess"><option value="">Not placed</option>${R.map(r=>`<option value="${esc(r.id)}"${r.id===j.ress?' selected':''}>${esc(r.navn)}${r.nr?' ('+esc(r.nr)+')':''}</option>`).join('')}</select></label>
   <label>Start<input type="date" id="pjStart" value="${esc(j.start||'')}"></label>
@@ -1993,11 +1997,12 @@ function jobbDlg(j,ny){
   <label>Status<select id="pjStatus"><option value="planlagt"${j.status!=='forelopig'?' selected':''}>Planned</option><option value="forelopig"${j.status==='forelopig'?' selected':''}>Preliminary</option></select></label>`}
   <div class="knapper" style="grid-column:1/-1">${admin?`<button type="button" class="primar" id="pjLagre">Save</button>${ny?'':'<button type="button" class="fare" id="pjSlett">Delete</button>'}`:''}<button type="button" data-lukk>Close</button></div>`);
 }
-function ressDlg(r){const T=PLAN_TAVLER[planTavle];planRessRed=r?{...r}:{tavle:planTavle};
+function ressDlg(r){const T=planT();planRessRed=r?{...r}:{tavle:planTavle};
   apnePlanDlg(`<h2 style="grid-column:1/-1">${r?'Edit':'New'} ${esc(T.ress.toLowerCase())}</h2>
-  <label>Name (e.g. the driller)<input id="prNavn" value="${esc(r?.navn||'')}"></label><label>Number<input id="prNr" value="${esc(r?.nr||'')}" placeholder="E.g. 4432"></label>
+  ${T.rtype==='person'?`<label class="full">Employee<select id="prAnsatt"><option value="">Choose …</option>${Object.values(ansatte).sort((a,b)=>(a.navn||'').localeCompare(b.navn||'','nb')).map(a=>`<option value="${esc(a.id)}"${a.id===r?.ansatt?' selected':''}>${esc(a.navn||'')}</option>`).join('')}</select></label>`:''}
+  <label>Name${T.rtype==='rigg'?' (e.g. the driller)':''}<input id="prNavn" value="${esc(r?.navn||'')}"></label><label>Number<input id="prNr" value="${esc(r?.nr||'')}" placeholder="E.g. 4432"></label>
   <label>Capacity (${T.enh} per work day)<input type="number" id="prKap" min="0" step="10" value="${esc(r?.kap||'')}"></label><label>Area<input id="prOmr" value="${esc(r?.omr||'')}" placeholder="E.g. Kløfta"></label>
-  <label>Order<input type="number" id="prRekk" step="1" value="${esc(r?.rekk||0)}"></label><label>Drill unit in the fleet<select id="prEnhet"><option value="">${r&&typeof borenheter!=='undefined'&&!r.enhet&&Object.values(borenheter).some(b=>nk(b.navn||'')===nk(r.navn||''))?'Same name (automatic)':'Not linked'}</option>${typeof borenheter!=='undefined'?Object.values(borenheter).sort((a,b)=>(a.navn||'').localeCompare(b.navn||'','nb')).map(b=>`<option value="${esc(b.id)}"${b.id===r?.enhet?' selected':''}>${esc(b.navn)}</option>`).join(''):''}</select></label><p class="k" style="grid-column:1/-1;margin:0">Maintenance on the unit's machines shows here and blocks capacity. The machines show «on job» or «free» in the fleet.</p>
+  <label>Order<input type="number" id="prRekk" step="1" value="${esc(r?.rekk||0)}"></label>${T.rtype!=='bil'?`<label>Vehicle<select id="prBil"><option value="">No vehicle</option>${typeof maskiner!=='undefined'?Object.values(maskiner).sort((a,b)=>(a.navn||'').localeCompare(b.navn||'','nb')).map(m=>`<option value="${esc(m.id)}"${m.id===r?.bil?' selected':''}>${esc(m.navn||'')}${m.regnr?' · '+esc(m.regnr):''}</option>`).join(''):''}</select></label>`:''}${T.rtype==='rigg'?`<label>Drill unit in the fleet<select id="prEnhet"><option value="">${r&&typeof borenheter!=='undefined'&&!r.enhet&&Object.values(borenheter).some(b=>nk(b.navn||'')===nk(r.navn||''))?'Same name (automatic)':'Not linked'}</option>${typeof borenheter!=='undefined'?Object.values(borenheter).sort((a,b)=>(a.navn||'').localeCompare(b.navn||'','nb')).map(b=>`<option value="${esc(b.id)}"${b.id===r?.enhet?' selected':''}>${esc(b.navn)}</option>`).join(''):''}</select></label><p class="k" style="grid-column:1/-1;margin:0">Maintenance on the unit's machines shows here and blocks capacity. The machines show «on job» or «free» in the fleet.</p>`:''}
   <div class="knapper" style="grid-column:1/-1">${admin?`<button type="button" class="primar" id="prLagre">Save</button>${r?'<button type="button" class="fare" id="prSlett">Delete</button>':''}`:''}<button type="button" data-lukk>Close</button></div>`)}
 function nyJobbFraPro(key,ress,start){const g=planGrunnlag().find(x=>x.key===key);if(!g)return null;
   return {tavle:planTavle,type:'jobb',key:g.key,prosjekt:g.navn,adresse:g.adr,meter:g.rest||0,ress:ress||'',start:start||'',status:'planlagt'}}
@@ -2007,6 +2012,14 @@ document.addEventListener('click',async e=>{
   const t=e.target.closest('[data-pltavle]');if(t){planTavle=t.dataset.pltavle;tegnPlan();return}
   const n=e.target.closest('[data-plnav]');if(n){const v=+n.dataset.plnav;if(!v)planFra=null;else planFra=pPluss(planFra,v);tegnPlan();return}
   if(e.target.id==='plNyRess'){ressDlg(null);return}
+  if(e.target.id==='plInnst'){const T=planT();apnePlanDlg(`<h2 style="grid-column:1/-1">Board settings</h2><p class="k" style="grid-column:1/-1;margin:0">Choose what produces on this board, e.g. rigs or people. Applies to this company only.</p>
+    <label>Who produces<select id="ptType">${Object.entries(PLAN_RTYPER).map(([k,n])=>`<option value="${k}"${k===T.rtype?' selected':''}>${n}s</option>`).join('')}</select></label>
+    <label>Name of one (shown on the button)<input id="ptRess" value="${esc(T.ress||'')}" placeholder="E.g. Person"></label>
+    <label>Unit for capacity<input id="ptEnh" value="${esc(T.enh||'')}" placeholder="E.g. m, h, jobs"></label>
+    <div class="knapper" style="grid-column:1/-1"><button type="button" class="primar" id="ptLagre">Save</button><button type="button" data-lukk>Close</button></div>`);
+    $('ptType').addEventListener('change',()=>{$('ptRess').value=PLAN_RTYPER[$('ptType').value]});return}
+  if(e.target.id==='ptLagre'){const ny={...planInnst,[planTavle]:{rtype:$('ptType').value,ress:$('ptRess').value.trim()||PLAN_RTYPER[$('ptType').value],enh:$('ptEnh').value.trim()||'m'}};
+    try{await db.doc('innst/plan').set(ny);planInnst=ny;$('dlgPlan').hidden=true;tegnPlan();status('Saved.')}catch{status('Could not save. Only admins can change the board.')}return}
   const r=e.target.closest('[data-plress]');if(r){ressDlg(planRess[r.dataset.plress]);return}
   const f=e.target.closest('[data-plfravaer]');if(f){jobbDlg({tavle:planTavle,type:'fravaer',ress:f.dataset.plfravaer,start:iso(pTilVirkedag(new Date())),dager:5,tekst:''},true);return}
   const j=e.target.closest('[data-pljobb]');if(j){jobbDlg(planJobb[j.dataset.pljobb],false);return}
@@ -2016,7 +2029,7 @@ document.addEventListener('click',async e=>{
     if(x.ress&&!x.start){status('Choose a start date.');return}
     try{await lagreJobb(x);$('dlgPlan').hidden=true;status('Saved.')}catch(err){status('Could not save: '+(err?.message||err))}return}
   if(e.target.id==='pjSlett'){bekreft(e.target,'Tap again to delete',async()=>{try{await db.doc(`planjobb/${planJobbRed.id}`).delete();$('dlgPlan').hidden=true}catch{status('Could not delete.')}});return}
-  if(e.target.id==='prLagre'){const x=planRessRed;x.navn=$('prNavn').value.trim();x.nr=$('prNr').value.trim();x.kap=+$('prKap').value||0;x.omr=$('prOmr').value.trim();x.rekk=+$('prRekk').value||0;x.enhet=$('prEnhet')?.value||'';
+  if(e.target.id==='prLagre'){const x=planRessRed;x.navn=$('prNavn').value.trim();x.nr=$('prNr').value.trim();x.kap=+$('prKap').value||0;x.omr=$('prOmr').value.trim();x.rekk=+$('prRekk').value||0;x.enhet=$('prEnhet')?.value||'';x.bil=$('prBil')?.value||'';if($('prAnsatt'))x.ansatt=$('prAnsatt').value;
     if(!x.navn){$('prNavn').focus();return}const id=x.id||nyId();delete x.id;try{await db.doc(`planress/${id}`).set(x);$('dlgPlan').hidden=true;status('Saved.')}catch(err){status('Could not save: '+(err?.message||err))}return}
   if(e.target.id==='prSlett'){bekreft(e.target,'Tap again to delete',async()=>{try{await db.doc(`planress/${planRessRed.id}`).delete();for(const j of Object.values(planJobb))if(j.ress===planRessRed.id)await db.doc(`planjobb/${j.id}`).set({...j,id:undefined,ress:''});$('dlgPlan').hidden=true}catch{status('Could not delete.')}});return}
 });
@@ -2029,6 +2042,8 @@ document.addEventListener('drop',async e=>{const d=e.target.closest?.('.pl-drop'
   try{if(v.startsWith('j:')){const j=planJobb[v.slice(2)];if(!j)return;await lagreJobb({...j,ress:d.dataset.plrad,start:dag})}
     else if(v.startsWith('p:')){const nj=nyJobbFraPro(v.slice(2),d.dataset.plrad,dag);if(!nj)return;if(!nj.meter){jobbDlg(nj,true);return}await lagreJobb(nj)}
   }catch(err){status('Could not move: '+(err?.message||err))}});
+
+document.addEventListener('change',e=>{if(e.target.id==='prAnsatt'&&$('prNavn')){const a=ansatte[e.target.value];if(a)$('prNavn').value=a.navn||''}});
 
 // ===== Maskinpark og vedlikehold =====
 const maskiner={},vedlikehold={},borenheter={},verksteder={},vprogram={};let flUnder='tidslinje',flFane='oversikt',flSok='',flType='',flDager=7,flRed=null;
@@ -5804,6 +5819,6 @@ async function hentNavn(){
 })();
 }
 </script>
-<script>(function(){var V="1798542782",vist=false;function sjekk(){if(vist)return;fetch("versjon.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(t&&t!==V){vist=true;var b=document.createElement("div");b.className="mt-banner";b.style.cssText="position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9999;background:#F37A0A;color:#141619;padding:10px 16px;border-radius:10px;font-weight:600;display:flex;gap:12px;align-items:center;box-shadow:0 4px 18px rgba(0,0,0,.4)";b.innerHTML="<span>"+(window.mtSprak==="no"?"Ny versjon av appen er klar.":"A new version of the app is ready.")+"</span>";var k=document.createElement("button");k.textContent=window.mtSprak==="no"?"Oppdater":"Update";k.style.cssText="background:#141619;color:#fff;border:0;border-radius:8px;padding:6px 12px;cursor:pointer";k.onclick=function(){k.disabled=true;var uo=new URL(location.href);uo.searchParams.set("v",t);var u=uo.href;try{caches&&caches.keys().then(function(n){n.forEach(function(x){caches.delete(x)})})}catch(e){}fetch(u,{cache:"reload"}).catch(function(){}).then(function(){location.replace(u)})};b.appendChild(k);document.body.appendChild(b)}}).catch(function(){})}sjekk();setInterval(sjekk,180000);document.addEventListener("visibilitychange",function(){if(!document.hidden)sjekk()})})();</script>
+<script>(function(){var V="1798543393",vist=false;function sjekk(){if(vist)return;fetch("versjon.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(t&&t!==V){vist=true;var b=document.createElement("div");b.className="mt-banner";b.style.cssText="position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9999;background:#F37A0A;color:#141619;padding:10px 16px;border-radius:10px;font-weight:600;display:flex;gap:12px;align-items:center;box-shadow:0 4px 18px rgba(0,0,0,.4)";b.innerHTML="<span>"+(window.mtSprak==="no"?"Ny versjon av appen er klar.":"A new version of the app is ready.")+"</span>";var k=document.createElement("button");k.textContent=window.mtSprak==="no"?"Oppdater":"Update";k.style.cssText="background:#141619;color:#fff;border:0;border-radius:8px;padding:6px 12px;cursor:pointer";k.onclick=function(){k.disabled=true;var uo=new URL(location.href);uo.searchParams.set("v",t);var u=uo.href;try{caches&&caches.keys().then(function(n){n.forEach(function(x){caches.delete(x)})})}catch(e){}fetch(u,{cache:"reload"}).catch(function(){}).then(function(){location.replace(u)})};b.appendChild(k);document.body.appendChild(b)}}).catch(function(){})}sjekk();setInterval(sjekk,180000);document.addEventListener("visibilitychange",function(){if(!document.hidden)sjekk()})})();</script>
 </body>
 </html>
