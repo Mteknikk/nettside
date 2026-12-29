@@ -97,18 +97,19 @@ details.res-gr{border:1px solid var(--line);border-radius:12px;padding:8px 12px;
 #skjema input,#skjema select{min-width:0;max-width:100%;box-sizing:border-box}#skjema input[type=time],#skjema input[type=date]{-webkit-appearance:none;appearance:none;width:100%}
 .sk-meny{position:fixed;z-index:9999;background:var(--panel,#1c1e22);border:1px solid var(--line,#333);border-radius:14px;padding:14px;display:grid;gap:8px;max-width:280px;box-shadow:0 10px 30px rgba(0,0,0,.5)}.sk-meny small{opacity:.75}.mn-skjult .sk-rad{display:grid;grid-template-columns:1fr auto;gap:6px;align-items:center}.mn-skjult .mn-p{opacity:.7}.mn-skjult .sk-tilbake{font-size:13px;padding:6px 10px}button{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .sk-ny{display:grid;gap:6px}
+.pe-uke{margin:0 0 18px}.pe-uke h3{margin:0 0 8px}.pe-jobb{display:grid;grid-template-columns:150px 1fr auto;gap:10px;align-items:center;width:100%;text-align:left;margin:0 0 6px;padding:10px 12px;border-left:4px solid var(--line)}.pe-jobb .pe-m{display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-end}.st-planlagt{border-left-color:#F37A0A!important}.st-pagar{border-left-color:#4aa3ff!important}.st-utfort{opacity:.6;border-left-color:#5fbf7a!important}.st-registrert{border-left-color:#888!important}@media(max-width:700px){.pe-jobb{grid-template-columns:1fr}.pe-jobb .pe-m{justify-content:flex-start}}.pe-kalhode{display:flex;gap:8px;align-items:center;margin:0 0 10px}.pe-kalhode b{min-width:150px;text-align:center}.pe-kal{display:grid;grid-template-columns:34px repeat(7,minmax(0,1fr));gap:2px}.pe-kh{font-size:12px;opacity:.7;text-align:center;padding:4px 0}.pe-uknr{font-size:12px;font-weight:700;color:#F37A0A;display:flex;align-items:flex-start;justify-content:center;padding-top:6px}.pe-dag{min-height:78px;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:3px;display:flex;flex-direction:column;gap:2px;min-width:0}.pe-dag.ut{opacity:.45}.pe-dag.helg{background:transparent}.pe-dag.idag{outline:2px solid #F37A0A}.pe-dnr{font-size:12px;opacity:.75}.pe-kj{font-size:11px;padding:2px 4px;border-radius:4px;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-left:3px solid var(--line);min-height:0}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
-<script src="supabase.js?v=1798543829"></script>
-<link rel="stylesheet" href="mt-runtime.css?v=1798543829">
-<script src="mt-sprak.js?v=1798543829"></script>
-<script src="mt-runtime.js?v=1798543829"></script>
-<script src="mt-les.js?v=1798543829"></script>
+<script src="supabase.js?v=1798545174"></script>
+<link rel="stylesheet" href="mt-runtime.css?v=1798545174">
+<script src="mt-sprak.js?v=1798545174"></script>
+<script src="mt-runtime.js?v=1798545174"></script>
+<script src="mt-les.js?v=1798545174"></script>
 <link rel="stylesheet" href="leaflet/leaflet.css">
 <script src="leaflet/leaflet.js"></script>
-<script src="mt-kart.js?v=1798543829"></script>
+<script src="mt-kart.js?v=1798545174"></script>
 
 <style>
 header{padding:28px 0 8px}
@@ -1943,6 +1944,7 @@ function planGrunnlag(){
   return ut;
 }
 function tegnPlan(){
+  if(planEnkel()){tegnPlanEnkel();return}
   const el=$('planInnhold');if(!el)return;const T=planT();const kan=admin;
   if(!planFra){const m=new Date();m.setHours(0,0,0,0);m.setDate(m.getDate()-((m.getDay()+6)%7));planFra=m}
   const dager=PLAN_UKER*7,W=planDagB,til=pPluss(planFra,dager-1);
@@ -2013,12 +2015,13 @@ document.addEventListener('click',async e=>{
   const n=e.target.closest('[data-plnav]');if(n){const v=+n.dataset.plnav;if(!v)planFra=null;else planFra=pPluss(planFra,v);tegnPlan();return}
   if(e.target.id==='plNyRess'){ressDlg(null);return}
   if(e.target.id==='plInnst'){const T=planT();apnePlanDlg(`<h2 style="grid-column:1/-1">Board settings</h2><p class="k" style="grid-column:1/-1;margin:0">Choose what produces on this board, e.g. rigs or people. Applies to this company only.</p>
+    <label class="chk" style="grid-column:1/-1"><input type="checkbox" id="ptEnkel"${planEnkel()?' checked':''}> Simple job list (register jobs with planned date, BAS21 order and one person; no capacity board)</label>
     <label>Who produces<select id="ptType">${Object.entries(PLAN_RTYPER).map(([k,n])=>`<option value="${k}"${k===T.rtype?' selected':''}>${n}s</option>`).join('')}</select></label>
     <label>Name of one (shown on the button)<input id="ptRess" value="${esc(T.ress||'')}" placeholder="E.g. Person"></label>
     <label>Unit for capacity<input id="ptEnh" value="${esc(T.enh||'')}" placeholder="E.g. m, h, jobs"></label>
     <div class="knapper" style="grid-column:1/-1"><button type="button" class="primar" id="ptLagre">Save</button><button type="button" data-lukk>Close</button></div>`);
     $('ptType').addEventListener('change',()=>{$('ptRess').value=PLAN_RTYPER[$('ptType').value]});return}
-  if(e.target.id==='ptLagre'){const ny={...planInnst,[planTavle]:{rtype:$('ptType').value,ress:$('ptRess').value.trim()||PLAN_RTYPER[$('ptType').value],enh:$('ptEnh').value.trim()||'m'}};
+  if(e.target.id==='ptLagre'){const ny={...planInnst,_enkel:$('ptEnkel').checked,[planTavle]:{rtype:$('ptType').value,ress:$('ptRess').value.trim()||PLAN_RTYPER[$('ptType').value],enh:$('ptEnh').value.trim()||'m'}};
     try{await db.doc('innst/plan').set(ny);planInnst=ny;$('dlgPlan').hidden=true;tegnPlan();status('Saved.')}catch{status('Could not save. Only admins can change the board.')}return}
   const r=e.target.closest('[data-plress]');if(r){ressDlg(planRess[r.dataset.plress]);return}
   const f=e.target.closest('[data-plfravaer]');if(f){jobbDlg({tavle:planTavle,type:'fravaer',ress:f.dataset.plfravaer,start:iso(pTilVirkedag(new Date())),dager:5,tekst:''},true);return}
@@ -2044,6 +2047,88 @@ document.addEventListener('drop',async e=>{const d=e.target.closest?.('.pl-drop'
   }catch(err){status('Could not move: '+(err?.message||err))}});
 
 document.addEventListener('change',e=>{if(e.target.id==='prAnsatt'&&$('prNavn')){const a=ansatte[e.target.value];if(a)$('prNavn').value=a.navn||''}});
+
+// ===== Enkel jobbplanlegging (M Teknikk): registrer jobb, planlagt utført, BAS21-ordre, én person =====
+let peVis='liste',peMnd=null,peFilter='aktive',peRed=null;
+const PE_STATUS=[['registrert','Registered'],['planlagt','Planned'],['pagar','In progress'],['utfort','Done']];
+const peStatusNavn=s=>(PE_STATUS.find(x=>x[0]===s)||PE_STATUS[0])[1];
+const planEnkel=()=>{const v=planInnst?._enkel;return typeof v==='boolean'?v:/teknikk/i.test(window.MT?.firma?.name||'')};
+const peJobber=()=>Object.values(planJobb).filter(j=>j.tavle==='enkel');
+const peUke=s=>s?ukeNr(pDato(s)):'';
+const peSlutt=j=>j.dato?iso(pPluss(pDato(j.dato),Math.max(1,+j.dager||1)-1)):'';
+const peAnsNavn=id=>id?(ansatte[id]?.navn||'(removed)'):'';
+const peBil=id=>id&&typeof maskiner!=='undefined'&&maskiner[id]?maskiner[id].navn||'':'';
+function peRadHtml(j){
+  const per=peAnsNavn(j.ansatt),bil=peBil(j.bil);
+  return `<button type="button" class="pe-jobb st-${esc(j.status||'registrert')}" data-pejobb="${esc(j.id)}">
+    <span class="pe-d">${j.dato?`${esc(kort(j.dato))}${+j.dager>1?' – '+esc(kort(peSlutt(j))):''}`:'Not scheduled'}</span>
+    <span class="pe-t"><b>${esc(j.tittel||j.prosjekt||'Job')}</b>${j.adresse?` <span class="k">· ${esc(j.adresse)}</span>`:''}</span>
+    <span class="pe-m">${j.ordre?`<span class="merke">BAS21 ${esc(j.ordre)}</span>`:'<span class="merke ikkegodkj">No order no.</span>'}${per?`<span class="merke">👷 ${esc(per)}</span>`:''}${bil?`<span class="merke">🚗 ${esc(bil)}</span>`:''}<span class="merke pe-st">${esc(peStatusNavn(j.status))}</span></span></button>`;
+}
+function peListe(J){
+  const uten=J.filter(j=>!j.dato),med=J.filter(j=>j.dato).sort((a,b)=>a.dato.localeCompare(b.dato));
+  const uker={};for(const j of med){const d=pDato(j.dato),m=pPluss(d,-((d.getDay()+6)%7)),k=iso(m);(uker[k]=uker[k]||[]).push(j)}
+  let h='';
+  if(uten.length)h+=`<div class="pe-uke"><h3>Not scheduled <span class="k">(${uten.length})</span></h3>${uten.map(peRadHtml).join('')}</div>`;
+  for(const[k,L]of Object.entries(uker)){const m=pDato(k);h+=`<div class="pe-uke"><h3>Week ${ukeNr(m)} <span class="k">· ${esc(kort(k))} – ${esc(kort(iso(pPluss(m,6))))}</span></h3>${L.map(peRadHtml).join('')}</div>`}
+  return h||'<p class="tom">No jobs yet. Press «+ New job» to register one.</p>';
+}
+function peKalender(J){
+  if(!peMnd){const d=new Date();peMnd=new Date(d.getFullYear(),d.getMonth(),1)}
+  const f=new Date(peMnd),start=pPluss(f,-((f.getDay()+6)%7)),idag=iso(new Date());
+  const MN=['January','February','March','April','May','June','July','August','September','October','November','December'];
+  let h=`<div class="pe-kalhode"><button type="button" data-pemnd="-1" aria-label="Previous month">‹</button><b>${MN[f.getMonth()]} ${f.getFullYear()}</b><button type="button" data-pemnd="1" aria-label="Next month">›</button><button type="button" class="lite" data-pemnd="0">Today</button></div>
+  <div class="pe-kal"><div class="pe-kh">Wk</div>${['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(d=>`<div class="pe-kh">${d}</div>`).join('')}`;
+  for(let w=0;w<6;w++){const m=pPluss(start,w*7);if(w>3&&m.getMonth()!==f.getMonth()&&m>f)break;
+    h+=`<div class="pe-uknr">${ukeNr(m)}</div>`;
+    for(let i=0;i<7;i++){const d=pPluss(m,i),D=iso(d);const her=J.filter(j=>j.dato&&j.dato<=D&&peSlutt(j)>=D);
+      h+=`<div class="pe-dag${d.getMonth()!==f.getMonth()?' ut':''}${D===idag?' idag':''}${i>4?' helg':''}"><span class="pe-dnr">${d.getDate()}</span>${her.map(j=>`<button type="button" class="pe-kj st-${esc(j.status||'registrert')}" data-pejobb="${esc(j.id)}" title="${esc((j.tittel||'')+(j.ordre?' · BAS21 '+j.ordre:''))}">${esc(j.tittel||j.prosjekt||'Job')}</button>`).join('')}</div>`}
+  }
+  return h+'</div>';
+}
+function tegnPlanEnkel(){
+  const el=$('planInnhold');if(!el)return;const kan=admin;
+  let J=peJobber();if(peFilter==='aktive')J=J.filter(j=>j.status!=='utfort');else if(peFilter==='utfort')J=J.filter(j=>j.status==='utfort');
+  const q=nk(planSok||'');if(q)J=J.filter(j=>nk([j.tittel,j.adresse,j.ordre,j.prosjekt,j.beskr,peAnsNavn(j.ansatt)].join(' ')).includes(q));
+  el.innerHTML=`<div class="tabhode"><h2 style="margin:0">Jobs</h2>${kan?'<button type="button" class="primar" id="peNy">+ New job</button>':''}</div>
+  <div class="pl-verktoy" style="margin:10px 0 14px"><div class="knapper" style="margin:0"><button type="button" data-pevis="liste" class="${peVis==='liste'?'primar':''}">List</button><button type="button" data-pevis="kal" class="${peVis==='kal'?'primar':''}">Calendar</button></div>
+    <select id="peFilter" style="max-width:170px"><option value="aktive"${peFilter==='aktive'?' selected':''}>Not done</option><option value="alle"${peFilter==='alle'?' selected':''}>All jobs</option><option value="utfort"${peFilter==='utfort'?' selected':''}>Done</option></select>
+    <input type="search" id="plSok" placeholder="Find job, address or order" value="${esc(planSok||'')}" autocomplete="off" style="max-width:240px">
+    ${kan?'<button type="button" class="lite" id="plInnst">⚙ Settings</button>':''}</div>
+  ${peVis==='kal'?peKalender(J):peListe(J)}`;
+}
+function peDlg(j){
+  const ny=!j;peRed=j?{...j}:{tavle:'enkel',type:'jobb',status:'registrert',dager:1};const x=peRed;
+  apnePlanDlg(`<h2 style="grid-column:1/-1">${ny?'New job':'Job'}</h2>
+  <label style="grid-column:1/-1">Job / customer<input id="peTittel" value="${esc(x.tittel||'')}" placeholder="E.g. Alarm service, Hansen"></label>
+  <label>Order no. (BAS21)<input id="peOrdre" value="${esc(x.ordre||'')}" placeholder="E.g. 10234" inputmode="numeric"></label>
+  <label>Project no.<input id="peProsj" list="prosjektliste" value="${esc(x.prosjekt||'')}" autocomplete="off"></label>
+  <label style="grid-column:1/-1">Address<input id="peAdr" value="${esc(x.adresse||'')}"></label>
+  <label>Planned done<input type="date" id="peDato" value="${esc(x.dato||'')}"><small class="k" id="peUke">${x.dato?'Week '+peUke(x.dato):''}</small></label>
+  <label>Days<input type="number" id="peDager" min="1" step="1" value="${esc(x.dager||1)}"></label>
+  <label>Done by<select id="peAns"><option value="">Not assigned</option>${Object.values(ansatte).sort((a,b)=>(a.navn||'').localeCompare(b.navn||'','nb')).map(a=>`<option value="${esc(a.id)}"${a.id===x.ansatt?' selected':''}>${esc(a.navn||'')}</option>`).join('')}</select></label>
+  <label>Vehicle<select id="peBil"><option value="">No vehicle</option>${typeof maskiner!=='undefined'?Object.values(maskiner).sort((a,b)=>(a.navn||'').localeCompare(b.navn||'','nb')).map(m=>`<option value="${esc(m.id)}"${m.id===x.bil?' selected':''}>${esc(m.navn||'')}</option>`).join(''):''}</select></label>
+  <label>Status<select id="peStatus">${PE_STATUS.map(([k,n])=>`<option value="${k}"${k===(x.status||'registrert')?' selected':''}>${n}</option>`).join('')}</select></label>
+  <label style="grid-column:1/-1">Description<textarea id="peBeskr" rows="3">${esc(x.beskr||'')}</textarea></label>
+  <div class="knapper" style="grid-column:1/-1">${admin?`<button type="button" class="primar" id="peLagre">Save</button>${ny?'':'<button type="button" class="fare" id="peSlett">Delete</button>'}`:''}<button type="button" data-lukk>Close</button></div>`);
+}
+document.addEventListener('input',e=>{if(e.target.id==='peDato'&&$('peUke'))$('peUke').textContent=e.target.value?'Week '+peUke(e.target.value):''});
+document.addEventListener('change',e=>{if(e.target.id==='peFilter'){peFilter=e.target.value;tegnPlanEnkel()}});
+document.addEventListener('click',async e=>{
+  if(!$('vPlan')||$('vPlan').hidden&&!e.target.closest('#dlgPlan'))return;
+  if(e.target.id==='peNy'){peDlg(null);return}
+  const v=e.target.closest('[data-pevis]');if(v){peVis=v.dataset.pevis;tegnPlanEnkel();return}
+  const m=e.target.closest('[data-pemnd]');if(m){const n=+m.dataset.pemnd;if(!n){const d=new Date();peMnd=new Date(d.getFullYear(),d.getMonth(),1)}else peMnd=new Date(peMnd.getFullYear(),peMnd.getMonth()+n,1);tegnPlanEnkel();return}
+  const j=e.target.closest('[data-pejobb]');if(j){const x=planJobb[j.dataset.pejobb];if(x)peDlg(x);return}
+  if(e.target.id==='peLagre'){const x=peRed;if(!x)return;
+    x.tittel=$('peTittel').value.trim();x.ordre=$('peOrdre').value.trim();x.prosjekt=$('peProsj').value.trim();x.adresse=$('peAdr').value.trim();x.dato=$('peDato').value;x.start=x.dato;
+    x.dager=Math.max(1,+$('peDager').value||1);x.ansatt=$('peAns').value;x.bil=$('peBil').value;x.status=$('peStatus').value;x.beskr=$('peBeskr').value.trim();
+    if(x.status==='registrert'&&x.dato)x.status='planlagt';
+    if(!x.tittel&&!x.prosjekt){$('peTittel').focus();status('Give the job a name.');return}
+    const id=x.id||nyId();const d={...x};delete d.id;if(!d.opprettet)d.opprettet=Date.now();d.endret=Date.now();
+    try{await db.doc(`planjobb/${id}`).set(d);$('dlgPlan').hidden=true;status('Job saved'+(x.dato?` for week ${peUke(x.dato)}.`:'.'))}catch(err){status('Could not save: '+(err?.message||err))}return}
+  if(e.target.id==='peSlett'){bekreft(e.target,'Tap again to delete',async()=>{try{await db.doc(`planjobb/${peRed.id}`).delete();$('dlgPlan').hidden=true;status('Job deleted.')}catch{status('Could not delete.')}});return}
+});
 
 // ===== Maskinpark og vedlikehold =====
 const maskiner={},vedlikehold={},borenheter={},verksteder={},vprogram={};let flUnder='tidslinje',flFane='oversikt',flSok='',flType='',flDager=7,flRed=null;
@@ -5821,6 +5906,6 @@ async function hentNavn(){
 })();
 }
 </script>
-<script>(function(){var V="1798543829",vist=false;function sjekk(){if(vist)return;fetch("versjon.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(t&&t!==V){vist=true;var b=document.createElement("div");b.className="mt-banner";b.style.cssText="position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9999;background:#F37A0A;color:#141619;padding:10px 16px;border-radius:10px;font-weight:600;display:flex;gap:12px;align-items:center;box-shadow:0 4px 18px rgba(0,0,0,.4)";b.innerHTML="<span>"+(window.mtSprak==="no"?"Ny versjon av appen er klar.":"A new version of the app is ready.")+"</span>";var k=document.createElement("button");k.textContent=window.mtSprak==="no"?"Oppdater":"Update";k.style.cssText="background:#141619;color:#fff;border:0;border-radius:8px;padding:6px 12px;cursor:pointer";k.onclick=function(){k.disabled=true;var uo=new URL(location.href);uo.searchParams.set("v",t);var u=uo.href;try{caches&&caches.keys().then(function(n){n.forEach(function(x){caches.delete(x)})})}catch(e){}fetch(u,{cache:"reload"}).catch(function(){}).then(function(){location.replace(u)})};b.appendChild(k);document.body.appendChild(b)}}).catch(function(){})}sjekk();setInterval(sjekk,180000);document.addEventListener("visibilitychange",function(){if(!document.hidden)sjekk()})})();</script>
+<script>(function(){var V="1798545174",vist=false;function sjekk(){if(vist)return;fetch("versjon.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(t&&t!==V){vist=true;var b=document.createElement("div");b.className="mt-banner";b.style.cssText="position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9999;background:#F37A0A;color:#141619;padding:10px 16px;border-radius:10px;font-weight:600;display:flex;gap:12px;align-items:center;box-shadow:0 4px 18px rgba(0,0,0,.4)";b.innerHTML="<span>"+(window.mtSprak==="no"?"Ny versjon av appen er klar.":"A new version of the app is ready.")+"</span>";var k=document.createElement("button");k.textContent=window.mtSprak==="no"?"Oppdater":"Update";k.style.cssText="background:#141619;color:#fff;border:0;border-radius:8px;padding:6px 12px;cursor:pointer";k.onclick=function(){k.disabled=true;var uo=new URL(location.href);uo.searchParams.set("v",t);var u=uo.href;try{caches&&caches.keys().then(function(n){n.forEach(function(x){caches.delete(x)})})}catch(e){}fetch(u,{cache:"reload"}).catch(function(){}).then(function(){location.replace(u)})};b.appendChild(k);document.body.appendChild(b)}}).catch(function(){})}sjekk();setInterval(sjekk,180000);document.addEventListener("visibilitychange",function(){if(!document.hidden)sjekk()})})();</script>
 </body>
 </html>
