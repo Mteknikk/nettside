@@ -581,6 +581,10 @@
         ut[m.user_id] = n; if (m.legacy_uid) ut[m.legacy_uid] = n;
       }
       const r = {}; for (const i of ids || []) if (ut[i]) r[i] = ut[i]; return r;
+    },
+    async members() {
+      const { data } = await sb.from('members').select('user_id, legacy_uid, name, email, status').eq('company_id', MT.firmaId);
+      return (data || []).filter(m => m.status === 'approved').map(m => ({ id: m.legacy_uid || m.user_id, name: m.name || (m.email || '').split('@')[0], email: m.email || '' }));
     }
   };
   function navnAv() { return MT.medlemmer?.find(m => m.company_id === MT.firmaId)?.name || ''; }
