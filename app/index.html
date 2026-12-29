@@ -101,14 +101,14 @@ details.res-gr{border:1px solid var(--line);border-radius:12px;padding:8px 12px;
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
-<script src="supabase.js?v=1798543393"></script>
-<link rel="stylesheet" href="mt-runtime.css?v=1798543393">
-<script src="mt-sprak.js?v=1798543393"></script>
-<script src="mt-runtime.js?v=1798543393"></script>
-<script src="mt-les.js?v=1798543393"></script>
+<script src="supabase.js?v=1798543829"></script>
+<link rel="stylesheet" href="mt-runtime.css?v=1798543829">
+<script src="mt-sprak.js?v=1798543829"></script>
+<script src="mt-runtime.js?v=1798543829"></script>
+<script src="mt-les.js?v=1798543829"></script>
 <link rel="stylesheet" href="leaflet/leaflet.css">
 <script src="leaflet/leaflet.js"></script>
-<script src="mt-kart.js?v=1798543393"></script>
+<script src="mt-kart.js?v=1798543829"></script>
 
 <style>
 header{padding:28px 0 8px}
@@ -2456,8 +2456,8 @@ document.addEventListener('click',async e=>{
   const pg=e.target.closest('[data-psgaa]');if(pg){e.preventDefault();$('psf_'+pg.dataset.psgaa)?.scrollIntoView({behavior:'smooth',block:'start'});return}
   const ps=e.target.closest('[data-psstad]');if(ps){const x=prosjektData()[aktivPro];if(x)psStadVis[psDk(x.key)]=ps.dataset.psstad;tegnProsjekter();return}
   const pi=e.target.closest('[data-psinfo]');if(pi){const [key,gr]=pi.dataset.psinfo.split('|'),dk=psDk(key),i=prosjInfo[dk]||{};psRed={key,dk};
-    const F=PS_GRUPPER[gr]||Object.values(PS_GRUPPER).flatMap(g=>g.f);const tittel=PS_GRUPPER[gr]?.t||'Project information';
-    const felt=([id,t,typ,bred])=>{const v=i[id];if(typ==='chk')return `<label class="chk"${bred?' style="grid-column:1/-1"':''}><input type="checkbox" id="pi_${id}"${v?' checked':''}> ${esc(t)}</label>`;
+    const F=PS_GRUPPER[gr]?.f||Object.values(PS_GRUPPER).flatMap(g=>g.f);const tittel=PS_GRUPPER[gr]?.t||'Project information';
+    const felt=([id,t,typ,bred])=>{t=skLblTekst(t);const v=i[id];if(typ==='chk')return `<label class="chk"${bred?' style="grid-column:1/-1"':''}><input type="checkbox" id="pi_${id}"${v?' checked':''}> ${esc(t)}</label>`;
       if(typ==='txt')return `<label style="grid-column:1/-1">${esc(t)}<textarea id="pi_${id}" rows="3">${esc(v||'')}</textarea></label>`;
       return `<label${bred?' style="grid-column:1/-1"':''}>${esc(t)}<input id="pi_${id}"${typ?` type="${typ}"`:''} value="${esc(v||'')}"${id==='pl'||id==='selger'||id==='prosjekterende'?' list="psPersoner"':''}></label>`};
     const pers=[...new Set([...Object.values(prosjInfo).flatMap(z=>[z.pl,z.selger,z.prosjekterende]),...(typeof ansatte==='object'&&ansatte?Object.values(ansatte).map(a=>a?.navn):[])].filter(Boolean))].sort();
@@ -2502,7 +2502,7 @@ let prFane='liste',pgFane='info',pgUnder={info:'generelt',okonomi:'faktura'},pgA
 const PG_FANER=[['info','Basic information',[['generelt','General'],['bronner','Wells and reports']]],['plan','Schedule',[]],['okonomi','Financial',[['faktura','Invoicing plan'],['kost','Costs & hours']]]];
 const pgVal=v=>v===undefined||v===null||v===''?'–':esc(String(v));
 function pgKort(key,tittel,felt,gruppe,ekstra=''){
-  return `<div class="pg-kort"><div class="pg-kh"><h3>${esc(tittel)}</h3>${gruppe?`<button type="button" class="pg-red" data-psinfo="${esc(key)}|${esc(gruppe)}" title="Edit" aria-label="Edit ${esc(tittel)}">✎</button>`:''}</div><div class="pg-felt">${felt.map(([t,v,html])=>`<div${html==='bred'?' class="bred"':''}><span>${esc(t)}</span><b>${html===true?(v||'–'):pgVal(v)}</b></div>`).join('')}</div>${ekstra}</div>`;
+  return `<div class="pg-kort"><div class="pg-kh"><h3>${esc(tittel)}</h3>${gruppe?`<button type="button" class="pg-red" data-psinfo="${esc(key)}|${esc(gruppe)}" title="Edit" aria-label="Edit ${esc(tittel)}">✎</button>`:''}</div><div class="pg-felt">${felt.map(([t,v,html])=>`<div${html==='bred'?' class="bred"':''} data-sklbl="${esc(t)}"><span>${esc(t)}</span><b>${html===true?(v||'–'):pgVal(v)}</b></div>`).join('')}</div>${ekstra}</div>`;
 }
 function pgNavn(x){const dk=docKey(x.key),a=proAdr[dk]||{},bp=bronnPro[dk]||{};const n=a.adresse||bp.adresse||'';return n&&nk(n)!==nk(x.navn)?n:''}
 function pgBoreDatoer(dk){const bp=bronnPro[dk]||{},n=+bp.antall||0;let a='',b='';for(let i=1;i<=n;i++){const d=bronner[`${dk}_b${i}`]?.boredato;if(d){if(!a||d<a)a=d;if(!b||d>b)b=d}}return a?`${kort(a)}${b!==a?' – '+kort(b):''}`:''}
@@ -2662,6 +2662,7 @@ const skCss=v=>String(v).replace(/["\\]/g,'\\$&');
 // Nøkkel for en knapp: menypunkt, fane i en rad med søsken med samme data-attributt, eller nav-knapp med id
 function skNokkel(b){
   if(!b||b.closest('.dlg,form,.sk-meny,.mn-skjult'))return null;
+  if(b.dataset.sklbl)return {attr:'data-sklbl',val:b.dataset.sklbl};
   if(b.dataset.mngaa)return b.dataset.mngaa==='res:+'?null:{attr:'data-mngaa',val:b.dataset.mngaa};
   const p=b.parentElement;if(!p)return null;
   const sos=[...p.children].filter(x=>x.tagName==='BUTTON');if(sos.length<2)return null;
@@ -2687,7 +2688,7 @@ async function skLagre(liste,navn){
   catch{status('Could not save. Only admins can hide functions.');return false}
 }
 function skSted(b){const v=b.closest('section,[id^="v"]');const h=v&&v.querySelector('h1,h2');return h?h.textContent.trim().slice(0,60):''}
-function skNavn(b){return (b.innerText||b.textContent||'').replace(/›/g,'').replace(/\s+/g,' ').trim().slice(0,60)}
+function skNavn(b){if(b.dataset.sklbl){const t=skTekstNode(b);return (t?t.nodeValue:b.dataset.sklbl).trim()}return (b.innerText||b.textContent||'').replace(/›/g,'').replace(/\s+/g,' ').trim().slice(0,60)}
 // Inaktiv-gruppe i sidemenyen
 function skMenyGruppe(){
   if(!skjulListe.length)return '';
@@ -2729,7 +2730,7 @@ function skVisValg(b,x,y){
 }
 document.addEventListener('pointerdown',e=>{
   if(e.pointerType==='mouse')return;
-  const b=e.target.closest('button');if(!b||!skKanEndre()||!skNokkel(b))return;
+  const b=e.target.closest('[data-sklbl],button');if(!b||!skKanEndre()||!skNokkel(b))return;
   skStart={x:e.clientX,y:e.clientY};clearTimeout(skTimer);
   skTimer=setTimeout(()=>{skTimer=null;skHindreKlikk=true;setTimeout(()=>skHindreKlikk=false,900);if(navigator.vibrate)try{navigator.vibrate(20)}catch{};skVisValg(b,skStart.x,skStart.y)},600);
 },{passive:true});
@@ -2737,7 +2738,7 @@ document.addEventListener('pointermove',e=>{if(skTimer&&skStart&&Math.hypot(e.cl
 ['pointerup','pointercancel','scroll'].forEach(t=>document.addEventListener(t,()=>{if(skTimer){clearTimeout(skTimer);skTimer=null}},{passive:true,capture:true}));
 document.addEventListener('click',e=>{if(skHindreKlikk){skHindreKlikk=false;if(!e.target.closest('.sk-meny')){e.preventDefault();e.stopPropagation()}}},true);
 document.addEventListener('contextmenu',e=>{
-  const b=e.target.closest('button');if(!b||!skKanEndre()||!skNokkel(b))return;
+  const b=e.target.closest('[data-sklbl],button');if(!b||!skKanEndre()||!skNokkel(b))return;
   e.preventDefault();if(skTimer){clearTimeout(skTimer);skTimer=null}skVisValg(b,e.clientX,e.clientY);
 });
 
@@ -2751,11 +2752,12 @@ function skBrukNavn(){
   for(const[k,tekst]of Object.entries(skjulNavn)){
     const i=k.indexOf('=');if(i<0)continue;const attr=k.slice(0,i),val=k.slice(i+1);
     const sel=[skSel({attr,val})];if(attr==='data-mngaa'&&val.startsWith('pl:'))sel.push(`[data-pltavle="${skCss(val.slice(3))}"]`);
-    document.querySelectorAll(sel.join(',')).forEach(el=>{if(el.tagName==='BUTTON'&&!el.closest('.sk-meny')&&skTekstNode(el)?.nodeValue!==tekst)skSettTekst(el,tekst)});
+    document.querySelectorAll(sel.join(',')).forEach(el=>{if((el.tagName==='BUTTON'||el.dataset.sklbl)&&!el.closest('.sk-meny')&&skTekstNode(el)?.nodeValue!==tekst)skSettTekst(el,tekst)});
   }
 }
 function skNokkelEnkel(el){if(el.dataset.mngaa)return {attr:'data-mngaa',val:el.dataset.mngaa};if(el.dataset.pltavle)return {attr:'data-pltavle',val:el.dataset.pltavle};return skNokkel(el)}
 let skRaf=0;new MutationObserver(()=>{if(skRaf||!Object.keys(skjulNavn).length&&!document.querySelector('[data-skt]'))return;skRaf=requestAnimationFrame(()=>{skRaf=0;skBrukNavn()})}).observe(document.documentElement,{childList:true,subtree:true,characterData:true});
+function skLblTekst(t){for(const[k,v]of Object.entries(skjulNavn)){if(!k.startsWith('data-sklbl='))continue;const o=k.slice(11);if(t===o||t.startsWith(o+' '))return v+t.slice(o.length)}return t}
 
 // ================= Resepter (asfalt): verk → masser → resepter =================
 const resVerkL={},resepter={},havarier={};let resFane='resept',resVerk='',resStartet=false,resApen={};
@@ -5819,6 +5821,6 @@ async function hentNavn(){
 })();
 }
 </script>
-<script>(function(){var V="1798543393",vist=false;function sjekk(){if(vist)return;fetch("versjon.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(t&&t!==V){vist=true;var b=document.createElement("div");b.className="mt-banner";b.style.cssText="position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9999;background:#F37A0A;color:#141619;padding:10px 16px;border-radius:10px;font-weight:600;display:flex;gap:12px;align-items:center;box-shadow:0 4px 18px rgba(0,0,0,.4)";b.innerHTML="<span>"+(window.mtSprak==="no"?"Ny versjon av appen er klar.":"A new version of the app is ready.")+"</span>";var k=document.createElement("button");k.textContent=window.mtSprak==="no"?"Oppdater":"Update";k.style.cssText="background:#141619;color:#fff;border:0;border-radius:8px;padding:6px 12px;cursor:pointer";k.onclick=function(){k.disabled=true;var uo=new URL(location.href);uo.searchParams.set("v",t);var u=uo.href;try{caches&&caches.keys().then(function(n){n.forEach(function(x){caches.delete(x)})})}catch(e){}fetch(u,{cache:"reload"}).catch(function(){}).then(function(){location.replace(u)})};b.appendChild(k);document.body.appendChild(b)}}).catch(function(){})}sjekk();setInterval(sjekk,180000);document.addEventListener("visibilitychange",function(){if(!document.hidden)sjekk()})})();</script>
+<script>(function(){var V="1798543829",vist=false;function sjekk(){if(vist)return;fetch("versjon.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(t&&t!==V){vist=true;var b=document.createElement("div");b.className="mt-banner";b.style.cssText="position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9999;background:#F37A0A;color:#141619;padding:10px 16px;border-radius:10px;font-weight:600;display:flex;gap:12px;align-items:center;box-shadow:0 4px 18px rgba(0,0,0,.4)";b.innerHTML="<span>"+(window.mtSprak==="no"?"Ny versjon av appen er klar.":"A new version of the app is ready.")+"</span>";var k=document.createElement("button");k.textContent=window.mtSprak==="no"?"Oppdater":"Update";k.style.cssText="background:#141619;color:#fff;border:0;border-radius:8px;padding:6px 12px;cursor:pointer";k.onclick=function(){k.disabled=true;var uo=new URL(location.href);uo.searchParams.set("v",t);var u=uo.href;try{caches&&caches.keys().then(function(n){n.forEach(function(x){caches.delete(x)})})}catch(e){}fetch(u,{cache:"reload"}).catch(function(){}).then(function(){location.replace(u)})};b.appendChild(k);document.body.appendChild(b)}}).catch(function(){})}sjekk();setInterval(sjekk,180000);document.addEventListener("visibilitychange",function(){if(!document.hidden)sjekk()})})();</script>
 </body>
 </html>
