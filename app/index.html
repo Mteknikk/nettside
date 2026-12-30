@@ -102,14 +102,14 @@ details.res-gr{border:1px solid var(--line);border-radius:12px;padding:8px 12px;
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
-<script src="supabase.js?v=1798633163"></script>
-<link rel="stylesheet" href="mt-runtime.css?v=1798633163">
-<script src="mt-sprak.js?v=1798633163"></script>
-<script src="mt-runtime.js?v=1798633163"></script>
-<script src="mt-les.js?v=1798633163"></script>
+<script src="supabase.js?v=1798633553"></script>
+<link rel="stylesheet" href="mt-runtime.css?v=1798633553">
+<script src="mt-sprak.js?v=1798633553"></script>
+<script src="mt-runtime.js?v=1798633553"></script>
+<script src="mt-les.js?v=1798633553"></script>
 <link rel="stylesheet" href="leaflet/leaflet.css">
 <script src="leaflet/leaflet.js"></script>
-<script src="mt-kart.js?v=1798633163"></script>
+<script src="mt-kart.js?v=1798633553"></script>
 
 <style>
 header{padding:28px 0 8px}
@@ -185,7 +185,7 @@ input[type=date]::-webkit-calendar-picker-indicator{position:absolute;inset:0;wi
       <small id="rSum">Leave empty if there was no driving.</small></div>
     <label class="tidf" id="reiseGL" hidden>Driving in minutes (old entry)<input type="number" id="reise" min="0" step="5" inputmode="numeric"></label>
     <label class="chk tidf" id="reiseTrL" hidden><input type="checkbox" id="reiseTr"> Already deducted from start/end time</label>
-    <label id="contL" hidden>Container (1 pc)<select id="container"><option value="">Choose container …</option><option value="Kakscontainer">Kakscontainer</option><option value="Vanncontainer">Vanncontainer</option><option value="Rotocont">Rotocont</option><option value="Rotocont +">Rotocont +</option></select></label>
+    <label id="contL" hidden>Container (1 pc)<select id="container"><option value="">Choose container …</option><option value="Kakscontainer">Kakscontainer</option><option value="Vanncontainer">Vanncontainer</option><option value="Sedimenteringscontainer">Sedimenteringscontainer</option><option value="Rotocont">Rotocont</option><option value="Rotocont +">Rotocont +</option></select></label>
     <label id="kmL" hidden>Km driven<input type="number" id="km" min="0" step="1" inputmode="decimal" placeholder="E.g. 85"></label>
     <label class="full" id="prosjektL">Project<input id="prosjekt" list="prosjektliste" placeholder="E.g. x32xxxx" autocomplete="off" required><button type="button" class="lite" id="planLenke" hidden style="justify-self:start">See what is planned for this project</button></label>
     <label class="full">Comment<textarea id="kommentar" placeholder="What was done, issues, machine, etc."></textarea></label>
@@ -439,7 +439,7 @@ td .knapper{gap:6px}
   <form class="cform" id="cForm" novalidate>
     <h2>Set out a container</h2>
     <label>Date<input type="date" id="cDato"></label>
-    <label>Container<select id="cType"><option value="">Choose …</option><option value="Kakscontainer">Kakscontainer</option><option value="Vanncontainer">Vanncontainer</option><option value="Rotocont">Rotocont</option><option value="Rotocont +">Rotocont +</option></select></label>
+    <label>Container<select id="cType"><option value="">Choose …</option><option value="Kakscontainer">Kakscontainer</option><option value="Vanncontainer">Vanncontainer</option><option value="Sedimenteringscontainer">Sedimenteringscontainer</option><option value="Rotocont">Rotocont</option><option value="Rotocont +">Rotocont +</option></select></label>
     <label>Container no. (optional)<input id="cNr" autocomplete="off" placeholder="E.g. K-03"></label>
     <span class="full" style="display:flex;gap:18px;flex-wrap:wrap"><label class="chk"><input type="radio" name="cHvor" value="prosjekt" checked> On a project</label><label class="chk"><input type="radio" name="cHvor" value="ue"> At a subcontractor (UE)</label></span>
     <label id="cProL">Project<input id="cPro" list="prosjektliste" placeholder="E.g. x32xxxx" autocomplete="off"></label>
@@ -781,7 +781,7 @@ td select{min-height:38px;padding:4px 8px}
   <label class="atidf">Start time<input type="time" id="aStart" step="300"></label>
   <label class="atidf">End time<input type="time" id="aSlutt" step="300"></label>
   <label class="atidf">Break (minutes)<input type="number" id="aPause" min="0" step="5" inputmode="numeric"></label>
-  <label id="aContL" hidden>Container (1 pc)<select id="aContainer"><option value="">Choose …</option><option value="Kakscontainer">Kakscontainer</option><option value="Vanncontainer">Vanncontainer</option><option value="Rotocont">Rotocont</option><option value="Rotocont +">Rotocont +</option></select></label>
+  <label id="aContL" hidden>Container (1 pc)<select id="aContainer"><option value="">Choose …</option><option value="Kakscontainer">Kakscontainer</option><option value="Vanncontainer">Vanncontainer</option><option value="Sedimenteringscontainer">Sedimenteringscontainer</option><option value="Rotocont">Rotocont</option><option value="Rotocont +">Rotocont +</option></select></label>
   <label id="aKmL" hidden>Km driven<input type="number" id="aKm" min="0" step="1" inputmode="decimal"></label>
   <label class="full">Project<input id="aProsjekt" list="prosjektliste" autocomplete="off"></label>
   <label class="full">Comment<textarea id="aKommentar"></textarea></label>
@@ -4107,7 +4107,10 @@ function startKalk(){
 }
 
 // ================= Containere =================
-const cFullPaLager=o=>!!o.inn&&o.inn.til!=='prosjekt'&&o.inn.valg!=='tomt'&&!o.lagerTomt;
+const cSted=i=>i.til==='ue'?('At UE '+(i.ue||'')).trim():'At Rototec storage';
+const cSendtUtIgjen=(o,O)=>!!o.nr&&O.some(x=>x!==o&&x.type===o.type&&x.nr===o.nr&&(x.tid||0)>(o.tid||0)&&(x.ut||'')>=(o.inn.dato||''));
+let cAlleO=[];
+const cFullPaLager=o=>!!o.inn&&(o.inn.til==='lager'||o.inn.til==='ue'||!o.inn.til)&&o.inn.valg!=='tomt'&&!o.lagerTomt&&!cSendtUtIgjen(o,cAlleO);
 document.addEventListener('click',async e=>{const k=e.target.closest('[data-cltom]');if(!k)return;k.disabled=true;
   try{await contEvent({h:'lagertomt',ref:k.dataset.cltom,dato:iso(new Date())});status('Marked as emptied.')}catch(err){k.disabled=false;status('Could not save: '+(err?.message||err))}});
 let cLagerInnst=null,cLagerLytt=false;
@@ -4115,14 +4118,14 @@ function tegnContLager(O){
   if(!cLagerLytt){cLagerLytt=true;db.doc('innst/containere').onSnapshot(s=>{cLagerInnst=s.exists?s.data():{};if(!$('vCont').hidden)tegnContLager(opphold())},()=>{cLagerInnst={}})}
   const eid=(cLagerInnst&&cLagerInnst.antall)||{};
   const ute={};for(const o of O)if(!o.inn){const t=o.type||'Container';ute[t]=(ute[t]||0)+1}
-  const fulle=O.filter(cFullPaLager),full={};for(const o of fulle){const t=o.type||'Container';full[t]=(full[t]||0)+1}
+  cAlleO=O;const fulle=O.filter(cFullPaLager),full={};for(const o of fulle){const t=o.type||'Container';full[t]=(full[t]||0)+1}
   const typer=[...new Set([...(typeof CTYPER!=='undefined'?CTYPER:[]),...Object.keys(eid),...Object.keys(ute)])];
   let sumE=0,sumU=0,sumL=0,sumF=0,mangler=false;
   const rad=t=>{const e=eid[t],u=ute[t]||0,har=e!==undefined&&e!==''&&e!==null;const l=har?(+e)-u:null;if(har){sumE+=+e;sumL+=l}else mangler=true;sumU+=u;
     const f=full[t]||0;sumF+=f;
     return `<tr><td>${esc(t)}</td><td class="n">${admin?`<input type="number" min="0" step="1" class="cl-eid" data-cltype="${esc(t)}" value="${har?esc(e):''}" placeholder="–" style="max-width:80px">`:(har?esc(e):'–')}</td><td class="n">${u}</td><td class="n"><b${l!==null&&l<0?' style="color:#e5484d"':''}>${l===null?'–':l}</b></td><td class="n">${l===null?'–':Math.max(0,l-f)}</td><td class="n">${f?`<b style="color:#F37A0A">${f}</b>`:'0'}</td></tr>`};
   $('cLager').innerHTML=`<div class="tabell"><table><thead><tr><th>Type</th><th class="n">Owned</th><th class="n">Out now</th><th class="n">At storage</th><th class="n">Empty</th><th class="n">Not emptied</th></tr></thead><tbody>${typer.map(rad).join('')}<tr class="sum"><td><b>Total</b></td><td class="n">${sumE||'–'}</td><td class="n">${sumU}</td><td class="n"><b>${mangler&&!sumE?'–':sumL}</b></td><td class="n">${mangler&&!sumE?'–':Math.max(0,sumL-sumF)}</td><td class="n">${sumF}</td></tr></tbody></table></div>
-  ${fulle.length?`<h3 style="margin:14px 0 6px">Not emptied at storage (${fulle.length})</h3>${fulle.sort((a,b)=>(a.inn.dato||'').localeCompare(b.inn.dato||'')).map(o=>`<div class="ckort"><span class="nv">${esc(cNavn(o))} · from ${esc(o.prosjekt)}</span><small>Back at storage ${esc(kort(o.inn.dato))}${o.inn.kom?' · '+esc(o.inn.kom):''}</small><div class="knapper" style="margin:6px 0 0"><button type="button" class="lite" data-cltom="${esc(o.id)}">Mark as emptied</button></div></div>`).join('')}`:''}
+  ${fulle.length?`<h3 style="margin:14px 0 6px">Not emptied at storage (${fulle.length})</h3>${fulle.sort((a,b)=>(a.inn.dato||'').localeCompare(b.inn.dato||'')).map(o=>`<div class="ckort"><span class="nv">${esc(cNavn(o))} · <b>${esc(cSted(o.inn))}</b></span><small>Picked up from ${esc(o.prosjekt)} ${esc(kort(o.inn.dato))} without emptying${o.inn.kom?' · '+esc(o.inn.kom):''}</small><div class="knapper" style="margin:6px 0 0"><button type="button" class="lite" data-cltom="${esc(o.id)}">Mark as emptied</button></div></div>`).join('')}`:''}
   <p class="k" style="margin:6px 0 0">At storage = owned minus out on projects. «Not emptied» are containers picked up without being emptied and not yet marked as emptied. ${admin?'Fill in how many of each type the company owns; it is saved when you leave the field.':'The admin fills in how many of each type the company owns.'}${mangler?' Types without a number show «–».':''}</p>`;
 }
 document.addEventListener('change',async e=>{const i=e.target.closest('.cl-eid');if(!i)return;const eid={...((cLagerInnst&&cLagerInnst.antall)||{})};const t=i.dataset.cltype;if(i.value==='')delete eid[t];else eid[t]=Math.max(0,Math.round(+i.value));
@@ -4222,7 +4225,7 @@ $('cInnForm').addEventListener('submit',async e=>{
   catch(err){status('Could not save. ('+(err?.message||err)+')')}
 });
 // ================= Containere mot kalkyle + endringsmelding =================
-const CTYPER=['Kakscontainer','Vanncontainer','Rotocont','Rotocont +'];
+const CTYPER=['Kakscontainer','Vanncontainer','Sedimenteringscontainer','Rotocont','Rotocont +'];
 const contKalk={},endringer={};
 function startContKalk(){
   db.collection('contkalk').onSnapshot(s=>{for(const k of Object.keys(contKalk))delete contKalk[k];s.docs.forEach(d=>{contKalk[d.id]=d.data()});tegnProsjekter()},()=>{});
@@ -5967,6 +5970,6 @@ async function hentNavn(){
 })();
 }
 </script>
-<script>(function(){var V="1798633163",vist=false;function sjekk(){if(vist)return;fetch("versjon.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(t&&t!==V){vist=true;var b=document.createElement("div");b.className="mt-banner";b.style.cssText="position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9999;background:#F37A0A;color:#141619;padding:10px 16px;border-radius:10px;font-weight:600;display:flex;gap:12px;align-items:center;box-shadow:0 4px 18px rgba(0,0,0,.4)";b.innerHTML="<span>"+(window.mtSprak==="no"?"Ny versjon av appen er klar.":"A new version of the app is ready.")+"</span>";var k=document.createElement("button");k.textContent=window.mtSprak==="no"?"Oppdater":"Update";k.style.cssText="background:#141619;color:#fff;border:0;border-radius:8px;padding:6px 12px;cursor:pointer";k.onclick=function(){k.disabled=true;var uo=new URL(location.href);uo.searchParams.set("v",t);var u=uo.href;try{caches&&caches.keys().then(function(n){n.forEach(function(x){caches.delete(x)})})}catch(e){}fetch(u,{cache:"reload"}).catch(function(){}).then(function(){location.replace(u)})};b.appendChild(k);document.body.appendChild(b)}}).catch(function(){})}sjekk();setInterval(sjekk,180000);document.addEventListener("visibilitychange",function(){if(!document.hidden)sjekk()})})();</script>
+<script>(function(){var V="1798633553",vist=false;function sjekk(){if(vist)return;fetch("versjon.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(t&&t!==V){vist=true;var b=document.createElement("div");b.className="mt-banner";b.style.cssText="position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9999;background:#F37A0A;color:#141619;padding:10px 16px;border-radius:10px;font-weight:600;display:flex;gap:12px;align-items:center;box-shadow:0 4px 18px rgba(0,0,0,.4)";b.innerHTML="<span>"+(window.mtSprak==="no"?"Ny versjon av appen er klar.":"A new version of the app is ready.")+"</span>";var k=document.createElement("button");k.textContent=window.mtSprak==="no"?"Oppdater":"Update";k.style.cssText="background:#141619;color:#fff;border:0;border-radius:8px;padding:6px 12px;cursor:pointer";k.onclick=function(){k.disabled=true;var uo=new URL(location.href);uo.searchParams.set("v",t);var u=uo.href;try{caches&&caches.keys().then(function(n){n.forEach(function(x){caches.delete(x)})})}catch(e){}fetch(u,{cache:"reload"}).catch(function(){}).then(function(){location.replace(u)})};b.appendChild(k);document.body.appendChild(b)}}).catch(function(){})}sjekk();setInterval(sjekk,180000);document.addEventListener("visibilitychange",function(){if(!document.hidden)sjekk()})})();</script>
 </body>
 </html>
