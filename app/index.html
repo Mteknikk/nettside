@@ -102,14 +102,14 @@ details.res-gr{border:1px solid var(--line);border-radius:12px;padding:8px 12px;
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
-<script src="supabase.js?v=1798633553"></script>
-<link rel="stylesheet" href="mt-runtime.css?v=1798633553">
-<script src="mt-sprak.js?v=1798633553"></script>
-<script src="mt-runtime.js?v=1798633553"></script>
-<script src="mt-les.js?v=1798633553"></script>
+<script src="supabase.js?v=1798649803"></script>
+<link rel="stylesheet" href="mt-runtime.css?v=1798649803">
+<script src="mt-sprak.js?v=1798649803"></script>
+<script src="mt-runtime.js?v=1798649803"></script>
+<script src="mt-les.js?v=1798649803"></script>
 <link rel="stylesheet" href="leaflet/leaflet.css">
 <script src="leaflet/leaflet.js"></script>
-<script src="mt-kart.js?v=1798633553"></script>
+<script src="mt-kart.js?v=1798649803"></script>
 
 <style>
 header{padding:28px 0 8px}
@@ -4117,16 +4117,17 @@ let cLagerInnst=null,cLagerLytt=false;
 function tegnContLager(O){
   if(!cLagerLytt){cLagerLytt=true;db.doc('innst/containere').onSnapshot(s=>{cLagerInnst=s.exists?s.data():{};if(!$('vCont').hidden)tegnContLager(opphold())},()=>{cLagerInnst={}})}
   const eid=(cLagerInnst&&cLagerInnst.antall)||{};
-  const ute={};for(const o of O)if(!o.inn){const t=o.type||'Container';ute[t]=(ute[t]||0)+1}
+  const ute={},paUe={},ueSted={};for(const o of O)if(!o.inn){const t=o.type||'Container';ute[t]=(ute[t]||0)+1;if(!o.prosjekt&&o.ue){paUe[t]=(paUe[t]||0)+1;const k=o.ue;(ueSted[k]=ueSted[k]||{})[t]=(ueSted[k][t]||0)+1}}
   cAlleO=O;const fulle=O.filter(cFullPaLager),full={};for(const o of fulle){const t=o.type||'Container';full[t]=(full[t]||0)+1}
   const typer=[...new Set([...(typeof CTYPER!=='undefined'?CTYPER:[]),...Object.keys(eid),...Object.keys(ute)])];
-  let sumE=0,sumU=0,sumL=0,sumF=0,mangler=false;
-  const rad=t=>{const e=eid[t],u=ute[t]||0,har=e!==undefined&&e!==''&&e!==null;const l=har?(+e)-u:null;if(har){sumE+=+e;sumL+=l}else mangler=true;sumU+=u;
+  let sumE=0,sumU=0,sumL=0,sumF=0,sumP=0,sumUe=0,mangler=false;
+  const rad=t=>{const e=eid[t],u=ute[t]||0;sumP+=u-(paUe[t]||0);sumUe+=paUe[t]||0;const har=e!==undefined&&e!==''&&e!==null;const l=har?(+e)-u:null;if(har){sumE+=+e;sumL+=l}else mangler=true;sumU+=u;
     const f=full[t]||0;sumF+=f;
-    return `<tr><td>${esc(t)}</td><td class="n">${admin?`<input type="number" min="0" step="1" class="cl-eid" data-cltype="${esc(t)}" value="${har?esc(e):''}" placeholder="–" style="max-width:80px">`:(har?esc(e):'–')}</td><td class="n">${u}</td><td class="n"><b${l!==null&&l<0?' style="color:#e5484d"':''}>${l===null?'–':l}</b></td><td class="n">${l===null?'–':Math.max(0,l-f)}</td><td class="n">${f?`<b style="color:#F37A0A">${f}</b>`:'0'}</td></tr>`};
-  $('cLager').innerHTML=`<div class="tabell"><table><thead><tr><th>Type</th><th class="n">Owned</th><th class="n">Out now</th><th class="n">At storage</th><th class="n">Empty</th><th class="n">Not emptied</th></tr></thead><tbody>${typer.map(rad).join('')}<tr class="sum"><td><b>Total</b></td><td class="n">${sumE||'–'}</td><td class="n">${sumU}</td><td class="n"><b>${mangler&&!sumE?'–':sumL}</b></td><td class="n">${mangler&&!sumE?'–':Math.max(0,sumL-sumF)}</td><td class="n">${sumF}</td></tr></tbody></table></div>
+    return `<tr><td>${esc(t)}</td><td class="n">${admin?`<input type="number" min="0" step="1" class="cl-eid" data-cltype="${esc(t)}" value="${har?esc(e):''}" placeholder="–" style="max-width:80px">`:(har?esc(e):'–')}</td><td class="n">${u-(paUe[t]||0)}</td><td class="n">${paUe[t]||0}</td><td class="n"><b${l!==null&&l<0?' style="color:#e5484d"':''}>${l===null?'–':l}</b></td><td class="n">${l===null?'–':Math.max(0,l-f)}</td><td class="n">${f?`<b style="color:#F37A0A">${f}</b>`:'0'}</td></tr>`};
+  $('cLager').innerHTML=`<div class="tabell"><table><thead><tr><th>Type</th><th class="n">Number owned</th><th class="n">On projects</th><th class="n">At UE</th><th class="n">At storage</th><th class="n">Empty, ready</th><th class="n">Not emptied</th></tr></thead><tbody>${typer.map(rad).join('')}<tr class="sum"><td><b>Total</b></td><td class="n">${sumE||'–'}</td><td class="n">${sumP}</td><td class="n">${sumUe}</td><td class="n"><b>${mangler&&!sumE?'–':sumL}</b></td><td class="n">${mangler&&!sumE?'–':Math.max(0,sumL-sumF)}</td><td class="n">${sumF}</td></tr></tbody></table></div>
+  ${Object.keys(ueSted).length?`<details style="margin-top:10px"><summary>At UE (${sumUe}): ${Object.keys(ueSted).length} places</summary><div class="tabell" style="margin-top:6px"><table><tbody>${Object.entries(ueSted).sort((a,b)=>a[0].localeCompare(b[0],'nb')).map(([s,T])=>`<tr><td>${esc(s)}</td><td>${Object.entries(T).map(([t,n])=>`${n} × ${esc(t)}`).join(', ')}</td></tr>`).join('')}</tbody></table></div><p class="k" style="margin:4px 0 0">Containers registered as left at a UE. If they have been brought back, register them as picked up, otherwise they are counted as not at storage.</p></details>`:''}
   ${fulle.length?`<h3 style="margin:14px 0 6px">Not emptied at storage (${fulle.length})</h3>${fulle.sort((a,b)=>(a.inn.dato||'').localeCompare(b.inn.dato||'')).map(o=>`<div class="ckort"><span class="nv">${esc(cNavn(o))} · <b>${esc(cSted(o.inn))}</b></span><small>Picked up from ${esc(o.prosjekt)} ${esc(kort(o.inn.dato))} without emptying${o.inn.kom?' · '+esc(o.inn.kom):''}</small><div class="knapper" style="margin:6px 0 0"><button type="button" class="lite" data-cltom="${esc(o.id)}">Mark as emptied</button></div></div>`).join('')}`:''}
-  <p class="k" style="margin:6px 0 0">At storage = owned minus out on projects. «Not emptied» are containers picked up without being emptied and not yet marked as emptied. ${admin?'Fill in how many of each type the company owns; it is saved when you leave the field.':'The admin fills in how many of each type the company owns.'}${mangler?' Types without a number show «–».':''}</p>`;
+  <p class="k" style="margin:6px 0 0">At storage = owned minus on projects and at UE. «Not emptied» are containers picked up without being emptied and not yet marked as emptied. ${admin?'Fill in how many of each type the company owns; it is saved when you leave the field.':'The admin fills in how many of each type the company owns.'}${mangler?' Types without a number show «–».':''}</p>`;
 }
 document.addEventListener('change',async e=>{const i=e.target.closest('.cl-eid');if(!i)return;const eid={...((cLagerInnst&&cLagerInnst.antall)||{})};const t=i.dataset.cltype;if(i.value==='')delete eid[t];else eid[t]=Math.max(0,Math.round(+i.value));
   try{const ny={...(cLagerInnst||{}),antall:eid};await db.doc('innst/containere').set(ny);cLagerInnst=ny;tegnContLager(opphold());status('Saved.')}catch{status('Could not save. Only admins can change this.')}});
@@ -5970,6 +5971,6 @@ async function hentNavn(){
 })();
 }
 </script>
-<script>(function(){var V="1798633553",vist=false;function sjekk(){if(vist)return;fetch("versjon.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(t&&t!==V){vist=true;var b=document.createElement("div");b.className="mt-banner";b.style.cssText="position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9999;background:#F37A0A;color:#141619;padding:10px 16px;border-radius:10px;font-weight:600;display:flex;gap:12px;align-items:center;box-shadow:0 4px 18px rgba(0,0,0,.4)";b.innerHTML="<span>"+(window.mtSprak==="no"?"Ny versjon av appen er klar.":"A new version of the app is ready.")+"</span>";var k=document.createElement("button");k.textContent=window.mtSprak==="no"?"Oppdater":"Update";k.style.cssText="background:#141619;color:#fff;border:0;border-radius:8px;padding:6px 12px;cursor:pointer";k.onclick=function(){k.disabled=true;var uo=new URL(location.href);uo.searchParams.set("v",t);var u=uo.href;try{caches&&caches.keys().then(function(n){n.forEach(function(x){caches.delete(x)})})}catch(e){}fetch(u,{cache:"reload"}).catch(function(){}).then(function(){location.replace(u)})};b.appendChild(k);document.body.appendChild(b)}}).catch(function(){})}sjekk();setInterval(sjekk,180000);document.addEventListener("visibilitychange",function(){if(!document.hidden)sjekk()})})();</script>
+<script>(function(){var V="1798649803",vist=false;function sjekk(){if(vist)return;fetch("versjon.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(t&&t!==V){vist=true;var b=document.createElement("div");b.className="mt-banner";b.style.cssText="position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9999;background:#F37A0A;color:#141619;padding:10px 16px;border-radius:10px;font-weight:600;display:flex;gap:12px;align-items:center;box-shadow:0 4px 18px rgba(0,0,0,.4)";b.innerHTML="<span>"+(window.mtSprak==="no"?"Ny versjon av appen er klar.":"A new version of the app is ready.")+"</span>";var k=document.createElement("button");k.textContent=window.mtSprak==="no"?"Oppdater":"Update";k.style.cssText="background:#141619;color:#fff;border:0;border-radius:8px;padding:6px 12px;cursor:pointer";k.onclick=function(){k.disabled=true;var uo=new URL(location.href);uo.searchParams.set("v",t);var u=uo.href;try{caches&&caches.keys().then(function(n){n.forEach(function(x){caches.delete(x)})})}catch(e){}fetch(u,{cache:"reload"}).catch(function(){}).then(function(){location.replace(u)})};b.appendChild(k);document.body.appendChild(b)}}).catch(function(){})}sjekk();setInterval(sjekk,180000);document.addEventListener("visibilitychange",function(){if(!document.hidden)sjekk()})})();</script>
 </body>
 </html>
