@@ -102,14 +102,14 @@ details.res-gr{border:1px solid var(--line);border-radius:12px;padding:8px 12px;
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
-<script src="supabase.js?v=1798668776"></script>
-<link rel="stylesheet" href="mt-runtime.css?v=1798668776">
-<script src="mt-sprak.js?v=1798668776"></script>
-<script src="mt-runtime.js?v=1798668776"></script>
-<script src="mt-les.js?v=1798668776"></script>
+<script src="supabase.js?v=1798668916"></script>
+<link rel="stylesheet" href="mt-runtime.css?v=1798668916">
+<script src="mt-sprak.js?v=1798668916"></script>
+<script src="mt-runtime.js?v=1798668916"></script>
+<script src="mt-les.js?v=1798668916"></script>
 <link rel="stylesheet" href="leaflet/leaflet.css">
 <script src="leaflet/leaflet.js"></script>
-<script src="mt-kart.js?v=1798668776"></script>
+<script src="mt-kart.js?v=1798668916"></script>
 
 <style>
 header{padding:28px 0 8px}
@@ -4635,6 +4635,8 @@ function tegnBronner(force){
         <label>Casing material<select data-bf="foresMat"${fa('foresMat')}>${['Steel','Stainless steel','Plastic','Other'].map(o=>`<option${(b?.foresMat||sist.foresMat)===o?' selected':''}>${o}</option>`).join('')}</select></label>
         ${tInp('foresDia','Casing diameter (mm)','E.g. 139','fw')}
         ${tInp('hullDia','Borehole diameter (mm)','E.g. 110','fw')}
+        ${nInp('avvik','Inclination from vertical (°, 0 = vertical)')}
+        ${nInp('retning','Inclination direction (° from north)','E.g. 90 = east')}
         ${nInp('kapasitet','Capacity (l/h)')}
         ${nInp('vannstand','Stable water level (m, optional)')}
         <label class="kfelt">Coordinates<input data-bf="koord" data-koord value="${v('koord')}" placeholder="Paste from the map app" autocomplete="off" inputmode="text"><span class="bfoto"><button type="button" class="lite" data-kvelg="${nr}">Pick on map</button><a class="lite knapplenke" href="${esc(kartUrl)}" target="_blank" rel="noopener">Open map</a><button type="button" class="lite" data-kfoto="${nr}">Photo of well</button><button type="button" class="lite" data-kliml>Paste</button><button type="button" class="lite" data-khjelp>How?</button></span></label>
@@ -4823,7 +4825,7 @@ async function nguHtml(x,opt={}){
 <table class="logg"><thead><tr><th rowspan="2">Dyp fra (m)</th><th rowspan="2">Dyp til (m)</th><th colspan="4">Evt. vanninnslag (liter/time)</th><th rowspan="2">Merknader<br><small>(løsmasseprofil, skifte i slamfarge, bergart, hardt/løst fjell etc.)</small></th></tr><tr><th>&gt;1000</th><th>500-1000</th><th>50-500</th><th>&lt;50</th></tr></thead><tbody>${rader}</tbody></table>
 <div class="fort">(Fortsett på baksiden)</div>
 <div class="sekl">BRØNNINFO</div>
-<div class="rad">${L('Boring',`Loddrett ${X(true)} Skrå ${X()} Horisontal ${X()}`,'b3')}${L('Borhull diameter',m(b.hullDia)+' mm','b2')}${L('Hvis skråboring, angi',`Avvik fra loddlinjen <u>&nbsp;0&nbsp;</u> (0°–90°) &nbsp; Retning iht Nord ____ (0°–360°)`,'b4')}</div>
+<div class="rad">${L('Boring',`Loddrett ${X(!(+b.avvik>0))} Skrå ${X(+b.avvik>0)} Horisontal ${X()}`,'b3')}${L('Borhull diameter',m(b.hullDia)+' mm','b2')}${L('Hvis skråboring, angi',`Avvik fra loddlinjen <u>&nbsp;${+b.avvik>0?esc(String(b.avvik)):'0'}&nbsp;</u> (0°–90°) &nbsp; Retning iht Nord ${+b.avvik>0&&b.retning!==undefined&&b.retning!==''?`<u>&nbsp;${esc(String(b.retning))}&nbsp;</u>`:'____'} (0°–360°)`,'b4')}</div>
 <div class="rad">${L('Brønnrør / Foringsrør',['Stål','Rustfritt stål','Plast','Annet'].map(k=>`${k} ${X(mat(b)===k)}`).join(' &nbsp;'),'b4')}${L('Lengde',m(b.fores)+' m','b2')}${L('Diameter',m(b.foresDia)+' mm','b2')}</div>
 <div class="rad">${L('Filter (bruk baksiden hvis flere filter)','Plassering: Fra ___ m til ___ m','b3')}${L('Diameter / Lysåpning','mm','b2')}${L('Type / Materiale',`Stål ${X()} Rustfritt stål ${X()} Plast ${X()} Annet ${X()}`,'b3')}</div>
 <div class="rad">${L('Kapasitet målt ved avsluttet boring (<b>før</b> evt. sprengning / trykking)',m(b.kapasitet)+' liter/time','b3')}${L('Kapasitet <b>før</b> sprengning / trykking målt ved',`Blåsing ${X()} Prøvepumping ${X()} Stigningstest ${X()} &nbsp; med varighet ____ min / time / dag`,'b5')}</div>
@@ -5233,6 +5235,8 @@ function fdvHtml(x){
   <div class="rapp">
   ${rad(n?medK===n:false,'Brønnplan',n?`${medK} av ${n} brønner har koordinater${medK<n?' – brønner uten posisjon vises ikke på planen':''}`:'Ingen brønner satt opp')}
   ${rad(n?bor===n&&kol===n:false,'Borerapporter med kollektor',n?`${bor} av ${n} med boredata · ${kol} av ${n} med komplett kollektor${rf('bore')?' · opplastet borerapport legges ved':''}`:'–')}
+  ${(()=>{const A=bronnAvstander(B);if(!A.par.length)return '';const tett=A.par.filter(z=>z.topp<BRONN_MIN_AVST-0.05&&z.min>=BRONN_MIN_AVST-0.05);
+    return rad(A.brudd.length?false:true,'Avstand mellom brønner',A.brudd.length?`<span class="bad">${A.brudd.length} par under ${BRONN_MIN_AVST} m: ${A.brudd.slice(0,6).map(z=>`${esc(z.a)}–${esc(z.c)} ${z.min.toFixed(1)} m ved ${z.ved} m dyp`).join(', ')}${A.brudd.length>6?' …':''}</span> · Registrer avvik og retning på brønnene hvis de er skråboret`:`Minst ${Math.min(...A.par.map(z=>z.min)).toFixed(1)} m mellom brønnene fra 30 m dyp og ned${tett.length?` · ${tett.length} par står tettere enn ${BRONN_MIN_AVST} m på toppen, men skråboringen gir nok avstand nedover`:''}`)})()}
   ${rad(n?stopt===n:false,'Støperapport',n?`${stopt} av ${n} bekreftet støpt`:'–')}
   ${rad(n?tr===n:false,'Trykktesting',n?`${tr} av ${n} trykktestet${rf('trykk')?' · opplastet trykktestrapport legges ved':''}`:'–')}
   ${rad(rf('kobling')?true:null,'Koblingsskjema samlekum / samlestokk',rf('kobling')?'Opplastet skjema legges ved':'Ikke laget ennå – får en side «ettersendes». Kan lastes opp under Mandatory reports.')}
@@ -5518,6 +5522,24 @@ document.addEventListener('change',async e=>{
     if(!fin){try{await db.doc(`leverandor/${kode}`).set({navn,oppdatert:Date.now(),uid:meg});LEVNAVN[kode]=navn}catch{status('Kunne ikke opprette leverandøren.');e.target.value='';return}}
     const o=document.createElement('option');o.value=kode;o.textContent=navn;e.target.insertBefore(o,e.target.lastElementChild);e.target.value=kode;status(`Leverandøren ${navn} er lagt til.`)}
 });
+
+// ===== Avstand mellom brønner langs hele lengden, med skråboring tatt med =====
+const BRONN_MIN_AVST=15;
+function bronnAvstander(B){
+  const L=(B?.liste||[]).map((b,i)=>({b,nr:bNavn(i+1,b),k:parseKoord(b?.koord)})).filter(z=>z.k);
+  if(L.length<2)return {par:[],brudd:[]};
+  const lat0=L[0].k.lat,mx=111320*Math.cos(lat0*Math.PI/180),my=110540;
+  const punkt=(z,d)=>{const a=(+z.b?.avvik||0)*Math.PI/180,r=(+z.b?.retning||0)*Math.PI/180,h=d*Math.sin(a);
+    return [(z.k.lon-L[0].k.lon)*mx+h*Math.sin(r),(z.k.lat-lat0)*my+h*Math.cos(r),-d*Math.cos(a)]};
+  const par=[];
+  for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length;j++){
+    const A=L[i],C=L[j],dyp=Math.min(+A.b?.dybde||+A.b?.maalDybde||250,+C.b?.dybde||+C.b?.maalDybde||250);
+    const topp=Math.hypot(...punkt(A,0).map((v,n)=>v-punkt(C,0)[n]));
+    let min=1e9,ved=0;for(let d=30;d<=dyp;d+=5){const p=punkt(A,d),q=punkt(C,d);const av=Math.hypot(p[0]-q[0],p[1]-q[1],p[2]-q[2]);if(av<min){min=av;ved=d}}
+    par.push({a:A.nr,c:C.nr,topp,min,ved,skra:(+A.b?.avvik>0)||(+C.b?.avvik>0)});
+  }
+  return {par,brudd:par.filter(z=>z.min<BRONN_MIN_AVST-0.05)};
+}
 
 // ================= Trykkfall og strømning (kollektor + samlerør) =================
 const PE_VEGG={17:{32:2.0,40:2.4,45:2.6,50:3.0,63:3.8,75:4.5,90:5.4,110:6.6},11:{32:2.9,40:3.7,45:4.1,50:4.6,63:5.8,75:6.8,90:8.2,110:10.0}};
@@ -6077,6 +6099,6 @@ async function hentNavn(){
 })();
 }
 </script>
-<script>(function(){var V="1798668776",vist=false;function sjekk(){if(vist)return;fetch("versjon.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(t&&t!==V){vist=true;var b=document.createElement("div");b.className="mt-banner";b.style.cssText="position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9999;background:#F37A0A;color:#141619;padding:10px 16px;border-radius:10px;font-weight:600;display:flex;gap:12px;align-items:center;box-shadow:0 4px 18px rgba(0,0,0,.4)";b.innerHTML="<span>"+(window.mtSprak==="no"?"Ny versjon av appen er klar.":"A new version of the app is ready.")+"</span>";var k=document.createElement("button");k.textContent=window.mtSprak==="no"?"Oppdater":"Update";k.style.cssText="background:#141619;color:#fff;border:0;border-radius:8px;padding:6px 12px;cursor:pointer";k.onclick=function(){k.disabled=true;var uo=new URL(location.href);uo.searchParams.set("v",t);var u=uo.href;try{caches&&caches.keys().then(function(n){n.forEach(function(x){caches.delete(x)})})}catch(e){}fetch(u,{cache:"reload"}).catch(function(){}).then(function(){location.replace(u)})};b.appendChild(k);document.body.appendChild(b)}}).catch(function(){})}sjekk();setInterval(sjekk,180000);document.addEventListener("visibilitychange",function(){if(!document.hidden)sjekk()})})();</script>
+<script>(function(){var V="1798668916",vist=false;function sjekk(){if(vist)return;fetch("versjon.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(t&&t!==V){vist=true;var b=document.createElement("div");b.className="mt-banner";b.style.cssText="position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9999;background:#F37A0A;color:#141619;padding:10px 16px;border-radius:10px;font-weight:600;display:flex;gap:12px;align-items:center;box-shadow:0 4px 18px rgba(0,0,0,.4)";b.innerHTML="<span>"+(window.mtSprak==="no"?"Ny versjon av appen er klar.":"A new version of the app is ready.")+"</span>";var k=document.createElement("button");k.textContent=window.mtSprak==="no"?"Oppdater":"Update";k.style.cssText="background:#141619;color:#fff;border:0;border-radius:8px;padding:6px 12px;cursor:pointer";k.onclick=function(){k.disabled=true;var uo=new URL(location.href);uo.searchParams.set("v",t);var u=uo.href;try{caches&&caches.keys().then(function(n){n.forEach(function(x){caches.delete(x)})})}catch(e){}fetch(u,{cache:"reload"}).catch(function(){}).then(function(){location.replace(u)})};b.appendChild(k);document.body.appendChild(b)}}).catch(function(){})}sjekk();setInterval(sjekk,180000);document.addEventListener("visibilitychange",function(){if(!document.hidden)sjekk()})})();</script>
 </body>
 </html>
