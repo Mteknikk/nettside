@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="nb">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Tømmerapport</title>
+<style>
+:root{--bg:#141518;--panel:#1d1f23;--line:#2e3137;--txt:#eceef1;--k:#9aa0a8;--acc:#F37A0A}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+.wrap{max-width:960px;margin:0 auto;padding:20px 16px 40px}
+h1{font-size:26px;margin:0 0 2px}
+.k{color:var(--k)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;margin:16px 0}
+.rad{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
+label{display:grid;gap:4px;font-size:14px;color:var(--k)}
+input,select,button{font:inherit;color:var(--txt);background:#121316;border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px}
+button{cursor:pointer;background:#24272c}
+button.primar{background:var(--acc);border-color:var(--acc);color:#111;font-weight:700}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--k);font-weight:600}
+.sum{font-weight:700;margin:6px 0 10px}
+.feil{color:#ff8a65}
+@media(max-width:640px){thead{display:none}tr{display:grid;padding:8px 0;border-bottom:1px solid var(--line)}td{border:0;padding:2px 0}td::before{content:attr(data-l)': ';color:var(--k)}}
+@media print{
+  :root{--bg:#fff;--panel:#fff;--line:#ccc;--txt:#111;--k:#555}
+  .skjul{display:none!important}.panel{border:0;padding:0}
+  body{font-size:12px}table{font-size:12px}
+  thead{display:table-header-group}tr{display:table-row}td{display:table-cell;border-bottom:1px solid #ccc;padding:4px}td::before{content:none}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="tittel">Tømmerapport</h1>
+  <div class="k" id="under">Henter …</div>
+  <div class="panel skjul" id="valg" hidden>
+    <div class="rad">
+      <label>Periode<select id="per"><option value="denne">Denne måneden</option><option value="forrige">Forrige måned</option><option value="egen">Velg datoer</option></select></label>
+      <label>Fra<input type="date" id="fra"></label>
+      <label>Til<input type="date" id="til"></label>
+      <button type="button" class="primar" id="hent">Vis</button>
+      <button type="button" id="skriv">Skriv ut / PDF</button>
+      <button type="button" id="csv">Last ned CSV</button>
+    </div>
+  </div>
+  <div class="panel" id="innhold" hidden></div>
+</div>
+<script>
+const URL_='https://cbovoolnvlvqhwmmjyvw.supabase.co/rest/v1/rpc/ue_tommerapport';
+const KEY='sb_publishable_vs_-eXTVAK1AoCU4KMQTTg_Ghiw_jDl';
+const $=i=>document.getElementById(i);
+const token=new URLSearchParams(location.search).get('t')||location.hash.replace(/^#/,'');
+const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const kort=s=>s?s.split('-').reverse().join('.'):'';
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let sist=null;
+function settPeriode(v){const d=new Date();let f,t;
+  if(v==='forrige'){f=new Date(d.getFullYear(),d.getMonth()-1,1);t=new Date(d.getFullYear(),d.getMonth(),0)}
+  else{f=new Date(d.getFullYear(),d.getMonth(),1);t=new Date(d.getFullYear(),d.getMonth()+1,0)}
+  $('fra').value=iso(f);$('til').value=iso(t)}
+async function hent(){
+  if(!/^[A-Za-z0-9]{20,}$/.test(token||'')){$('under').innerHTML='<span class="feil">Lenken er ikke gyldig. Be om en ny lenke.</span>';return}
+  $('under').textContent='Henter …';
+  try{
+    const r=await fetch(URL_,{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({p_token:token,p_fra:$('fra').value,p_til:$('til').value})});
+    const j=await r.json();
+    if(!r.ok||!j){$('under').innerHTML='<span class="feil">Lenken er ikke gyldig lenger. Be om en ny lenke.</span>';$('valg').hidden=true;$('innhold').hidden=true;return}
+    if(j.feil){$('under').innerHTML='<span class="feil">Velg en periode på maks 400 dager, der «til» er etter «fra».</span>';return}
+    sist=j;vis(j);
+  }catch(e){$('under').innerHTML='<span class="feil">Fikk ikke hentet rapporten. Prøv igjen om litt.</span>'}
+}
+function vis(j){
+  document.title=`Tømmerapport – ${j.mottak}`;
+  $('tittel').textContent=`Tømmerapport – ${j.mottak}`;
+  $('under').textContent=`Fra ${j.firma} · ${kort(j.fra)} – ${kort(j.til)}`;
+  $('valg').hidden=false;$('innhold').hidden=false;
+  const R=j.rader||[];const T={};R.forEach(x=>T[x.type||'Container']=(T[x.type||'Container']||0)+1);
+  $('innhold').innerHTML=R.length?`<p class="sum">${R.length} tømte containere: ${Object.entries(T).map(([t,n])=>`${n} × ${esc(t)}`).join(', ')}</p>
+  <table><thead><tr><th>Dato</th><th>Container</th><th>Prosjekt</th><th>Adresse</th></tr></thead><tbody>${R.map(x=>`<tr><td data-l="Dato">${esc(kort(x.dato))}</td><td data-l="Container">${esc(x.type||'Container')}${x.nr?' '+esc(x.nr):''}</td><td data-l="Prosjekt">${esc(x.prosjekt||x.fra||'')}</td><td data-l="Adresse">${esc(x.adresse||'')}</td></tr>`).join('')}</tbody></table>
+  <p class="k" style="margin-top:12px">Generert ${new Date().toLocaleString('nb-NO')}.</p>`
+  :`<p>Ingen tømte containere i perioden.</p>`;
+}
+$('per').addEventListener('change',e=>{if(e.target.value!=='egen'){settPeriode(e.target.value);hent()}});
+['fra','til'].forEach(i=>$(i).addEventListener('change',()=>{$('per').value='egen'}));
+$('hent').addEventListener('click',hent);
+$('skriv').addEventListener('click',()=>window.print());
+$('csv').addEventListener('click',()=>{if(!sist)return;const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+  const L=[['Dato','Container','Nr','Prosjekt','Adresse'].join(';'),...(sist.rader||[]).map(x=>[kort(x.dato),x.type,x.nr,x.prosjekt||x.fra,x.adresse].map(q).join(';'))];
+  const b=new Blob(['\ufeff'+L.join('\r\n')],{type:'text/csv;charset=utf-8'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=`tommerapport_${(sist.mottak||'').replace(/[^\wæøåÆØÅ-]+/g,'_')}_${sist.fra}_${sist.til}.csv`;a.click()});
+settPeriode('denne');hent();
+</script>
+</body>
+</html>

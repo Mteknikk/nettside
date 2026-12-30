@@ -102,14 +102,14 @@ details.res-gr{border:1px solid var(--line);border-radius:12px;padding:8px 12px;
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
-<script src="supabase.js?v=1798651950"></script>
-<link rel="stylesheet" href="mt-runtime.css?v=1798651950">
-<script src="mt-sprak.js?v=1798651950"></script>
-<script src="mt-runtime.js?v=1798651950"></script>
-<script src="mt-les.js?v=1798651950"></script>
+<script src="supabase.js?v=1798652317"></script>
+<link rel="stylesheet" href="mt-runtime.css?v=1798652317">
+<script src="mt-sprak.js?v=1798652317"></script>
+<script src="mt-runtime.js?v=1798652317"></script>
+<script src="mt-les.js?v=1798652317"></script>
 <link rel="stylesheet" href="leaflet/leaflet.css">
 <script src="leaflet/leaflet.js"></script>
-<script src="mt-kart.js?v=1798651950"></script>
+<script src="mt-kart.js?v=1798652317"></script>
 
 <style>
 header{padding:28px 0 8px}
@@ -4344,6 +4344,7 @@ function trHtml(){
     <label>To<input type="date" id="trTil" value="${esc(trTil)}"></label>
     <div class="knapper"><button type="button" class="primar" id="trLag"${U.length?'':' disabled'}>Create report (PDF)</button></div>
   </div>
+  ${trLenkeHtml()}
   ${U.length?`<p class="rl">${U.length} emptied: ${Object.entries(typer).map(([t,n])=>`${n} × ${esc(t)}`).join(', ')}</p>
   <div class="scroll"><table class="stack"><thead><tr><th>Emptied</th><th>Container</th><th>Project</th><th>Address</th><th>Receiving site</th></tr></thead><tbody>${U.map(o=>{const a=adrFor(o.prosjekt)||{};return `<tr><td class="n">${esc(kort(o.inn.dato))}</td><td>${esc(cNavn(o))}</td><td>${esc(o.prosjekt||'')}</td><td>${esc([a.adresse,a.sted].filter(Boolean).join(', '))}</td><td>${esc(trNavn(o.inn))}</td></tr>`}).join('')}</tbody></table></div>`
   :`<p class="tom">No emptied containers${trMottak?` at «${esc(trMottak)}»`:''} in this period.</p>`}`;
@@ -4423,6 +4424,31 @@ function contValg(L){let el=document.getElementById('cProValg');const lab=docume
 let contNaerL=[];
 document.addEventListener('click',e=>{const b=e.target.closest('[data-cprovalg]');if(!b)return;const f=$('cPro');f.value=b.dataset.cprovalg;
   contValg(contNaerL.filter(x=>x.navn!==f.value).slice(0,5));const x=contNaerL.find(z=>z.navn===f.value);status(`Project changed to ${f.value}${x?.adr?' ('+x.adr+')':''}.`)});
+
+// ===== Lenke til UE: mottaket henter tømmerapporten selv, uten innlogging =====
+let ueLenker={},ueLenkeLytt=false;
+function ueLenkeStart(){if(ueLenkeLytt||!db)return;ueLenkeLytt=true;db.collection('uelenke').onSnapshot(s=>{ueLenker={};s.docs.forEach(d=>{ueLenker[d.id]={...d.data(),id:d.id}});try{tegnTr()}catch{}},()=>{})}
+const ueLenkeUrl=t=>`${location.origin}${location.pathname.replace(/[^/]*$/,'')}tommerapport.html?t=${t}`;
+function ueLenkeFor(m){return Object.values(ueLenker).find(l=>l.aktiv!==false&&(l.navn||'').toLowerCase()===String(m||'').toLowerCase())}
+function trLenkeHtml(){
+  ueLenkeStart();
+  if(!trMottak)return `<p class="k" style="margin:4px 0 10px">Choose a receiving site to create a link they can use to get the report themselves.</p>`;
+  const l=ueLenkeFor(trMottak);
+  return `<div class="ckort" style="margin:6px 0 12px"><span class="nv">Link for ${esc(trMottak)}</span>${l?`<small>The receiving site opens the link and chooses the period themselves. No login needed. Only their own emptied containers are shown.</small>
+    <input readonly id="trLenkeUrl" value="${esc(ueLenkeUrl(l.id))}" style="margin-top:6px" onclick="this.select()">
+    <div class="knapper" style="margin:6px 0 0"><button type="button" class="primar" data-uekopi>Copy link</button><button type="button" class="lite" data-ueapne>Open</button><button type="button" class="lite fare" data-uestopp="${esc(l.id)}">Stop link</button></div>`
+  :`<small>Create a link the receiving site can open to get their emptying report themselves, without logging in.</small><div class="knapper" style="margin:6px 0 0"><button type="button" class="primar" data-uelag>Create link</button></div>`}</div>`;
+}
+function ueNyToken(){const a='ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789',b=new Uint32Array(28);crypto.getRandomValues(b);return [...b].map(x=>a[x%a.length]).join('')}
+document.addEventListener('click',async e=>{
+  if(e.target.closest('[data-uelag]')){if(!(admin||eier))return;const m=trMottak;if(!m)return;
+    const navnene=new Set([m]);try{for(const u of Object.values(ueReg||{}))if((u.navn||'').toLowerCase()===m.toLowerCase())[u.navn,u.adresse,...(u.alias||[])].forEach(x=>x&&navnene.add(String(x).trim()))}catch{}
+    for(const o of trAlleTomminger())if(trSted(o.inn).toLowerCase()===m.toLowerCase())[o.inn.ue,o.inn.tipp].forEach(x=>x&&navnene.add(String(x).trim()));
+    const t=ueNyToken();try{await db.doc('uelenke/'+t).set({navn:m,navnene:[...navnene],aktiv:true,laget:Date.now(),av:meg});ueLenker[t]={navn:m,navnene:[...navnene],aktiv:true,id:t};tegnTr();status('Link created. Copy it and send it to '+m+'.')}catch(err){status('Could not create the link: '+(err?.message||err))}return}
+  if(e.target.closest('[data-ueapne]')){const i=$('trLenkeUrl');if(i)window.open(i.value,'_blank','noopener');return}
+  if(e.target.closest('[data-uekopi]')){const i=$('trLenkeUrl');if(!i)return;try{await navigator.clipboard.writeText(i.value);status('Link copied.')}catch{i.select();status('Select the link and copy it.')}return}
+  const st=e.target.closest('[data-uestopp]');if(st){if(!(admin||eier))return;bekreft(st,'Tap again to stop the link',async()=>{const id=st.dataset.uestopp;try{await db.doc('uelenke/'+id).delete();delete ueLenker[id];tegnTr();status('The link no longer works.')}catch{status('Could not stop the link.')}});return}
+});
 
 function contHtml(x){
   const O=opphold().filter(o=>proKey(o.prosjekt)===x.key);
@@ -5971,6 +5997,6 @@ async function hentNavn(){
 })();
 }
 </script>
-<script>(function(){var V="1798651950",vist=false;function sjekk(){if(vist)return;fetch("versjon.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(t&&t!==V){vist=true;var b=document.createElement("div");b.className="mt-banner";b.style.cssText="position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9999;background:#F37A0A;color:#141619;padding:10px 16px;border-radius:10px;font-weight:600;display:flex;gap:12px;align-items:center;box-shadow:0 4px 18px rgba(0,0,0,.4)";b.innerHTML="<span>"+(window.mtSprak==="no"?"Ny versjon av appen er klar.":"A new version of the app is ready.")+"</span>";var k=document.createElement("button");k.textContent=window.mtSprak==="no"?"Oppdater":"Update";k.style.cssText="background:#141619;color:#fff;border:0;border-radius:8px;padding:6px 12px;cursor:pointer";k.onclick=function(){k.disabled=true;var uo=new URL(location.href);uo.searchParams.set("v",t);var u=uo.href;try{caches&&caches.keys().then(function(n){n.forEach(function(x){caches.delete(x)})})}catch(e){}fetch(u,{cache:"reload"}).catch(function(){}).then(function(){location.replace(u)})};b.appendChild(k);document.body.appendChild(b)}}).catch(function(){})}sjekk();setInterval(sjekk,180000);document.addEventListener("visibilitychange",function(){if(!document.hidden)sjekk()})})();</script>
+<script>(function(){var V="1798652317",vist=false;function sjekk(){if(vist)return;fetch("versjon.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(t&&t!==V){vist=true;var b=document.createElement("div");b.className="mt-banner";b.style.cssText="position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9999;background:#F37A0A;color:#141619;padding:10px 16px;border-radius:10px;font-weight:600;display:flex;gap:12px;align-items:center;box-shadow:0 4px 18px rgba(0,0,0,.4)";b.innerHTML="<span>"+(window.mtSprak==="no"?"Ny versjon av appen er klar.":"A new version of the app is ready.")+"</span>";var k=document.createElement("button");k.textContent=window.mtSprak==="no"?"Oppdater":"Update";k.style.cssText="background:#141619;color:#fff;border:0;border-radius:8px;padding:6px 12px;cursor:pointer";k.onclick=function(){k.disabled=true;var uo=new URL(location.href);uo.searchParams.set("v",t);var u=uo.href;try{caches&&caches.keys().then(function(n){n.forEach(function(x){caches.delete(x)})})}catch(e){}fetch(u,{cache:"reload"}).catch(function(){}).then(function(){location.replace(u)})};b.appendChild(k);document.body.appendChild(b)}}).catch(function(){})}sjekk();setInterval(sjekk,180000);document.addEventListener("visibilitychange",function(){if(!document.hidden)sjekk()})})();</script>
 </body>
 </html>
