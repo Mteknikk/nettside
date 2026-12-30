@@ -102,14 +102,14 @@ details.res-gr{border:1px solid var(--line);border-radius:12px;padding:8px 12px;
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
-<script src="supabase.js?v=1798652835"></script>
-<link rel="stylesheet" href="mt-runtime.css?v=1798652835">
-<script src="mt-sprak.js?v=1798652835"></script>
-<script src="mt-runtime.js?v=1798652835"></script>
-<script src="mt-les.js?v=1798652835"></script>
+<script src="supabase.js?v=1798666576"></script>
+<link rel="stylesheet" href="mt-runtime.css?v=1798666576">
+<script src="mt-sprak.js?v=1798666576"></script>
+<script src="mt-runtime.js?v=1798666576"></script>
+<script src="mt-les.js?v=1798666576"></script>
 <link rel="stylesheet" href="leaflet/leaflet.css">
 <script src="leaflet/leaflet.js"></script>
-<script src="mt-kart.js?v=1798652835"></script>
+<script src="mt-kart.js?v=1798666576"></script>
 
 <style>
 header{padding:28px 0 8px}
@@ -2682,7 +2682,7 @@ function prSideHtml(x,D){
       ${pgKommentarer(x,i)}
     </div>${D.slett()}`;
   }
-  if(ff[0]==='info'&&under==='bronner')h=`<div class="pg-stabel">${D.bronn()}${D.rapp()}${D.fdv()}${D.cont()}</div>`;
+  if(ff[0]==='info'&&under==='bronner')h=`<div class="pg-stabel">${D.bronn()}${D.rapp()}${eksRappHtml(x.key,x.navn)}${D.fdv()}${D.cont()}</div>`;
   if(ff[0]==='plan')h=`<div class="pg-stabel">${psPlanHtml(x)}</div>`;
   if(ff[0]==='okonomi'&&under==='faktura')h=`<div class="pg-stabel">${psFakHtml(x)}</div>`;
   if(ff[0]==='okonomi'&&under==='kost')h=`<div class="pg-stabel">${D.tall()}${D.kol()}${D.kalk()}${D.innkjop()}${D.ordre()}${D.fak()}</div>`;
@@ -2884,6 +2884,58 @@ function skBrukNavn(){
 function skNokkelEnkel(el){if(el.dataset.mngaa)return {attr:'data-mngaa',val:el.dataset.mngaa};if(el.dataset.pltavle)return {attr:'data-pltavle',val:el.dataset.pltavle};return skNokkel(el)}
 let skRaf=0;new MutationObserver(()=>{if(skRaf||!Object.keys(skjulNavn).length&&!document.querySelector('[data-skt]'))return;skRaf=requestAnimationFrame(()=>{skRaf=0;skBrukNavn()})}).observe(document.documentElement,{childList:true,subtree:true,characterData:true});
 function skLblTekst(t){for(const[k,v]of Object.entries(skjulNavn)){if(!k.startsWith('data-sklbl='))continue;const o=k.slice(11);if(t===o||t.startsWith(o+' '))return v+t.slice(o.length)}return t}
+
+// ===== Rapporter laget i annet program: last opp fil per prosjekt =====
+let eksRapp={},eksLytt=false,eksApen=null,eksVent=null;
+function eksStart(){if(eksLytt||!db)return;eksLytt=true;db.collection('eksrapp').onSnapshot(s=>{eksRapp={};s.docs.forEach(d=>{eksRapp[d.id]={...d.data(),id:d.id}});try{tegnProsjekter()}catch{};try{tegnBronner(true)}catch{}},()=>{})}
+const EKS_TYPER=()=>[...RAPPORTER,['annet','Other report']];
+const eksTypeNavn=t=>(EKS_TYPER().find(z=>z[0]===t)||[t,t])[1];
+function eksRappHtml(key,navn){
+  eksStart();
+  const L=Object.values(eksRapp).filter(r=>r.key===key).sort((a,b)=>(b.tid||0)-(a.tid||0));
+  const apen=eksApen===key;
+  const form=apen?`<div class="ansform" style="margin:8px 0;padding:12px;border:1px solid var(--line);border-radius:10px">
+    <label>Type of report<select id="eksType">${EKS_TYPER().map(([t,n])=>`<option value="${t}">${esc(n)}</option>`).join('')}</select></label>
+    <label>Comment<input id="eksKom" autocomplete="off" placeholder="E.g. made in Excel by the driller"></label>
+    <div class="knapper"><button type="button" class="primar" data-eksvelg="${esc(key)}" data-eksnavn="${esc(navn)}">Choose file and upload</button><button type="button" data-eksavbryt>Cancel</button></div></div>`:'';
+  return `<div class="rapp" style="margin-top:12px"><div class="tabhode"><h3 style="font-size:17px;margin:0">Reports made in another program</h3>${apen?'':`<button type="button" class="primar" data-eksny="${esc(key)}">Upload file</button>`}</div>
+  <p class="rl" style="margin:4px 0 8px">PDF, picture, Excel or Word. Drilling report, collector, pressure test, connection diagram and NGU report count as delivered and are included in the FDV.</p>
+  ${form}
+  ${L.length?L.map(r=>`<div class="rrad ok"><span><b>${esc(eksTypeNavn(r.type))}</b><small>${r.fil?.url?`<a class="lenke" href="${esc(r.fil.url)}" target="_blank" rel="noopener">${esc(r.fil.navn||'Open')}</a>`:esc(r.fil?.navn||'')} · ${esc(kort(r.dato||''))} · ${esc(navnPa(r.uid))}${r.kom?' · '+esc(r.kom):''}</small></span><span class="knapper">${(r.uid===meg||admin||eier)?`<button type="button" class="lite" data-eksslett="${esc(r.id)}">Delete</button>`:''}</span></div>`).join(''):'<p class="tom" style="margin:0">No uploaded reports.</p>'}</div>`;
+}
+document.addEventListener('click',async e=>{
+  const n=e.target.closest('[data-eksny]');if(n){eksApen=n.dataset.eksny;try{tegnProsjekter()}catch{};try{tegnBronner(true)}catch{};return}
+  if(e.target.closest('[data-eksavbryt]')){eksApen=null;try{tegnProsjekter()}catch{};try{tegnBronner(true)}catch{};return}
+  const v=e.target.closest('[data-eksvelg]');if(v){
+    eksVent={key:v.dataset.eksvelg,navn:v.dataset.eksnavn,type:$('eksType').value,kom:$('eksKom').value.trim()};
+    let inp=$('eksFil');if(!inp){inp=document.createElement('input');inp.type='file';inp.id='eksFil';inp.hidden=true;inp.accept='.pdf,image/*,.xlsx,.xls,.csv,.doc,.docx';document.body.appendChild(inp)}
+    inp.value='';inp.click();return}
+  const d=e.target.closest('[data-eksslett]');if(d){const r=eksRapp[d.dataset.eksslett];if(!r)return;
+    bekreft(d,'Tap again to delete',async()=>{try{
+      await db.doc(`eksrapp/${r.id}`).delete();
+      const rid=`${docKey(r.key)}_${r.type}`,rr=rapporter[rid];
+      if(r.type!=='annet'&&rr?.fil?.id&&rr.fil.id===r.fil?.id){
+        const nyere=Object.values(eksRapp).filter(x=>x.id!==r.id&&x.key===r.key&&x.type===r.type).sort((a,b)=>(b.tid||0)-(a.tid||0))[0];
+        await db.doc(`rapport/${rid}`).set(nyere?{...rr,fil:nyere.fil,levert:{tid:nyere.tid,uid:nyere.uid,dato:nyere.dato},kom:nyere.kom||''}:{...rr,levert:null,fil:null});
+      }
+      status('Deleted.')}catch(err){status('Could not delete. ('+(err?.message||err)+')')}});return}
+});
+document.addEventListener('change',async e=>{
+  if(e.target.id!=='eksFil'||!eksVent)return;
+  const fil=e.target.files?.[0];e.target.value='';if(!fil)return;
+  const v=eksVent;eksVent=null;
+  status(`Uploading ${fil.name} …`);
+  try{
+    const assets=await claude.use('assets');if(!assets){status('File upload is not available here.');return}
+    let f;try{const up=await assets.upload(fil);f={id:up.id,url:up.url,navn:fil.name}}catch(err){status('Could not store the file: '+(err?.message||err));return}
+    const id='e'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),dato=iso(new Date()),tid=Date.now();
+    await db.doc(`eksrapp/${id}`).set({key:v.key,prosjekt:v.navn,type:v.type,fil:f,kom:v.kom,dato,tid,uid:meg});
+    if(v.type!=='annet'){const rid=`${docKey(v.key)}_${v.type}`;
+      await db.doc(`rapport/${rid}`).set({...(rapporter[rid]||{}),key:v.key,prosjekt:v.navn,type:v.type,fil:f,levert:{tid,uid:meg,dato},kom:v.kom||'Made in another program'})}
+    eksApen=null;status(`${eksTypeNavn(v.type)} uploaded for ${v.navn}.`);
+    try{tegnProsjekter()}catch{};try{tegnBronner(true)}catch{}
+  }catch(err){status('Could not save. ('+(err?.message||err)+')')}
+});
 
 // ================= Resepter (asfalt): verk → masser → resepter =================
 const resVerkL={},resepter={},havarier={};let resFane='resept',resVerk='',resStartet=false,resApen={};
@@ -4553,7 +4605,7 @@ function tegnBronner(force){
   if(!force&&$('bListe').contains(document.activeElement))return;
   const B=p?bronnerFor(key):null;
   bAktiv=B?key:null;
-  $('bRapp').innerHTML=p?rappListeHtml(key,B?.s?.prosjekt||p):'';
+  $('bRapp').innerHTML=p?rappListeHtml(key,B?.s?.prosjekt||p)+eksRappHtml(key,B?.s?.prosjekt||p):'';
   if(!p){$('bListe').innerHTML='<p class="tom">Choose a project. The number of wells is set on the project by the office.</p>';$('bRegel').textContent='';return}
   if(!B||!B.n){$('bListe').innerHTML='<p class="tom">No wells set up for this project yet. Ask the office to set the number of wells.</p>';$('bRegel').textContent='';return}
   const std=+B.s.standard||STD;
@@ -6000,6 +6052,6 @@ async function hentNavn(){
 })();
 }
 </script>
-<script>(function(){var V="1798652835",vist=false;function sjekk(){if(vist)return;fetch("versjon.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(t&&t!==V){vist=true;var b=document.createElement("div");b.className="mt-banner";b.style.cssText="position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9999;background:#F37A0A;color:#141619;padding:10px 16px;border-radius:10px;font-weight:600;display:flex;gap:12px;align-items:center;box-shadow:0 4px 18px rgba(0,0,0,.4)";b.innerHTML="<span>"+(window.mtSprak==="no"?"Ny versjon av appen er klar.":"A new version of the app is ready.")+"</span>";var k=document.createElement("button");k.textContent=window.mtSprak==="no"?"Oppdater":"Update";k.style.cssText="background:#141619;color:#fff;border:0;border-radius:8px;padding:6px 12px;cursor:pointer";k.onclick=function(){k.disabled=true;var uo=new URL(location.href);uo.searchParams.set("v",t);var u=uo.href;try{caches&&caches.keys().then(function(n){n.forEach(function(x){caches.delete(x)})})}catch(e){}fetch(u,{cache:"reload"}).catch(function(){}).then(function(){location.replace(u)})};b.appendChild(k);document.body.appendChild(b)}}).catch(function(){})}sjekk();setInterval(sjekk,180000);document.addEventListener("visibilitychange",function(){if(!document.hidden)sjekk()})})();</script>
+<script>(function(){var V="1798666576",vist=false;function sjekk(){if(vist)return;fetch("versjon.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(t&&t!==V){vist=true;var b=document.createElement("div");b.className="mt-banner";b.style.cssText="position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9999;background:#F37A0A;color:#141619;padding:10px 16px;border-radius:10px;font-weight:600;display:flex;gap:12px;align-items:center;box-shadow:0 4px 18px rgba(0,0,0,.4)";b.innerHTML="<span>"+(window.mtSprak==="no"?"Ny versjon av appen er klar.":"A new version of the app is ready.")+"</span>";var k=document.createElement("button");k.textContent=window.mtSprak==="no"?"Oppdater":"Update";k.style.cssText="background:#141619;color:#fff;border:0;border-radius:8px;padding:6px 12px;cursor:pointer";k.onclick=function(){k.disabled=true;var uo=new URL(location.href);uo.searchParams.set("v",t);var u=uo.href;try{caches&&caches.keys().then(function(n){n.forEach(function(x){caches.delete(x)})})}catch(e){}fetch(u,{cache:"reload"}).catch(function(){}).then(function(){location.replace(u)})};b.appendChild(k);document.body.appendChild(b)}}).catch(function(){})}sjekk();setInterval(sjekk,180000);document.addEventListener("visibilitychange",function(){if(!document.hidden)sjekk()})})();</script>
 </body>
 </html>
