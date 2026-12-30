@@ -102,14 +102,14 @@ details.res-gr{border:1px solid var(--line);border-radius:12px;padding:8px 12px;
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
-<script src="supabase.js?v=1798668916"></script>
-<link rel="stylesheet" href="mt-runtime.css?v=1798668916">
-<script src="mt-sprak.js?v=1798668916"></script>
-<script src="mt-runtime.js?v=1798668916"></script>
-<script src="mt-les.js?v=1798668916"></script>
+<script src="supabase.js?v=1798669258"></script>
+<link rel="stylesheet" href="mt-runtime.css?v=1798669258">
+<script src="mt-sprak.js?v=1798669258"></script>
+<script src="mt-runtime.js?v=1798669258"></script>
+<script src="mt-les.js?v=1798669258"></script>
 <link rel="stylesheet" href="leaflet/leaflet.css">
 <script src="leaflet/leaflet.js"></script>
-<script src="mt-kart.js?v=1798668916"></script>
+<script src="mt-kart.js?v=1798669258"></script>
 
 <style>
 header{padding:28px 0 8px}
@@ -4049,7 +4049,7 @@ function kollektorType(linjer){
   if(!k2.length)return null;k.length=0;k.push(...k2);
   const l=k.slice().sort((a,b)=>(+b.antall||0)-(+a.antall||0))[0],t=l.navn||'';
   const d=(t.match(/(?:ø|Ø|2\s*x\s*|dia\.?\s*)(40|45|50|55|63)(?!\d)/)||t.match(/\b(40|45|50|55|63)\s*mm/i)||[])[1];
-  const type=/rifl|riffl|rill/i.test(t)?'Riflet':/turbo/i.test(t)?'Turbo':'Standard';
+  const type=/rifl|riffl|rill/i.test(t)?'Riflet':/turbo|muovi/i.test(t)?'Turbo (MuoviTech)':'Standard';
   const sdr=/sdr\s*11/i.test(t)?11:17,W={17:{40:'2.4',45:'2.6',50:'3.0',55:'3.3',63:'3.8'},11:{40:'3.7',45:'4.1',50:'4.6',55:'5.0',63:'5.8'}};
   const slange=d?`PEM ${d}x${W[sdr][d]} PN ${sdr===11?16:10} SDR${sdr}`:'';
   const hatter=linjer.filter(x=>/energihatt|energi-hatt|brønnhatt|casing lid|well cap|energy ?cap/i.test(x.navn||'')).reduce((s,x)=>s+(+x.antall||0),0);
@@ -4729,13 +4729,18 @@ document.addEventListener('click',async e=>{
 });
 function tegnMidlertidig(nr,d){bronner[`${docKey(bAktiv)}_b${nr}`]={...(bronner[`${docKey(bAktiv)}_b${nr}`]||{}),...d};tegnBronner(true);const i=document.querySelector(`.bkort[data-bnr="${nr}"] [data-bf="avvikGrunn"]`);i&&i.focus()}
 // Prosjektoppsett og FDV-rapport (admin)
+const KOL_TYPER=[['standard','Standard (smooth)'],['turbo','Turbo (MuoviTech)'],['riflet','Rifled (customer must approve)']];
+const KOL_NAVN={standard:'Standard',turbo:'Turbo (MuoviTech)',riflet:'Riflet'};
+function kolTypeAv(s){if(s?.kolType)return s.kolType;const t=String(s?.kollektor||'');return /^turbo/i.test(t)?'turbo':/^rifl/i.test(t)?'riflet':'standard'}
+function kolTekstMedType(t,kt){t=String(t||'');const ny=KOL_NAVN[kt]||'Standard';if(!t)return ny;return /^(Standard|Turbo( \(MuoviTech\))?|Riflet)/.test(t)?t.replace(/^(Standard|Turbo( \(MuoviTech\))?|Riflet)/,ny):ny+' – '+t}
+document.addEventListener('change',e=>{if(e.target.id==='bpKolType'&&$('bpKolGodkL'))$('bpKolGodkL').hidden=e.target.value!=='riflet'});
 function bronnHtml(x){
   const dk=docKey(x.key),s=bronnPro[dk]||{},B=bronnerFor(x.key);
   const ferdig=B?B.liste.filter(b=>bronnStatus(b)==='ok').length:0,n=B?.n||0;
   const std=+s.standard||STD;
   const avvik=B?B.liste.map((b,i)=>({b,i,av:bronnAvvik(b,std)})).filter(z=>z.av):[];
   return `<div><div class="tabhode"><h3 style="margin:0">Wells</h3>${n?`<span class="${ferdig===n?'ok':'bad'}">${ferdig} of ${n} grouted</span>`:''}</div>
-  ${eier?`<div class="ansform" style="margin-top:8px"><label>Number of wells<input type="number" min="0" step="1" id="bpAnt" value="${esc(s.antall||'')}"></label><label>Customer<input id="bpKunde" value="${esc(s.kunde||'')}" autocomplete="off"></label><label>Site address<input id="bpAdr" value="${esc(s.adresse||'')}" autocomplete="off"></label><label>Min. depth below casing (m)<input type="number" min="0" step="0.5" id="bpStd" value="${esc(s.standard||STD)}"></label><label>Planned depth per well (m)<input type="number" min="0" step="1" id="bpDyb" value="${esc(s.dybdePlan||'')}"></label><label>Postcode / town<input id="bpSted" value="${esc(s.sted||'')}" autocomplete="off" placeholder="8516 Narvik"></label><label>Municipality<input id="bpKommune" value="${esc(s.kommune||'')}" autocomplete="off"></label><label>Farm no. (gnr)<input id="bpGnr" value="${esc(s.gnr||'')}" autocomplete="off"></label><label>Holding no. (bnr)<input id="bpBnr" value="${esc(s.bnr||'')}" autocomplete="off"></label><label>Well owner (if not customer)<input id="bpEier" value="${esc(s.eier||'')}" autocomplete="off"></label><div class="knapper"><button type="button" class="primar" id="bpLagre">Save wells</button><button type="button" id="bpRapport"${n?'':' disabled'}>Download FDV report</button><button type="button" id="bpNgu"${n?'':' disabled'}>Download well forms (NGU)</button></div></div>`:''}
+  ${eier?`<div class="ansform" style="margin-top:8px"><label>Number of wells<input type="number" min="0" step="1" id="bpAnt" value="${esc(s.antall||'')}"></label><label>Customer<input id="bpKunde" value="${esc(s.kunde||'')}" autocomplete="off"></label><label>Site address<input id="bpAdr" value="${esc(s.adresse||'')}" autocomplete="off"></label><label>Min. depth below casing (m)<input type="number" min="0" step="0.5" id="bpStd" value="${esc(s.standard||STD)}"></label><label>Planned depth per well (m)<input type="number" min="0" step="1" id="bpDyb" value="${esc(s.dybdePlan||'')}"></label><label>Postcode / town<input id="bpSted" value="${esc(s.sted||'')}" autocomplete="off" placeholder="8516 Narvik"></label><label>Municipality<input id="bpKommune" value="${esc(s.kommune||'')}" autocomplete="off"></label><label>Farm no. (gnr)<input id="bpGnr" value="${esc(s.gnr||'')}" autocomplete="off"></label><label>Holding no. (bnr)<input id="bpBnr" value="${esc(s.bnr||'')}" autocomplete="off"></label><label>Well owner (if not customer)<input id="bpEier" value="${esc(s.eier||'')}" autocomplete="off"></label><label>Collector type<select id="bpKolType">${KOL_TYPER.map(([k,n])=>`<option value="${k}"${k===kolTypeAv(s)?' selected':''}>${n}</option>`).join('')}</select></label><label class="chk" id="bpKolGodkL"${kolTypeAv(s)==='riflet'?'':' hidden'}><input type="checkbox" id="bpKolGodk"${s.kolGodkjent?' checked':''}> Customer has approved rifled collector</label>${kolTypeAv(s)==='riflet'&&!s.kolGodkjent?'<p class="bad" style="grid-column:1/-1;margin:0">Rifled collector is not approved by the customer yet.</p>':''}<div class="knapper"><button type="button" class="primar" id="bpLagre">Save wells</button><button type="button" id="bpRapport"${n?'':' disabled'}>Download FDV report</button><button type="button" id="bpNgu"${n?'':' disabled'}>Download well forms (NGU)</button></div></div>`:''}
   ${n?`<div class="scroll" style="margin-top:10px"><table class="stack"><thead><tr><th>Well</th><th>Drilled</th><th>Depth</th><th>Casing</th><th>Plug at</th><th>Below casing</th><th>Collector</th><th>Status</th></tr></thead><tbody>${B.liste.map((b,i)=>{const st=bronnStatus(b);const under=+b?.plugg>0&&+b?.fores>0?+b.plugg-+b.fores:null;return `<tr><td>${bNavn(i+1,b)}</td><td class="n">${b?.boredato?esc(kort(b.boredato)):''}</td><td class="n">${b?.dybde?visTall(+b.dybde)+' m':''}</td><td class="n">${b?.fores?visTall(+b.fores)+' m':''}</td><td class="n">${b?.plugg?visTall(+b.plugg)+' m':''}</td><td class="n ${under!==null&&under<std?'bad':''}">${under!==null?visTall(Math.round(under*10)/10)+' m':''}</td><td class="${bKolOk(b)?'ok':'bad'}">${b?.vaeske||b?.kolDybde?esc([b.vaeske,+b.kolDybde>0?visTall(+b.kolDybde)+' m':''].filter(Boolean).join(' · '))+(b.trykktest?' · tested':' · not tested'):'Missing'}</td><td class="${st==='ok'?'ok':'bad'}">${st==='ok'?`Grouted ${esc(kort(b.stopt.dato||''))}`:st==='halv'?'Not confirmed grouted':'Not documented'}</td></tr>`}).join('')}</tbody></table></div>`:''}
   ${produktHtml(x)}
   ${avvik.length?`<p class="bad" style="margin-top:6px">Deviation: ${avvik.map(z=>`${bNavn(z.i+1)} plug ${visTall(Math.round(z.av.diff*10)/10)} m too high${z.b?.avvikGrunn?' ('+esc(z.b.avvikGrunn)+')':''}`).join('; ')}</p>`:''}</div>`;
@@ -4743,7 +4748,7 @@ function bronnHtml(x){
 document.addEventListener('click',async e=>{
   if(e.target.id==='bpLagre'){
     const x=prosjektData()[aktivPro];if(!x)return;const dk=docKey(x.key);
-    const d={key:x.key,prosjekt:x.navn,antall:Math.max(0,Math.floor(+$('bpAnt').value||0)),kunde:$('bpKunde').value.trim(),adresse:$('bpAdr').value.trim(),standard:+$('bpStd').value||STD,dybdePlan:+$('bpDyb').value||0,sted:$('bpSted').value.trim(),kommune:$('bpKommune').value.trim(),gnr:$('bpGnr').value.trim(),bnr:$('bpBnr').value.trim(),eier:$('bpEier').value.trim(),oppdatert:Date.now()};
+    const d={key:x.key,prosjekt:x.navn,antall:Math.max(0,Math.floor(+$('bpAnt').value||0)),kunde:$('bpKunde').value.trim(),adresse:$('bpAdr').value.trim(),standard:+$('bpStd').value||STD,dybdePlan:+$('bpDyb').value||0,sted:$('bpSted').value.trim(),kommune:$('bpKommune').value.trim(),gnr:$('bpGnr').value.trim(),bnr:$('bpBnr').value.trim(),eier:$('bpEier').value.trim(),oppdatert:Date.now()};{const kt=$('bpKolType')?.value;if(kt){const g0=bronnPro[dk]||{};d.kolType=kt;d.kolGodkjent=kt==='riflet'?!!$('bpKolGodk')?.checked:false;d.kollektor=kolTekstMedType(g0.kollektor,kt);if(kt!==kolTypeAv(g0))d.kollektorAuto=false}}
     try{const g=bronnPro[dk]||{};if(+g.antall!==d.antall)d.antallAuto=false;await db.doc(`bronnpro/${dk}`).set({...g,...d});status(`Saved: ${d.antall} wells on ${x.navn}. The crew can now document them under Wells.`)}catch{status('Could not save.')}
   }
   if(e.target.id==='bpRapport'){const x=prosjektData()[aktivPro];if(x)fdvRapport(x)}
@@ -6099,6 +6104,6 @@ async function hentNavn(){
 })();
 }
 </script>
-<script>(function(){var V="1798668916",vist=false;function sjekk(){if(vist)return;fetch("versjon.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(t&&t!==V){vist=true;var b=document.createElement("div");b.className="mt-banner";b.style.cssText="position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9999;background:#F37A0A;color:#141619;padding:10px 16px;border-radius:10px;font-weight:600;display:flex;gap:12px;align-items:center;box-shadow:0 4px 18px rgba(0,0,0,.4)";b.innerHTML="<span>"+(window.mtSprak==="no"?"Ny versjon av appen er klar.":"A new version of the app is ready.")+"</span>";var k=document.createElement("button");k.textContent=window.mtSprak==="no"?"Oppdater":"Update";k.style.cssText="background:#141619;color:#fff;border:0;border-radius:8px;padding:6px 12px;cursor:pointer";k.onclick=function(){k.disabled=true;var uo=new URL(location.href);uo.searchParams.set("v",t);var u=uo.href;try{caches&&caches.keys().then(function(n){n.forEach(function(x){caches.delete(x)})})}catch(e){}fetch(u,{cache:"reload"}).catch(function(){}).then(function(){location.replace(u)})};b.appendChild(k);document.body.appendChild(b)}}).catch(function(){})}sjekk();setInterval(sjekk,180000);document.addEventListener("visibilitychange",function(){if(!document.hidden)sjekk()})})();</script>
+<script>(function(){var V="1798669258",vist=false;function sjekk(){if(vist)return;fetch("versjon.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(t&&t!==V){vist=true;var b=document.createElement("div");b.className="mt-banner";b.style.cssText="position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9999;background:#F37A0A;color:#141619;padding:10px 16px;border-radius:10px;font-weight:600;display:flex;gap:12px;align-items:center;box-shadow:0 4px 18px rgba(0,0,0,.4)";b.innerHTML="<span>"+(window.mtSprak==="no"?"Ny versjon av appen er klar.":"A new version of the app is ready.")+"</span>";var k=document.createElement("button");k.textContent=window.mtSprak==="no"?"Oppdater":"Update";k.style.cssText="background:#141619;color:#fff;border:0;border-radius:8px;padding:6px 12px;cursor:pointer";k.onclick=function(){k.disabled=true;var uo=new URL(location.href);uo.searchParams.set("v",t);var u=uo.href;try{caches&&caches.keys().then(function(n){n.forEach(function(x){caches.delete(x)})})}catch(e){}fetch(u,{cache:"reload"}).catch(function(){}).then(function(){location.replace(u)})};b.appendChild(k);document.body.appendChild(b)}}).catch(function(){})}sjekk();setInterval(sjekk,180000);document.addEventListener("visibilitychange",function(){if(!document.hidden)sjekk()})})();</script>
 </body>
 </html>
