@@ -102,14 +102,14 @@ details.res-gr{border:1px solid var(--line);border-radius:12px;padding:8px 12px;
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
-<script src="supabase.js?v=1798666576"></script>
-<link rel="stylesheet" href="mt-runtime.css?v=1798666576">
-<script src="mt-sprak.js?v=1798666576"></script>
-<script src="mt-runtime.js?v=1798666576"></script>
-<script src="mt-les.js?v=1798666576"></script>
+<script src="supabase.js?v=1798668256"></script>
+<link rel="stylesheet" href="mt-runtime.css?v=1798668256">
+<script src="mt-sprak.js?v=1798668256"></script>
+<script src="mt-runtime.js?v=1798668256"></script>
+<script src="mt-les.js?v=1798668256"></script>
 <link rel="stylesheet" href="leaflet/leaflet.css">
 <script src="leaflet/leaflet.js"></script>
-<script src="mt-kart.js?v=1798666576"></script>
+<script src="mt-kart.js?v=1798668256"></script>
 
 <style>
 header{padding:28px 0 8px}
@@ -1857,6 +1857,7 @@ $('tHjem').addEventListener('click',()=>fane('hjem'));
 let hjHvem='';let prodInnst={type:'boring',navn:'Drilled metres',enhet:'m'};const produksjon={};
 function startHjem(){
   try{skLytt()}catch{}
+  try{eksStart()}catch{}
   db.doc('innst/produksjon').onSnapshot(s=>{prodInnst={type:'boring',navn:'Drilled metres',enhet:'m',...(s.exists?s.data():{})};if(!$('vHjem').hidden)tegnHjem()},()=>{});
   db.collection('produksjon').onSnapshot(s=>{for(const k of Object.keys(produksjon))delete produksjon[k];s.docs.forEach(d=>{produksjon[d.id]={...d.data(),id:d.id}});if(!$('vHjem').hidden)tegnHjem()},()=>{});
 }
@@ -5235,6 +5236,8 @@ function fdvHtml(x){
   ${rad(n?stopt===n:false,'Støperapport',n?`${stopt} av ${n} bekreftet støpt`:'–')}
   ${rad(n?tr===n:false,'Trykktesting',n?`${tr} av ${n} trykktestet${rf('trykk')?' · opplastet trykktestrapport legges ved':''}`:'–')}
   ${rad(rf('kobling')?true:null,'Koblingsskjema samlekum / samlestokk',rf('kobling')?'Opplastet skjema legges ved':'Ikke laget ennå – får en side «ettersendes». Kan lastes opp under Mandatory reports.')}
+  ${(()=>{let E=[];try{E=Object.values(eksRapp).filter(r=>r.key===x.key)}catch{}if(!E.length)return '';const T={};E.forEach(r=>T[r.type]=(T[r.type]||0)+1);const ikkePdf=E.filter(r=>!/\.(pdf|png|jpe?g)$/i.test(r.fil?.navn||'')).length;
+    return rad(true,'Opplastede rapporter',`${E.length} fil${E.length===1?'':'er'} legges ved: ${Object.entries(T).map(([t,n])=>`${n} × ${esc(eksTypeNavn(t))}`).join(', ')}${ikkePdf?` · <span class="bad">${ikkePdf} er ikke PDF/bilde og kan ikke settes inn</span>`:''}`)})()}
   ${(()=>{const C=fdvCont(x);const ute=C.filter(o=>!o.inn).length;return rad(C.length?(ute?null:true):null,'Containerrapport',C.length?`${C.length} container${C.length===1?'':'e'} · ${C.length-ute} hentet${ute?` · <span class="bad">${ute} står fortsatt ute</span>`:''}`:'Ingen containere registrert på prosjektet')})()}
   ${rad(DS.filer.length?(DS.mangler.length?null:true):false,'Datablader',`${DS.filer.length} dokument${DS.filer.length===1?'':'er'} legges ved${DS.mangler.length?` · <span class="bad">mangler for: ${DS.mangler.map(m=>esc(m.navn)+(m.lev?' ('+esc(levTxt(m.lev))+')':'')).join(', ')}</span>`:''}`)}
   </div>
@@ -5370,6 +5373,9 @@ table{width:100%;border-collapse:collapse;font-size:8.6pt}table.kort td{white-sp
     const side=(t,innhold,kl='')=>`<section class="side ${kl}">${hode(t)}${innhold}</section>`;
     const deler=[]; // {tittel, sider:[{html}|{pdf:bytes}|{bilde:bytes,type}], merk}
     const vedlegg=async(t,fil)=>{if(!fil?.url)return null;try{return await hentFil(fil.url)}catch(err){status(`Kunne ikke hente ${t}: ${err.message}`);return null}};
+    const filerFor=t=>{const ut=[],sett=new Set();const add=f=>{if(!f?.url)return;const k=f.id||f.url;if(sett.has(k))return;sett.add(k);ut.push(f)};
+      try{Object.values(eksRapp).filter(r=>r.key===x.key&&r.type===t).sort((a,b)=>(a.tid||0)-(b.tid||0)).forEach(r=>add(r.fil))}catch{}
+      add(rapporter[`${dk}_${t}`]?.fil);return ut};
     const leggFil=(arr,f,navn)=>{if(!f)return false;const t=(f.type||'').toLowerCase();const pdf=t.includes('pdf')||(f.bytes[0]===0x25&&f.bytes[1]===0x50);const img=/png|jpe?g/.test(t)||(f.bytes[0]===0xFF&&f.bytes[1]===0xD8)||(f.bytes[0]===0x89&&f.bytes[1]===0x50);
       if(pdf)arr.push({pdf:f.bytes,navn});else if(img)arr.push({bilde:f.bytes,png:f.bytes[0]===0x89,navn});else return false;return true};
     const chunk=(a,n)=>{const r=[];for(let i=0;i<a.length;i+=n)r.push(a.slice(i,i+n));return r.length?r:[[]]};
@@ -5389,7 +5395,7 @@ table{width:100%;border-collapse:collapse;font-size:8.6pt}table.kort td{white-sp
     // 2. Borerapporter med kollektor (NGU-skjema)
     status('FDV: lager borerapporter …');
     {const sider=[{ngu:await nguHtml(x,{enBak:true,utenPrint:true})}];
-      for(const t of ['bore','kollektor','ngu']){const r=rapporter[`${dk}_${t}`];if(r?.fil)leggFil(sider,await vedlegg('opplastet rapport',r.fil),r.fil.navn)}
+      for(const t of ['bore','kollektor','ngu'])for(const f of filerFor(t))leggFil(sider,await vedlegg('opplastet rapport',f),f.navn);
       deler.push({tittel:'Borerapporter med kollektor',sider});}
 
     // 3. Støperapport
@@ -5407,13 +5413,17 @@ table{width:100%;border-collapse:collapse;font-size:8.6pt}table.kort td{white-sp
     {const rader=L.map((b,i)=>`<tr><td>${bNavn(i+1,b)}</td><td>${esc(b?.slange||s.slange||'')}</td><td>${esc(b?.vaeske||'')}</td><td class="n">${fTall(b?.kolDybde)}</td><td class="n">${fTall(b?.slangeLengde)}</td><td class="n">${b?.trykktest?fTall(b.trykkBar||4):''}</td><td class="n">${b?.trykktest?fTall(b.trykkMin||30):''}</td><td>${b?.trykktest?'OK':'Ikke registrert'}</td></tr>`);
       const tab=r=>`<table class="kort"><thead><tr><th>Brønn</th><th>Kollektorslange</th><th>Væske</th><th>Kollektordybde (m)</th><th>Slangelengde (m)</th><th>Trykk (bar)</th><th>Tid (min)</th><th>Resultat</th></tr></thead><tbody>${r.join('')}</tbody></table>`;
       const sider=chunk(rader,26).map((r,i)=>({html:side(i?'Trykktesting (forts.)':'Trykktesting',(i?'':`<p>Kollektorene er trykktestet med vann før installasjon, med visuell inspeksjon av koblinger og slange. Testtrykk og testtid per brønn:</p>`)+tab(r))}));
-      const r=rapporter[`${dk}_trykk`];if(r?.fil)leggFil(sider,await vedlegg('trykktestrapport',r.fil),r.fil.navn);
+      for(const f of filerFor('trykk'))leggFil(sider,await vedlegg('trykktestrapport',f),f.navn);
       deler.push({tittel:'Trykktesting',sider});}
 
     // 5. Koblingsskjema
-    {const sider=[];const r=rapporter[`${dk}_kobling`];
-      if(!(r?.fil&&leggFil(sider,await vedlegg('koblingsskjema',r.fil),r.fil.navn)))sider.push({html:side('Koblingsskjema samlekum / samlestokk','<div class="tom">Koblingsskjema over samlekummer / samlestokk<br><b>ettersendes</b></div>')});
+    {const sider=[];let n=0;
+      for(const f of filerFor('kobling'))if(leggFil(sider,await vedlegg('koblingsskjema',f),f.navn))n++;
+      if(!n)sider.push({html:side('Koblingsskjema samlekum / samlestokk','<div class="tom">Koblingsskjema over samlekummer / samlestokk<br><b>ettersendes</b></div>')});
       deler.push({tittel:'Koblingsskjema samlekum / samlestokk',sider});}
+
+    // 5b. Andre opplastede rapporter
+    {const F=filerFor('annet');if(F.length){const sider=[];for(const f of F)leggFil(sider,await vedlegg('rapport',f),f.navn);if(sider.length)deler.push({tittel:'Andre rapporter',sider})}}
 
     // 6. Containerrapport
     {const C=fdvCont(x);
@@ -6052,6 +6062,6 @@ async function hentNavn(){
 })();
 }
 </script>
-<script>(function(){var V="1798666576",vist=false;function sjekk(){if(vist)return;fetch("versjon.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(t&&t!==V){vist=true;var b=document.createElement("div");b.className="mt-banner";b.style.cssText="position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9999;background:#F37A0A;color:#141619;padding:10px 16px;border-radius:10px;font-weight:600;display:flex;gap:12px;align-items:center;box-shadow:0 4px 18px rgba(0,0,0,.4)";b.innerHTML="<span>"+(window.mtSprak==="no"?"Ny versjon av appen er klar.":"A new version of the app is ready.")+"</span>";var k=document.createElement("button");k.textContent=window.mtSprak==="no"?"Oppdater":"Update";k.style.cssText="background:#141619;color:#fff;border:0;border-radius:8px;padding:6px 12px;cursor:pointer";k.onclick=function(){k.disabled=true;var uo=new URL(location.href);uo.searchParams.set("v",t);var u=uo.href;try{caches&&caches.keys().then(function(n){n.forEach(function(x){caches.delete(x)})})}catch(e){}fetch(u,{cache:"reload"}).catch(function(){}).then(function(){location.replace(u)})};b.appendChild(k);document.body.appendChild(b)}}).catch(function(){})}sjekk();setInterval(sjekk,180000);document.addEventListener("visibilitychange",function(){if(!document.hidden)sjekk()})})();</script>
+<script>(function(){var V="1798668256",vist=false;function sjekk(){if(vist)return;fetch("versjon.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(t&&t!==V){vist=true;var b=document.createElement("div");b.className="mt-banner";b.style.cssText="position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9999;background:#F37A0A;color:#141619;padding:10px 16px;border-radius:10px;font-weight:600;display:flex;gap:12px;align-items:center;box-shadow:0 4px 18px rgba(0,0,0,.4)";b.innerHTML="<span>"+(window.mtSprak==="no"?"Ny versjon av appen er klar.":"A new version of the app is ready.")+"</span>";var k=document.createElement("button");k.textContent=window.mtSprak==="no"?"Oppdater":"Update";k.style.cssText="background:#141619;color:#fff;border:0;border-radius:8px;padding:6px 12px;cursor:pointer";k.onclick=function(){k.disabled=true;var uo=new URL(location.href);uo.searchParams.set("v",t);var u=uo.href;try{caches&&caches.keys().then(function(n){n.forEach(function(x){caches.delete(x)})})}catch(e){}fetch(u,{cache:"reload"}).catch(function(){}).then(function(){location.replace(u)})};b.appendChild(k);document.body.appendChild(b)}}).catch(function(){})}sjekk();setInterval(sjekk,180000);document.addEventListener("visibilitychange",function(){if(!document.hidden)sjekk()})})();</script>
 </body>
 </html>
