@@ -102,14 +102,14 @@ details.res-gr{border:1px solid var(--line);border-radius:12px;padding:8px 12px;
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
-<script src="supabase.js?v=1798668256"></script>
-<link rel="stylesheet" href="mt-runtime.css?v=1798668256">
-<script src="mt-sprak.js?v=1798668256"></script>
-<script src="mt-runtime.js?v=1798668256"></script>
-<script src="mt-les.js?v=1798668256"></script>
+<script src="supabase.js?v=1798668776"></script>
+<link rel="stylesheet" href="mt-runtime.css?v=1798668776">
+<script src="mt-sprak.js?v=1798668776"></script>
+<script src="mt-runtime.js?v=1798668776"></script>
+<script src="mt-les.js?v=1798668776"></script>
 <link rel="stylesheet" href="leaflet/leaflet.css">
 <script src="leaflet/leaflet.js"></script>
-<script src="mt-kart.js?v=1798668256"></script>
+<script src="mt-kart.js?v=1798668776"></script>
 
 <style>
 header{padding:28px 0 8px}
@@ -5318,22 +5318,37 @@ async function bronnplanBilde(B){
   if(pts.length===1)z=17;
   const P=pts.map(q=>({...q,...px(q.k.lat,q.k.lon,z)}));
   const cx=(Math.min(...P.map(p=>p.x))+Math.max(...P.map(p=>p.x)))/2,cy=(Math.min(...P.map(p=>p.y))+Math.max(...P.map(p=>p.y)))/2;
-  const x0=cx-W/2,y0=cy-H/2;
+  // Ved maks zoom: forstørr kartet så brønner som står tett blir spredt utover
+  let k=1;if(pts.length>1&&z>=18){const dx=Math.max(...P.map(p=>p.x))-Math.min(...P.map(p=>p.x)),dy=Math.max(...P.map(p=>p.y))-Math.min(...P.map(p=>p.y));k=Math.max(1,Math.min(4,(W-2*pad)/Math.max(dx,1),(H-2*pad)/Math.max(dy,1)))}
+  const sx=x=>(x-cx)*k+W/2,sy=y=>(y-cy)*k+H/2;
+  const x0=cx-W/(2*k),y0=cy-H/(2*k);
   const tegn=async medKart=>{
     const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');
     g.fillStyle='#f4f2ee';g.fillRect(0,0,W,H);
     if(medKart){
-      const t0x=Math.floor(x0/256),t1x=Math.floor((x0+W)/256),t0y=Math.floor(y0/256),t1y=Math.floor((y0+H)/256),jobber=[];
+      const t0x=Math.floor(x0/256),t1x=Math.floor((x0+W/k)/256),t0y=Math.floor(y0/256),t1y=Math.floor((y0+H/k)/256),jobber=[];
       for(let tx=t0x;tx<=t1x;tx++)for(let ty=t0y;ty<=t1y;ty++)jobber.push(new Promise(ok=>{const im=new Image();im.crossOrigin='anonymous';const tm=setTimeout(()=>ok(),9000);
-        im.onload=()=>{clearTimeout(tm);try{g.drawImage(im,tx*256-x0,ty*256-y0)}catch{}ok()};im.onerror=()=>{clearTimeout(tm);ok()};
+        im.onload=()=>{clearTimeout(tm);try{g.drawImage(im,sx(tx*256),sy(ty*256),256*k+1,256*k+1)}catch{}ok()};im.onerror=()=>{clearTimeout(tm);ok()};
         im.src=`https://cache.kartverket.no/v1/wmts/1.0.0/topo/default/webmercator/${z}/${ty}/${tx}.png`}));
       await Promise.all(jobber);
     }else{g.strokeStyle='#ddd';g.lineWidth=1;for(let i=0;i<W;i+=50){g.beginPath();g.moveTo(i,0);g.lineTo(i,H);g.stroke()}for(let i=0;i<H;i+=50){g.beginPath();g.moveTo(0,i);g.lineTo(W,i);g.stroke()}}
-    g.font='bold 26px Arial';g.textBaseline='middle';
-    for(const p of P){const x=p.x-x0,y=p.y-y0;g.beginPath();g.arc(x,y,13,0,7);g.fillStyle='#F37A0A';g.fill();g.lineWidth=4;g.strokeStyle='#111';g.stroke();
-      g.lineWidth=7;g.strokeStyle='#fff';g.strokeText(p.nr,x+19,y-15);g.fillStyle='#111';g.fillText(p.nr,x+19,y-15)}
+    g.textBaseline='middle';
+    // Punkter først, så etiketter plassert der de ikke kolliderer med andre etiketter eller punkter
+    const Q=P.map(p=>({...p,X:sx(p.x),Y:sy(p.y)}));
+    let fs=26;{let dmin=1e9;for(let i=0;i<Q.length;i++)for(let j=i+1;j<Q.length;j++)dmin=Math.min(dmin,Math.hypot(Q[i].X-Q[j].X,Q[i].Y-Q[j].Y));if(dmin<90)fs=Math.max(18,Math.round(dmin/3.6))}
+    const rp=fs<22?10:13;
+    for(const q of Q){g.beginPath();g.arc(q.X,q.Y,rp,0,7);g.fillStyle='#F37A0A';g.fill();g.lineWidth=4;g.strokeStyle='#111';g.stroke()}
+    g.font=`bold ${fs}px Arial`;
+    const bokser=Q.map(q=>({x:q.X-rp-3,y:q.Y-rp-3,w:2*rp+6,h:2*rp+6}));
+    const over=(a,b)=>a.x<b.x+b.w&&b.x<a.x+a.w&&a.y<b.y+b.h&&b.y<a.y+a.h;
+    for(const q of Q){const w=g.measureText(q.nr).width+8,h=fs+6,d=rp+5;
+      const kand=[[d,-h/2-d*0.6],[d,0-h/2],[-w-d,-h/2-d*0.6],[-w-d,-h/2],[-w/2,-h-d],[-w/2,d],[d,d*0.4],[-w-d,d*0.4]];
+      let best=null,bestN=1e9;
+      for(const[ox,oy]of kand){const b={x:q.X+ox,y:q.Y+oy,w,h};let n=bokser.filter(z=>over(b,z)).length;if(b.x<4||b.y<4||b.x+w>W-4||b.y+h>H-4)n+=5;if(n<bestN){bestN=n;best=b}if(!n)break}
+      bokser.push(best);
+      g.lineWidth=Math.max(5,fs/4);g.strokeStyle='#fff';g.strokeText(q.nr,best.x+4,best.y+h/2);g.fillStyle='#111';g.fillText(q.nr,best.x+4,best.y+h/2)}
     // målestokk
-    const mpp=156543.03392*Math.cos(P[0].k.lat*Math.PI/180)/Math.pow(2,z);const mal=[1,2,5,10,20,25,50,100,200,250,500,1000,2000,5000].find(m=>m/mpp>=140)||5000;const bl=mal/mpp;
+    const mpp=156543.03392*Math.cos(P[0].k.lat*Math.PI/180)/Math.pow(2,z)/k;const mal=[1,2,5,10,20,25,50,100,200,250,500,1000,2000,5000].find(m=>m/mpp>=140)||5000;const bl=mal/mpp;
     g.fillStyle='rgba(255,255,255,.9)';g.fillRect(24,H-82,bl+120,58);g.fillStyle='#111';g.fillRect(40,H-46,bl,10);g.fillStyle='#fff';g.fillRect(40+bl/2,H-44,bl/2-2,6);
     g.fillStyle='#111';g.font='22px Arial';g.fillText('0',36,H-66);g.fillText(mal>=1000?mal/1000+' km':mal+' m',40+bl-10,H-66);
     // nordpil
@@ -6062,6 +6077,6 @@ async function hentNavn(){
 })();
 }
 </script>
-<script>(function(){var V="1798668256",vist=false;function sjekk(){if(vist)return;fetch("versjon.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(t&&t!==V){vist=true;var b=document.createElement("div");b.className="mt-banner";b.style.cssText="position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9999;background:#F37A0A;color:#141619;padding:10px 16px;border-radius:10px;font-weight:600;display:flex;gap:12px;align-items:center;box-shadow:0 4px 18px rgba(0,0,0,.4)";b.innerHTML="<span>"+(window.mtSprak==="no"?"Ny versjon av appen er klar.":"A new version of the app is ready.")+"</span>";var k=document.createElement("button");k.textContent=window.mtSprak==="no"?"Oppdater":"Update";k.style.cssText="background:#141619;color:#fff;border:0;border-radius:8px;padding:6px 12px;cursor:pointer";k.onclick=function(){k.disabled=true;var uo=new URL(location.href);uo.searchParams.set("v",t);var u=uo.href;try{caches&&caches.keys().then(function(n){n.forEach(function(x){caches.delete(x)})})}catch(e){}fetch(u,{cache:"reload"}).catch(function(){}).then(function(){location.replace(u)})};b.appendChild(k);document.body.appendChild(b)}}).catch(function(){})}sjekk();setInterval(sjekk,180000);document.addEventListener("visibilitychange",function(){if(!document.hidden)sjekk()})})();</script>
+<script>(function(){var V="1798668776",vist=false;function sjekk(){if(vist)return;fetch("versjon.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(t&&t!==V){vist=true;var b=document.createElement("div");b.className="mt-banner";b.style.cssText="position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9999;background:#F37A0A;color:#141619;padding:10px 16px;border-radius:10px;font-weight:600;display:flex;gap:12px;align-items:center;box-shadow:0 4px 18px rgba(0,0,0,.4)";b.innerHTML="<span>"+(window.mtSprak==="no"?"Ny versjon av appen er klar.":"A new version of the app is ready.")+"</span>";var k=document.createElement("button");k.textContent=window.mtSprak==="no"?"Oppdater":"Update";k.style.cssText="background:#141619;color:#fff;border:0;border-radius:8px;padding:6px 12px;cursor:pointer";k.onclick=function(){k.disabled=true;var uo=new URL(location.href);uo.searchParams.set("v",t);var u=uo.href;try{caches&&caches.keys().then(function(n){n.forEach(function(x){caches.delete(x)})})}catch(e){}fetch(u,{cache:"reload"}).catch(function(){}).then(function(){location.replace(u)})};b.appendChild(k);document.body.appendChild(b)}}).catch(function(){})}sjekk();setInterval(sjekk,180000);document.addEventListener("visibilitychange",function(){if(!document.hidden)sjekk()})})();</script>
 </body>
 </html>
