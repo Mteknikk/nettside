@@ -60,10 +60,19 @@
       d.querySelector('#mtKartMeg').onclick = () => {
         if (!navigator.geolocation) { d.querySelector('#mtKartPos').textContent = 'This device cannot share its position.'; return; }
         d.querySelector('#mtKartPos').textContent = 'Finding your position …';
+        const pos = d.querySelector('#mtKartPos');
+        const feil = err => {
+          if (err && err.code === 1) pos.textContent = 'Location is blocked. On iPhone: Settings › Privacy & Security › Location Services must be on, and «Safari Websites» must be «While Using the App». Then close and reopen the page. You can also tap the map.';
+          else pos.textContent = 'The phone could not find your position right now (weak signal). Try again, or tap the map where the container stands.';
+        };
         navigator.geolocation.getCurrentPosition(
           p => sett(p.coords.latitude, p.coords.longitude, 18),
-          () => { d.querySelector('#mtKartPos').textContent = 'Could not get your position. Allow location for this site, or tap the map.'; },
-          { enableHighAccuracy: true, timeout: 15000 });
+          err => {
+            if (err && err.code === 1) return feil(err);
+            pos.textContent = 'Still looking … trying with lower accuracy.';
+            navigator.geolocation.getCurrentPosition(p => sett(p.coords.latitude, p.coords.longitude, 17), feil, { enableHighAccuracy: false, timeout: 20000, maximumAge: 120000 });
+          },
+          { enableHighAccuracy: true, timeout: 12000, maximumAge: 30000 });
       };
 
       const s = tolk(start);
