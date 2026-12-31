@@ -102,14 +102,14 @@ details.res-gr{border:1px solid var(--line);border-radius:12px;padding:8px 12px;
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
-<script src="supabase.js?v=1798708218"></script>
-<link rel="stylesheet" href="mt-runtime.css?v=1798708218">
-<script src="mt-sprak.js?v=1798708218"></script>
-<script src="mt-runtime.js?v=1798708218"></script>
-<script src="mt-les.js?v=1798708218"></script>
+<script src="supabase.js?v=1798708493"></script>
+<link rel="stylesheet" href="mt-runtime.css?v=1798708493">
+<script src="mt-sprak.js?v=1798708493"></script>
+<script src="mt-runtime.js?v=1798708493"></script>
+<script src="mt-les.js?v=1798708493"></script>
 <link rel="stylesheet" href="leaflet/leaflet.css">
 <script src="leaflet/leaflet.js"></script>
-<script src="mt-kart.js?v=1798708218"></script>
+<script src="mt-kart.js?v=1798708493"></script>
 
 <style>
 header{padding:28px 0 8px}
@@ -5208,7 +5208,7 @@ function fdvBehov(x){
   {const s=bronnPro[dk]||{},pi=(typeof prosjInfo!=='undefined'&&prosjInfo[dk])||{};let kt=s.kolType||'';
     if(!kt&&pi.koltype)kt=/turbo|muovi/i.test(pi.koltype)?'turbo':/rifl|riffel/i.test(pi.koltype)?'riflet':'';
     if(!kt)kt=kolTypeAv(s);
-    for(const u of ut)if(u.kat==='kol'){if(kt==='turbo'){u.navn=(u.navn||'')+' turbo';if(LEVNAVN.l_muovitech)u.lev='l_muovitech';u.kilde+=' · Turbo (MuoviTech)'}else if(kt==='riflet'){u.navn=(u.navn||'')+' riflet'}}
+    for(const u of ut)if(u.kat==='kol'){if(kt==='turbo'){u.navn=(u.navn||'')+' turbo';if(LEVNAVN.l_muovitech)u.lev='l_muovitech';u.kilde+=' · Turbo (MuoviTech)'}else if(kt==='riflet'){u.navn=(u.navn||'')+' riflet'}else{u.navn=(u.navn||'')+' standard'}}
     if(kt==='turbo'&&!ut.some(u=>u.kat==='kol'))ut.push({kat:'kol',d:null,lev:LEVNAVN.l_muovitech?'l_muovitech':'',navn:'Turbo kollektor',kilde:'Kollektortype på prosjektet'});
     if(pi.vaeske&&!ut.some(u=>u.kat==='vaeske'&&String(u.navn).toLowerCase()===String(pi.vaeske).toLowerCase()))ut.push({kat:'vaeske',lev:'',navn:pi.vaeske,kilde:'Produksjonsplanlegging på prosjektet'});}
   const B=bronnerFor(x.key);
@@ -5223,7 +5223,7 @@ function dbPasser(b,beh){
   if((beh.kat==='masse'||beh.kat==='vaeske')&&!ord.length)return true;
   const dim=dbDim(b);if(dim.length&&beh.d&&!dim.includes(+beh.d))return false;
   if(!levOk(b.lev,beh.lev))return false;
-  if(beh.kat==='kol'){const typ=['turbo','riflet','riffel'];const bt=ord.filter(o=>typ.includes(o));if(bt.length&&!bt.some(o=>navn.includes(o==='riffel'?'rifl':o)))return false}
+  if(beh.kat==='kol'){const typ={turbo:'turbo',riflet:'rifl',riffel:'rifl',standard:'standard',glatt:'standard',smooth:'standard'};const bt=ord.filter(o=>typ[o]);if(bt.length&&!bt.some(o=>navn.includes(typ[o])))return false}
   return ordOk;
 }
 // Datablader som skal med i FDV for prosjektet
@@ -5237,7 +5237,7 @@ function fdvDatablad(x){
     if(egen.length)tr=[...egen,...tr.filter(b=>!b.lev)];
     if(beh.kat==='masse'){const p=finnProdukt(beh.navn);for(const d of p?.dok||[])if(d.url)tr.push({id:'p_'+d.id,navn:p.navn,type:d.type||'Produktdatablad',lev:'',fil:d})}
     if(!tr.length){mangler.push(beh);continue}
-    for(const b of tr){const k=b.fil?.id||b.id;const f=filer.get(k)||{...b,til:[]};if(!f.til.includes(beh.navn))f.til.push(beh.navn);filer.set(k,f)}
+    for(const b of tr){const k=b.fil?.size?'s'+b.fil.size+'_'+(b.fil.mime||''):(b.fil?.id||b.id);const f=filer.get(k)||{...b,til:[]};if(!f.til.includes(beh.navn))f.til.push(beh.navn);filer.set(k,f)}
   }
   return {behov,filer:[...filer.values()],mangler};
 }
@@ -5331,7 +5331,7 @@ document.addEventListener('click',async e=>{
     e.target.disabled=true;let ok=0;
     for(const fil of filer){status(`Laster opp ${fil.name} …`);
       try{const a=await assets.upload(fil);const id='d'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-        await db.doc(`datablad/${id}`).set({...felles,navn:navnV&&filer.length===1?navnV:fil.name.replace(/\.[a-z0-9]+$/i,''),fil:{id:a.id,url:a.url,navn:fil.name,mime:fil.type||''},uid:meg,oppdatert:Date.now()});ok++}
+        await db.doc(`datablad/${id}`).set({...felles,navn:navnV&&filer.length===1?navnV:fil.name.replace(/\.[a-z0-9]+$/i,''),fil:{id:a.id,url:a.url,navn:fil.name,mime:fil.type||'',size:fil.size||0},uid:meg,oppdatert:Date.now()});ok++}
       catch(err){status(`Kunne ikke laste opp ${fil.name}: ${err?.message||err}`)}}
     e.target.disabled=false;if(ok)status(`${ok} dokument${ok===1?'':'er'} lagt i databladbiblioteket.`);
     return;
@@ -5605,6 +5605,7 @@ const DB_REGLER=[
   [/prawtech|sonda|lamela|futura/, {kat:'kol',lev:'l_prawtech'}],
   [/turbo/, {kat:'kol',lev:'l_muovitech',ord:'turbo'}],
   [/riffel|riflet/, {kat:'kol',ord:'riflet'}],
+  [/kollektor.*standard|standard.*kollektor|glatt|smooth/, {kat:'kol',ord:'standard, glatt'}],
   [/kollektor|collector/, {kat:'kol'}],
   [/mardam|lokk|lock|energihatt|bronnlokk|brønnlokk/, {kat:'hatt'}],
   [/debe.?900|debe.?1200|samlekum|samlebr|samlingsbrunn|samleskap|opti|compact.*kum|fordelningsr|fördelningsr|samlestokk|manifold|rf.?gm/, {kat:'kum'}],
@@ -5634,7 +5635,7 @@ async function dbLastAuto(filer,knapp){
     status(`Laster opp ${fil.name} (${ok+hoppet+1} av ${filer.length}) …`);
     const g=dbGjett(fil.name);
     try{const a=await assets.upload(fil);const id='d'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-      await db.doc(`datablad/${id}`).set({...g,navn:fil.name.replace(/\.[a-z0-9]+$/i,'').replace(/_/g,' '),fil:{id:a.id,url:a.url,navn:fil.name,mime:fil.type||''},uid:meg,oppdatert:Date.now(),auto:true});ok++;
+      await db.doc(`datablad/${id}`).set({...g,navn:fil.name.replace(/\.[a-z0-9]+$/i,'').replace(/_/g,' '),fil:{id:a.id,url:a.url,navn:fil.name,mime:fil.type||'',size:fil.size||0},uid:meg,oppdatert:Date.now(),auto:true});ok++;
       if(g.ord==='sjekk')ukjent.push(fil.name)}
     catch(err){status(`Kunne ikke laste opp ${fil.name}: ${err?.message||err}`)}
   }
@@ -6200,6 +6201,6 @@ async function hentNavn(){
 })();
 }
 </script>
-<script>(function(){var V="1798708218",vist=false;function sjekk(){if(vist)return;fetch("versjon.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(t&&t!==V){vist=true;var b=document.createElement("div");b.className="mt-banner";b.style.cssText="position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9999;background:#F37A0A;color:#141619;padding:10px 16px;border-radius:10px;font-weight:600;display:flex;gap:12px;align-items:center;box-shadow:0 4px 18px rgba(0,0,0,.4)";b.innerHTML="<span>"+(window.mtSprak==="no"?"Ny versjon av appen er klar.":"A new version of the app is ready.")+"</span>";var k=document.createElement("button");k.textContent=window.mtSprak==="no"?"Oppdater":"Update";k.style.cssText="background:#141619;color:#fff;border:0;border-radius:8px;padding:6px 12px;cursor:pointer";k.onclick=function(){k.disabled=true;var uo=new URL(location.href);uo.searchParams.set("v",t);var u=uo.href;try{caches&&caches.keys().then(function(n){n.forEach(function(x){caches.delete(x)})})}catch(e){}fetch(u,{cache:"reload"}).catch(function(){}).then(function(){location.replace(u)})};b.appendChild(k);document.body.appendChild(b)}}).catch(function(){})}sjekk();setInterval(sjekk,180000);document.addEventListener("visibilitychange",function(){if(!document.hidden)sjekk()})})();</script>
+<script>(function(){var V="1798708493",vist=false;function sjekk(){if(vist)return;fetch("versjon.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(t&&t!==V){vist=true;var b=document.createElement("div");b.className="mt-banner";b.style.cssText="position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9999;background:#F37A0A;color:#141619;padding:10px 16px;border-radius:10px;font-weight:600;display:flex;gap:12px;align-items:center;box-shadow:0 4px 18px rgba(0,0,0,.4)";b.innerHTML="<span>"+(window.mtSprak==="no"?"Ny versjon av appen er klar.":"A new version of the app is ready.")+"</span>";var k=document.createElement("button");k.textContent=window.mtSprak==="no"?"Oppdater":"Update";k.style.cssText="background:#141619;color:#fff;border:0;border-radius:8px;padding:6px 12px;cursor:pointer";k.onclick=function(){k.disabled=true;var uo=new URL(location.href);uo.searchParams.set("v",t);var u=uo.href;try{caches&&caches.keys().then(function(n){n.forEach(function(x){caches.delete(x)})})}catch(e){}fetch(u,{cache:"reload"}).catch(function(){}).then(function(){location.replace(u)})};b.appendChild(k);document.body.appendChild(b)}}).catch(function(){})}sjekk();setInterval(sjekk,180000);document.addEventListener("visibilitychange",function(){if(!document.hidden)sjekk()})})();</script>
 </body>
 </html>
