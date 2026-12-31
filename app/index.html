@@ -102,14 +102,14 @@ details.res-gr{border:1px solid var(--line);border-radius:12px;padding:8px 12px;
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
-<script src="supabase.js?v=1798705011"></script>
-<link rel="stylesheet" href="mt-runtime.css?v=1798705011">
-<script src="mt-sprak.js?v=1798705011"></script>
-<script src="mt-runtime.js?v=1798705011"></script>
-<script src="mt-les.js?v=1798705011"></script>
+<script src="supabase.js?v=1798705961"></script>
+<link rel="stylesheet" href="mt-runtime.css?v=1798705961">
+<script src="mt-sprak.js?v=1798705961"></script>
+<script src="mt-runtime.js?v=1798705961"></script>
+<script src="mt-les.js?v=1798705961"></script>
 <link rel="stylesheet" href="leaflet/leaflet.css">
 <script src="leaflet/leaflet.js"></script>
-<script src="mt-kart.js?v=1798705011"></script>
+<script src="mt-kart.js?v=1798705961"></script>
 
 <style>
 header{padding:28px 0 8px}
@@ -5174,7 +5174,7 @@ const levTxt=l=>l?(LEVNAVN[l]||l):'Alle leverandører';
 
 const LEV_FAST=new Set(Object.keys(LEVNAVN));
 const levValg=(sel,ny)=>`<option value="">Alle / produsent</option>${Object.entries(LEVNAVN).sort((a,b)=>a[1].localeCompare(b[1],'nb')).map(([k,n])=>`<option value="${esc(k)}"${k===sel?' selected':''}>${esc(n)}</option>`).join('')}${ny?'<option value="+ny">+ Ny leverandør …</option>':''}`;
-let dbRed=null;
+let dbRed=null,dbGrup='kat',dbFLev='*',dbFType='*';
 function startFdv(){
   db.collection('leverandor').onSnapshot(s=>{for(const k of Object.keys(LEVNAVN))if(!LEV_FAST.has(k))delete LEVNAVN[k];s.docs.forEach(d=>{const n=d.data()?.navn;if(n&&!LEV_FAST.has(d.id))LEVNAVN[d.id]=n});if(!document.getElementById('dlgDB')?.hidden)tegnDB()},()=>{});
   db.collection('datablad').onSnapshot(s=>{for(const k of Object.keys(datablad))delete datablad[k];s.docs.forEach(d=>{datablad[d.id]={...d.data(),id:d.id}});tegnProsjekter();if(!document.getElementById('dlgDB')?.hidden)tegnDB()},()=>{});
@@ -5264,8 +5264,17 @@ document.addEventListener('click',async e=>{
 function apneDB(){let d=document.getElementById('dlgDB');if(!d){d=document.createElement('div');d.id='dlgDB';d.className='dlg';document.body.appendChild(d)}d.hidden=false;tegnDB()}
 function tegnDB(){
   const d=document.getElementById('dlgDB');if(!d)return;
-  const alle=Object.values(datablad).sort((a,b)=>(a.kat||'').localeCompare(b.kat||'')||(a.navn||'').localeCompare(b.navn||''));
-  const gr=DB_KAT.map(([k,n])=>({k,n,l:alle.filter(b=>b.kat===k)})).filter(g=>g.l.length);
+  const rull=d.scrollTop,rullV=window.scrollY;
+  const levN=b=>b.kat==='rapport'?'':(b.lev||'');
+  const alle=Object.values(datablad).filter(b=>(dbFLev==='*'||levN(b)===dbFLev)&&(dbFType==='*'||(b.type||'')===dbFType)).sort((a,b)=>(a.kat||'').localeCompare(b.kat||'')||levTxt(levN(a)).localeCompare(levTxt(levN(b)),'nb')||(a.navn||'').localeCompare(b.navn||''));
+  const levBrukt=[...new Set(Object.values(datablad).map(levN))].sort((a,b)=>(a?levTxt(a):'~').localeCompare(b?levTxt(b):'~','nb'));
+  const typeBrukt=[...new Set(Object.values(datablad).map(b=>b.type||''))].sort((a,b)=>a.localeCompare(b,'nb'));
+  const gr=dbGrup==='type'
+    ?typeBrukt.map(t=>({k:'',n:t||'Uten type',l:alle.filter(b=>(b.type||'')===t)})).filter(g=>g.l.length)
+    :dbGrup==='lev'
+    ?levBrukt.map(k=>({k:'',n:k?levTxt(k):'Alle leverandører / ingen',l:alle.filter(b=>levN(b)===k).sort((a,b)=>(DB_KATNAVN[a.kat]||'').localeCompare(DB_KATNAVN[b.kat]||'','nb')||(a.navn||'').localeCompare(b.navn||''))})).filter(g=>g.l.length)
+    :DB_KAT.map(([k,n])=>({k,n,l:alle.filter(b=>b.kat===k)})).filter(g=>g.l.length);
+  const filt=`<div class="ansform" style="margin:6px 0 0"><label>Grupper etter<select id="dbGrup"><option value="kat"${dbGrup==='kat'?' selected':''}>Varetype</option><option value="lev"${dbGrup==='lev'?' selected':''}>Leverandør</option><option value="type"${dbGrup==='type'?' selected':''}>Dokumenttype</option></select></label><label>Vis leverandør<select id="dbFLev"><option value="*">Alle</option>${levBrukt.map(k=>`<option value="${esc(k)}"${k===dbFLev?' selected':''}>${esc(k?levTxt(k):'Alle leverandører / ingen')} (${Object.values(datablad).filter(b=>levN(b)===k).length})</option>`).join('')}</select></label><label>Vis dokumenttype<select id="dbFType"><option value="*">Alle</option>${typeBrukt.map(t=>`<option value="${esc(t)}"${t===dbFType?' selected':''}>${esc(t||'Uten type')} (${Object.values(datablad).filter(b=>(b.type||'')===t).length})</option>`).join('')}</select></label></div>`;
   d.innerHTML=`<div style="width:min(1000px,100%);background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px">
   <div class="tabhode"><h2 style="margin:0">Databladbibliotek</h2><button type="button" id="dbLukk">Lukk</button></div>
   <p class="k">Last opp datablad og FDV-dokumenter én gang. Systemet legger dem automatisk i FDV-mappen til prosjekter som har bestilt (eller kalkulert) varen – fra riktig leverandør.</p>
@@ -5281,8 +5290,14 @@ function tegnDB(){
     <label class="dbR" hidden>Dato for rapporten<input type="date" id="dbDato"></label>
     <div class="knapper"><button type="button" class="primar" id="dbLast">Last opp</button></div>
     <p class="rl full" style="margin:0">Dimensjon tom = gjelder alle dimensjoner. Nøkkelord matches mot varenavnet i kalkylen/bestillingen (f.eks. «turbo» bare for turbokollektor). For gysemasse og kollektorvæske matches nøkkelordet mot det gutta skriver på brønnen.</p></div>`:''}
+  ${Object.keys(datablad).length?filt:''}
   ${gr.length?gr.map(g=>`<h3 style="margin:14px 0 6px">${esc(g.n)}</h3><div class="scroll"><table class="stack"><thead><tr><th>Dokument</th><th>Type</th><th>${g.k==='rapport'?'Utført av':'Leverandør'}</th><th>${g.k==='rapport'?'Dato':'Dimensjon'}</th><th>Nøkkelord</th><th></th></tr></thead><tbody>${g.l.map(b=>dbRed===b.id?`<tr><td><input id="drNavn" value="${esc(b.navn||'')}"></td><td><select id="drType">${(b.kat==='rapport'?DB_RTYPER:DB_TYPER).map(t=>`<option${t===b.type?' selected':''}>${esc(t)}</option>`).join('')}</select><select id="drKat" style="margin-top:4px">${DB_KAT.map(([k,n])=>`<option value="${k}"${k===b.kat?' selected':''}>${esc(n)}</option>`).join('')}</select></td>${b.kat==='rapport'?`<td><input id="drAv" value="${esc(b.av||'')}" placeholder="Utført av"></td><td><input type="date" id="drDato" value="${esc(b.dato||'')}"></td>`:`<td><select id="drLev">${levValg(b.lev||'',true)}</select></td><td><input id="drDim" value="${esc(b.dim||'')}" placeholder="Alle"></td>`}<td><input id="drOrd" value="${esc(b.ord||'')}"></td><td><button type="button" class="primar" data-dblagre="${esc(b.id)}">Lagre</button> <button type="button" class="lite" data-dbavbryt>Avbryt</button></td></tr>`:`<tr><td>${b.fil?.url?`<a class="lenke" href="${esc(b.fil.url)}" target="_blank" rel="noopener">${esc(b.navn||b.fil.navn)}</a>`:esc(b.navn||'')}</td><td>${esc(b.type||'')}</td><td>${esc(b.kat==='rapport'?(b.av||''):levTxt(b.lev))}</td><td>${esc(b.kat==='rapport'?(b.dato?kort(b.dato):''):(b.dim||'Alle'))}</td><td>${esc(b.ord||'')}</td><td>${admin?`<button type="button" class="lite" data-dbred="${esc(b.id)}">✎</button> <button type="button" class="lite" data-dbslett="${esc(b.id)}">Slett</button>`:''}</td></tr>`).join('')}</tbody></table></div>`).join(''):'<p class="tom">Ingen datablader lastet opp ennå.</p>'}</div>`;
   d.querySelector('#dbLukk').onclick=()=>{d.hidden=true};
+  d.scrollTop=rull;if(window.scrollY!==rullV)window.scrollTo(0,rullV);
+  const gs=d.querySelector('#dbGrup');if(gs)gs.onchange=()=>{dbGrup=gs.value;tegnDB()};
+  const fs=d.querySelector('#dbFLev');if(fs)fs.onchange=()=>{dbFLev=fs.value;tegnDB()};
+  const ft=d.querySelector('#dbFType');if(ft)ft.onchange=()=>{dbFType=ft.value;tegnDB()};
+  if(dbRed){const r=d.querySelector('#drNavn');if(r){const b=r.getBoundingClientRect();if(b.top<0||b.bottom>innerHeight)r.scrollIntoView({block:'center'});r.focus({preventScroll:true})}}
   const k=d.querySelector('#dbKat');if(k)k.onchange=()=>{const ph={masse:'F.eks. Thermocem',vaeske:'F.eks. Bioetanol',annet:'Påkrevd for «Annet»',kol:'F.eks. turbo, riflet',rapport:'F.eks. turbo, riflet, Asker'}[k.value];d.querySelector('#dbOrd').placeholder=ph||'Valgfritt';
     const r=k.value==='rapport';d.querySelectorAll('.dbR').forEach(x=>x.hidden=!r);const t=d.querySelector('#dbType');t.innerHTML=(r?DB_RTYPER:DB_TYPER).map(v=>`<option>${esc(v)}</option>`).join('');
     const au=k.value==='auto';d.querySelector('#dbLev').closest('label').hidden=r||au;d.querySelector('#dbDim').closest('label').hidden=r||au;['#dbOrd','#dbType','#dbNavn'].forEach(q=>d.querySelector(q).closest('label').hidden=au)};
@@ -6166,6 +6181,6 @@ async function hentNavn(){
 })();
 }
 </script>
-<script>(function(){var V="1798705011",vist=false;function sjekk(){if(vist)return;fetch("versjon.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(t&&t!==V){vist=true;var b=document.createElement("div");b.className="mt-banner";b.style.cssText="position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9999;background:#F37A0A;color:#141619;padding:10px 16px;border-radius:10px;font-weight:600;display:flex;gap:12px;align-items:center;box-shadow:0 4px 18px rgba(0,0,0,.4)";b.innerHTML="<span>"+(window.mtSprak==="no"?"Ny versjon av appen er klar.":"A new version of the app is ready.")+"</span>";var k=document.createElement("button");k.textContent=window.mtSprak==="no"?"Oppdater":"Update";k.style.cssText="background:#141619;color:#fff;border:0;border-radius:8px;padding:6px 12px;cursor:pointer";k.onclick=function(){k.disabled=true;var uo=new URL(location.href);uo.searchParams.set("v",t);var u=uo.href;try{caches&&caches.keys().then(function(n){n.forEach(function(x){caches.delete(x)})})}catch(e){}fetch(u,{cache:"reload"}).catch(function(){}).then(function(){location.replace(u)})};b.appendChild(k);document.body.appendChild(b)}}).catch(function(){})}sjekk();setInterval(sjekk,180000);document.addEventListener("visibilitychange",function(){if(!document.hidden)sjekk()})})();</script>
+<script>(function(){var V="1798705961",vist=false;function sjekk(){if(vist)return;fetch("versjon.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(t&&t!==V){vist=true;var b=document.createElement("div");b.className="mt-banner";b.style.cssText="position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9999;background:#F37A0A;color:#141619;padding:10px 16px;border-radius:10px;font-weight:600;display:flex;gap:12px;align-items:center;box-shadow:0 4px 18px rgba(0,0,0,.4)";b.innerHTML="<span>"+(window.mtSprak==="no"?"Ny versjon av appen er klar.":"A new version of the app is ready.")+"</span>";var k=document.createElement("button");k.textContent=window.mtSprak==="no"?"Oppdater":"Update";k.style.cssText="background:#141619;color:#fff;border:0;border-radius:8px;padding:6px 12px;cursor:pointer";k.onclick=function(){k.disabled=true;var uo=new URL(location.href);uo.searchParams.set("v",t);var u=uo.href;try{caches&&caches.keys().then(function(n){n.forEach(function(x){caches.delete(x)})})}catch(e){}fetch(u,{cache:"reload"}).catch(function(){}).then(function(){location.replace(u)})};b.appendChild(k);document.body.appendChild(b)}}).catch(function(){})}sjekk();setInterval(sjekk,180000);document.addEventListener("visibilitychange",function(){if(!document.hidden)sjekk()})})();</script>
 </body>
 </html>
