@@ -102,14 +102,14 @@ details.res-gr{border:1px solid var(--line);border-radius:12px;padding:8px 12px;
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
-<script src="supabase.js?v=1798711709"></script>
-<link rel="stylesheet" href="mt-runtime.css?v=1798711709">
-<script src="mt-sprak.js?v=1798711709"></script>
-<script src="mt-runtime.js?v=1798711709"></script>
-<script src="mt-les.js?v=1798711709"></script>
+<script src="supabase.js?v=1798712646"></script>
+<link rel="stylesheet" href="mt-runtime.css?v=1798712646">
+<script src="mt-sprak.js?v=1798712646"></script>
+<script src="mt-runtime.js?v=1798712646"></script>
+<script src="mt-les.js?v=1798712646"></script>
 <link rel="stylesheet" href="leaflet/leaflet.css">
 <script src="leaflet/leaflet.js"></script>
-<script src="mt-kart.js?v=1798711709"></script>
+<script src="mt-kart.js?v=1798712646"></script>
 
 <style>
 header{padding:28px 0 8px}
@@ -2907,16 +2907,17 @@ let skRaf=0;new MutationObserver(()=>{if(skRaf||!Object.keys(skjulNavn).length&&
 function skLblTekst(t){for(const[k,v]of Object.entries(skjulNavn)){if(!k.startsWith('data-sklbl='))continue;const o=k.slice(11);if(t===o||t.startsWith(o+' '))return v+t.slice(o.length)}return t}
 
 // ===== Rapporter laget i annet program: last opp fil per prosjekt =====
-let eksRapp={},eksLytt=false,eksApen=null,eksVent=null;
+let eksRapp={},eksLytt=false,eksApen=null,eksVent=null,eksType='';
 function eksStart(){if(eksLytt||!db)return;eksLytt=true;db.collection('eksrapp').onSnapshot(s=>{eksRapp={};s.docs.forEach(d=>{eksRapp[d.id]={...d.data(),id:d.id}});try{tegnProsjekter()}catch{};try{tegnBronner(true)}catch{}},()=>{})}
-const EKS_TYPER=()=>[...RAPPORTER,['annet','Other report']];
+const EKS_TYPER=()=>[['bronnplan','Well plan'],...RAPPORTER,['annet','Other report']];
 const eksTypeNavn=t=>(EKS_TYPER().find(z=>z[0]===t)||[t,t])[1];
 function eksRappHtml(key,navn){
   eksStart();
   const L=Object.values(eksRapp).filter(r=>r.key===key).sort((a,b)=>(b.tid||0)-(a.tid||0));
   const apen=eksApen===key;
   const form=apen?`<div class="ansform" style="margin:8px 0;padding:12px;border:1px solid var(--line);border-radius:10px">
-    <label>Type of report<select id="eksType">${EKS_TYPER().map(([t,n])=>`<option value="${t}">${esc(n)}</option>`).join('')}</select></label>
+    <label>Type of report<select id="eksType">${EKS_TYPER().map(([t,n])=>`<option value="${t}"${t===eksType?' selected':''}>${esc(n)}</option>`).join('')}</select></label>
+    <p class="k" style="margin:0;grid-column:1/-1">Well plan: PDF or picture made in the sales phase or by the customer. It goes first in the FDV.</p>
     <label>Comment<input id="eksKom" autocomplete="off" placeholder="E.g. made in Excel by the driller"></label>
     <div class="knapper"><button type="button" class="primar" data-eksvelg="${esc(key)}" data-eksnavn="${esc(navn)}">Choose file and upload</button><button type="button" data-eksavbryt>Cancel</button></div></div>`:'';
   return `<div class="rapp" style="margin-top:12px"><div class="tabhode"><h3 style="font-size:17px;margin:0">Reports made in another program</h3>${apen?'':`<button type="button" class="primar" data-eksny="${esc(key)}">Upload file</button>`}</div>
@@ -2925,7 +2926,7 @@ function eksRappHtml(key,navn){
   ${L.length?L.map(r=>`<div class="rrad ok"><span><b>${esc(eksTypeNavn(r.type))}</b><small>${r.fil?.url?`<a class="lenke" href="${esc(r.fil.url)}" target="_blank" rel="noopener">${esc(r.fil.navn||'Open')}</a>`:esc(r.fil?.navn||'')} · ${esc(kort(r.dato||''))} · ${esc(navnPa(r.uid))}${r.kom?' · '+esc(r.kom):''}</small></span><span class="knapper">${(r.uid===meg||admin||eier)?`<button type="button" class="lite" data-eksslett="${esc(r.id)}">Delete</button>`:''}</span></div>`).join(''):'<p class="tom" style="margin:0">No uploaded reports.</p>'}</div>`;
 }
 document.addEventListener('click',async e=>{
-  const n=e.target.closest('[data-eksny]');if(n){eksApen=n.dataset.eksny;try{tegnProsjekter()}catch{};try{tegnBronner(true)}catch{};return}
+  const n=e.target.closest('[data-eksny]');if(n){eksApen=n.dataset.eksny;eksType=n.dataset.ekstype||'';try{tegnProsjekter()}catch{};try{tegnBronner(true)}catch{};setTimeout(()=>{const t=[...document.querySelectorAll('#eksType')].find(x=>x.offsetParent);t?.scrollIntoView({block:'center',behavior:'smooth'})},80);return}
   if(e.target.closest('[data-eksavbryt]')){eksApen=null;try{tegnProsjekter()}catch{};try{tegnBronner(true)}catch{};return}
   const v=e.target.closest('[data-eksvelg]');if(v){
     eksVent={key:v.dataset.eksvelg,navn:v.dataset.eksnavn,type:$('eksType').value,kom:$('eksKom').value.trim()};
@@ -2935,7 +2936,7 @@ document.addEventListener('click',async e=>{
     bekreft(d,'Tap again to delete',async()=>{try{
       await db.doc(`eksrapp/${r.id}`).delete();
       const rid=`${docKey(r.key)}_${r.type}`,rr=rapporter[rid];
-      if(r.type!=='annet'&&rr?.fil?.id&&rr.fil.id===r.fil?.id){
+      if(RAPPORTER.some(z=>z[0]===r.type)&&rr?.fil?.id&&rr.fil.id===r.fil?.id){
         const nyere=Object.values(eksRapp).filter(x=>x.id!==r.id&&x.key===r.key&&x.type===r.type).sort((a,b)=>(b.tid||0)-(a.tid||0))[0];
         await db.doc(`rapport/${rid}`).set(nyere?{...rr,fil:nyere.fil,levert:{tid:nyere.tid,uid:nyere.uid,dato:nyere.dato},kom:nyere.kom||''}:{...rr,levert:null,fil:null});
       }
@@ -2951,7 +2952,7 @@ document.addEventListener('change',async e=>{
     let f;try{const up=await assets.upload(fil);f={id:up.id,url:up.url,navn:fil.name}}catch(err){status('Could not store the file: '+(err?.message||err));return}
     const id='e'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),dato=iso(new Date()),tid=Date.now();
     await db.doc(`eksrapp/${id}`).set({key:v.key,prosjekt:v.navn,type:v.type,fil:f,kom:v.kom,dato,tid,uid:meg});
-    if(v.type!=='annet'){const rid=`${docKey(v.key)}_${v.type}`;
+    if(RAPPORTER.some(r=>r[0]===v.type)){const rid=`${docKey(v.key)}_${v.type}`;
       await db.doc(`rapport/${rid}`).set({...(rapporter[rid]||{}),key:v.key,prosjekt:v.navn,type:v.type,fil:f,levert:{tid,uid:meg,dato},kom:v.kom||'Made in another program'})}
     eksApen=null;status(`${eksTypeNavn(v.type)} uploaded for ${v.navn}.`);
     try{tegnProsjekter()}catch{};try{tegnBronner(true)}catch{}
@@ -5464,7 +5465,9 @@ function fdvHtml(x){
   return `<div><div class="tabhode"><h3 style="margin:0">FDV-mappe</h3><span class="knapper" style="margin:0"><button type="button" class="primar" id="fdvGen"${n?'':' disabled'}>Generer FDV (PDF)</button><button type="button" id="fdvBib">Databladbibliotek</button></span></div>
   ${ark?.fil?.url?`<p class="rl" style="margin:6px 0">Sist generert ${esc(kort(ark.dato||''))} av ${esc(navnPa(ark.uid))} · <a class="lenke" href="${esc(ark.fil.url)}" target="_blank" rel="noopener">Åpne PDF</a></p>`:''}
   <div class="rapp">
-  ${rad(n?medK===n:false,'Brønnplan',n?`${medK} av ${n} brønner har koordinater${medK<n?' – brønner uten posisjon vises ikke på planen':''}`:'Ingen brønner satt opp')}
+  ${(()=>{let E=[];try{E=Object.values(eksRapp).filter(r=>r.key===x.key&&r.type==='bronnplan')}catch{}const knapp=`<button type="button" class="lite" data-eksny="${esc(x.key)}" data-ekstype="bronnplan" style="margin-left:8px">Last opp brønnplan</button>`;
+    if(E.length)return rad(true,'Brønnplan',`Opplastet brønnplan: ${E.map(r=>esc(r.fil?.navn||'fil')).join(', ')}${n&&medK?` · i tillegg ${medK} av ${n} brønner med koordinater`:''}${knapp}`);
+    return rad(n?medK===n:false,'Brønnplan',(n?`${medK} av ${n} brønner har koordinater${medK<n?' – last opp brønnplanen fra salg eller kunden, eller registrer koordinater':''}`:'Ingen brønner satt opp')+knapp)})()}
   ${rad(n?bor===n&&kol===n:false,'Borerapporter med kollektor',n?`${bor} av ${n} med boredata · ${kol} av ${n} med komplett kollektor${rf('bore')?' · opplastet borerapport legges ved':''}`:'–')}
   ${(()=>{const A=bronnAvstander(B);if(!A.par.length)return '';const tett=A.par.filter(z=>z.topp<BRONN_MIN_AVST-0.05&&z.min>=BRONN_MIN_AVST-0.05);
     return rad(A.brudd.length?false:true,'Avstand mellom brønner',A.brudd.length?`<span class="bad">${A.brudd.length} par under ${BRONN_MIN_AVST} m: ${A.brudd.slice(0,6).map(z=>`${esc(z.a)}–${esc(z.c)} ${z.min.toFixed(1)} m ved ${z.ved} m dyp`).join(', ')}${A.brudd.length>6?' …':''}</span> · Registrer avvik og retning på brønnene hvis de er skråboret`:`Minst ${Math.min(...A.par.map(z=>z.min)).toFixed(1)} m mellom brønnene fra 30 m dyp og ned${tett.length?` · ${tett.length} par står tettere enn ${BRONN_MIN_AVST} m på toppen, men skråboringen gir nok avstand nedover`:''}`)})()}
@@ -5655,10 +5658,14 @@ table{width:100%;border-collapse:collapse;font-size:8.6pt}table.kort td{white-sp
     status('FDV: lager brønnplan …');
     const plan=await bronnplanBilde(B);
     {const rader=L.map((b,i)=>{const k=parseKoord(b?.koord);return `<tr><td>${bNavn(i+1,b)}</td><td class="n">${k?k.lat.toFixed(6):'–'}</td><td class="n">${k?k.lon.toFixed(6):'–'}</td><td class="n">${fTall(b?.dybde)}</td><td>${b?.boredato?esc(kort(b.boredato)):''}</td></tr>`});
-      const sider=[];const forste=plan?`<div class="plan"><img src="${plan.url}"></div><p style="font-size:8.5pt;color:#555;margin-top:2mm">Koordinater i WGS84 (desimalgrader). ${plan.pts.length} av ${B.n} brønner har registrert posisjon.</p>`:'<div class="tom">Ingen brønner har registrert posisjon ennå.</div>';
+      const sider=[];
+      // Opplastet brønnplan (laget ved salg eller av kunden) kommer først
+      const opp=filerFor('bronnplan');for(const f of opp)leggFil(sider,await vedlegg('brønnplan',f),f.navn);
+      const forste=plan?`<div class="plan"><img src="${plan.url}"></div><p style="font-size:8.5pt;color:#555;margin-top:2mm">Koordinater i WGS84 (desimalgrader). ${plan.pts.length} av ${B.n} brønner har registrert posisjon.</p>`:'<div class="tom">Ingen brønner har registrert posisjon ennå.</div>';
       const tab=r=>`<table class="kort"><thead><tr><th>Brønn</th><th>Breddegrad (N)</th><th>Lengdegrad (Ø)</th><th>Dybde (m)</th><th>Boredato</th></tr></thead><tbody>${r.join('')}</tbody></table>`;
       const forsteRader=rader.slice(0,plan?12:30),rest=chunk(rader.slice(forsteRader.length),38);
-      sider.push({html:side('Brønnplan',forste+(forsteRader.length?'<h2>Brønnoversikt</h2>'+tab(forsteRader):''))});
+      if(plan||!opp.length)sider.push({html:side(opp.length?'Brønnplan – registrerte posisjoner':'Brønnplan',forste+(forsteRader.length?'<h2>Brønnoversikt</h2>'+tab(forsteRader):''))});
+      else if(rader.length)sider.push({html:side('Brønnoversikt',(forsteRader.length?tab(forsteRader):''))});
       if(rader.length>forsteRader.length)for(const r of rest)sider.push({html:side('Brønnplan (forts.)',tab(r))});
       deler.push({tittel:'Brønnplan',sider});}
 
@@ -6429,6 +6436,6 @@ async function hentNavn(){
 })();
 }
 </script>
-<script>(function(){var V="1798711709",vist=false;function sjekk(){if(vist)return;fetch("versjon.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(t&&t!==V){vist=true;var b=document.createElement("div");b.className="mt-banner";b.style.cssText="position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9999;background:#F37A0A;color:#141619;padding:10px 16px;border-radius:10px;font-weight:600;display:flex;gap:12px;align-items:center;box-shadow:0 4px 18px rgba(0,0,0,.4)";b.innerHTML="<span>"+(window.mtSprak==="no"?"Ny versjon av appen er klar.":"A new version of the app is ready.")+"</span>";var k=document.createElement("button");k.textContent=window.mtSprak==="no"?"Oppdater":"Update";k.style.cssText="background:#141619;color:#fff;border:0;border-radius:8px;padding:6px 12px;cursor:pointer";k.onclick=function(){k.disabled=true;var uo=new URL(location.href);uo.searchParams.set("v",t);var u=uo.href;try{caches&&caches.keys().then(function(n){n.forEach(function(x){caches.delete(x)})})}catch(e){}fetch(u,{cache:"reload"}).catch(function(){}).then(function(){location.replace(u)})};b.appendChild(k);document.body.appendChild(b)}}).catch(function(){})}sjekk();setInterval(sjekk,180000);document.addEventListener("visibilitychange",function(){if(!document.hidden)sjekk()})})();</script>
+<script>(function(){var V="1798712646",vist=false;function sjekk(){if(vist)return;fetch("versjon.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(t&&t!==V){vist=true;var b=document.createElement("div");b.className="mt-banner";b.style.cssText="position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9999;background:#F37A0A;color:#141619;padding:10px 16px;border-radius:10px;font-weight:600;display:flex;gap:12px;align-items:center;box-shadow:0 4px 18px rgba(0,0,0,.4)";b.innerHTML="<span>"+(window.mtSprak==="no"?"Ny versjon av appen er klar.":"A new version of the app is ready.")+"</span>";var k=document.createElement("button");k.textContent=window.mtSprak==="no"?"Oppdater":"Update";k.style.cssText="background:#141619;color:#fff;border:0;border-radius:8px;padding:6px 12px;cursor:pointer";k.onclick=function(){k.disabled=true;var uo=new URL(location.href);uo.searchParams.set("v",t);var u=uo.href;try{caches&&caches.keys().then(function(n){n.forEach(function(x){caches.delete(x)})})}catch(e){}fetch(u,{cache:"reload"}).catch(function(){}).then(function(){location.replace(u)})};b.appendChild(k);document.body.appendChild(b)}}).catch(function(){})}sjekk();setInterval(sjekk,180000);document.addEventListener("visibilitychange",function(){if(!document.hidden)sjekk()})})();</script>
 </body>
 </html>
