@@ -102,14 +102,14 @@ details.res-gr{border:1px solid var(--line);border-radius:12px;padding:8px 12px;
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
-<script src="supabase.js?v=1798709295"></script>
-<link rel="stylesheet" href="mt-runtime.css?v=1798709295">
-<script src="mt-sprak.js?v=1798709295"></script>
-<script src="mt-runtime.js?v=1798709295"></script>
-<script src="mt-les.js?v=1798709295"></script>
+<script src="supabase.js?v=1798709606"></script>
+<link rel="stylesheet" href="mt-runtime.css?v=1798709606">
+<script src="mt-sprak.js?v=1798709606"></script>
+<script src="mt-runtime.js?v=1798709606"></script>
+<script src="mt-les.js?v=1798709606"></script>
 <link rel="stylesheet" href="leaflet/leaflet.css">
 <script src="leaflet/leaflet.js"></script>
-<script src="mt-kart.js?v=1798709295"></script>
+<script src="mt-kart.js?v=1798709606"></script>
 
 <style>
 header{padding:28px 0 8px}
@@ -5547,7 +5547,10 @@ table{width:100%;border-collapse:collapse;font-size:8.6pt}table.kort td{white-sp
     for(const d of deler){d.ferdig=[];for(const sd of d.sider){
       if(sd.html){const b=await render(mkDoc(sd.html),'.side');d.ferdig.push(...b.map(u=>({jpg:tilBytes(u)})))}
       else if(sd.ngu){const b=await render(sd.ngu,'.ark');d.ferdig.push(...b.map(u=>({jpg:tilBytes(u)})))}
-      else if(sd.pdf){try{const src=await PDFLib.PDFDocument.load(sd.pdf,{ignoreEncryption:true});d.ferdig.push({src,n:src.getPageCount()})}catch{status(`Kunne ikke lese PDF: ${sd.navn}`)}}
+      else if(sd.pdf){let src=null;try{src=await PDFLib.PDFDocument.load(sd.pdf,{ignoreEncryption:true})}catch{}
+        // Krypterte (låste) PDF-er blir blanke ved kopiering, så de tegnes om til bilder side for side
+        if(!src||src.isEncrypted){try{status(`FDV: gjør om ${sd.navn||'PDF'} til bilder …`);const bl=await pdfTilJpg(sd.pdf);if(bl.length)d.ferdig.push(...bl.map(j=>({jpg:j})));else status(`Kunne ikke lese PDF: ${sd.navn}`)}catch{status(`Kunne ikke lese PDF: ${sd.navn}`)}}
+        else d.ferdig.push({src,n:src.getPageCount()})}
       else if(sd.bilde)d.ferdig.push({bilde:sd.bilde,png:sd.png})}}
     const antall=d=>d.ferdig.reduce((t,p)=>t+(p.n||1),0);
     let pnr=2;const toc=deler.map(d=>{const r={t:d.tittel,s:pnr};pnr+=antall(d);return r});
@@ -5663,6 +5666,21 @@ async function dbLastAuto(filer,knapp){
   }
   knapp.disabled=false;
   status(`${ok} dokument${ok===1?'':'er'} lagt inn og sortert automatisk.${hoppet?` ${hoppet} fantes fra før og ble hoppet over.`:''}${ukjent.length?` ${ukjent.length} ble ikke gjenkjent og ligger under «Annet» med nøkkelordet «sjekk»: ${ukjent.join(', ')}.`:''} Trykk ✎ for å rette noe.`);
+}
+
+// Tegner hver side av en PDF til JPG (A4-format) med pdf.js. Brukes for låste PDF-er.
+async function pdfTilJpg(bytes){
+  await lastSkript(PDFJS+'pdf.worker.min.js');await lastSkript(PDFJS+'pdf.min.js');
+  const lib=window.pdfjsLib;lib.GlobalWorkerOptions.workerSrc=PDFJS+'pdf.worker.min.js';
+  const pdf=await lib.getDocument({data:new Uint8Array(bytes),isEvalSupported:false}).promise;const ut=[];
+  for(let i=1;i<=pdf.numPages;i++){const pg=await pdf.getPage(i);const v0=pg.getViewport({scale:1});const sk=Math.min(2.2,1654/v0.width);const v=pg.getViewport({scale:sk});
+    const c=document.createElement('canvas');c.width=Math.round(v.width);c.height=Math.round(v.height);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);
+    await pg.render({canvasContext:g,viewport:v}).promise;
+    // Plasser på hvit A4 slik at sidene får samme format som resten
+    const A=document.createElement('canvas');A.width=1654;A.height=2339;const a=A.getContext('2d');a.fillStyle='#fff';a.fillRect(0,0,A.width,A.height);
+    const k=Math.min(A.width/c.width,A.height/c.height);a.drawImage(c,(A.width-c.width*k)/2,(A.height-c.height*k)/2,c.width*k,c.height*k);
+    ut.push(Uint8Array.from(atob(A.toDataURL('image/jpeg',0.86).split(',')[1]),ch=>ch.charCodeAt(0)))}
+  return ut;
 }
 
 // ================= Trykkfall og strømning (kollektor + samlerør) =================
@@ -6223,6 +6241,6 @@ async function hentNavn(){
 })();
 }
 </script>
-<script>(function(){var V="1798709295",vist=false;function sjekk(){if(vist)return;fetch("versjon.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(t&&t!==V){vist=true;var b=document.createElement("div");b.className="mt-banner";b.style.cssText="position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9999;background:#F37A0A;color:#141619;padding:10px 16px;border-radius:10px;font-weight:600;display:flex;gap:12px;align-items:center;box-shadow:0 4px 18px rgba(0,0,0,.4)";b.innerHTML="<span>"+(window.mtSprak==="no"?"Ny versjon av appen er klar.":"A new version of the app is ready.")+"</span>";var k=document.createElement("button");k.textContent=window.mtSprak==="no"?"Oppdater":"Update";k.style.cssText="background:#141619;color:#fff;border:0;border-radius:8px;padding:6px 12px;cursor:pointer";k.onclick=function(){k.disabled=true;var uo=new URL(location.href);uo.searchParams.set("v",t);var u=uo.href;try{caches&&caches.keys().then(function(n){n.forEach(function(x){caches.delete(x)})})}catch(e){}fetch(u,{cache:"reload"}).catch(function(){}).then(function(){location.replace(u)})};b.appendChild(k);document.body.appendChild(b)}}).catch(function(){})}sjekk();setInterval(sjekk,180000);document.addEventListener("visibilitychange",function(){if(!document.hidden)sjekk()})})();</script>
+<script>(function(){var V="1798709606",vist=false;function sjekk(){if(vist)return;fetch("versjon.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(t&&t!==V){vist=true;var b=document.createElement("div");b.className="mt-banner";b.style.cssText="position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9999;background:#F37A0A;color:#141619;padding:10px 16px;border-radius:10px;font-weight:600;display:flex;gap:12px;align-items:center;box-shadow:0 4px 18px rgba(0,0,0,.4)";b.innerHTML="<span>"+(window.mtSprak==="no"?"Ny versjon av appen er klar.":"A new version of the app is ready.")+"</span>";var k=document.createElement("button");k.textContent=window.mtSprak==="no"?"Oppdater":"Update";k.style.cssText="background:#141619;color:#fff;border:0;border-radius:8px;padding:6px 12px;cursor:pointer";k.onclick=function(){k.disabled=true;var uo=new URL(location.href);uo.searchParams.set("v",t);var u=uo.href;try{caches&&caches.keys().then(function(n){n.forEach(function(x){caches.delete(x)})})}catch(e){}fetch(u,{cache:"reload"}).catch(function(){}).then(function(){location.replace(u)})};b.appendChild(k);document.body.appendChild(b)}}).catch(function(){})}sjekk();setInterval(sjekk,180000);document.addEventListener("visibilitychange",function(){if(!document.hidden)sjekk()})})();</script>
 </body>
 </html>
