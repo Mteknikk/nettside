@@ -102,14 +102,14 @@ details.res-gr{border:1px solid var(--line);border-radius:12px;padding:8px 12px;
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
-<script src="supabase.js?v=1798704244"></script>
-<link rel="stylesheet" href="mt-runtime.css?v=1798704244">
-<script src="mt-sprak.js?v=1798704244"></script>
-<script src="mt-runtime.js?v=1798704244"></script>
-<script src="mt-les.js?v=1798704244"></script>
+<script src="supabase.js?v=1798705011"></script>
+<link rel="stylesheet" href="mt-runtime.css?v=1798705011">
+<script src="mt-sprak.js?v=1798705011"></script>
+<script src="mt-runtime.js?v=1798705011"></script>
+<script src="mt-les.js?v=1798705011"></script>
 <link rel="stylesheet" href="leaflet/leaflet.css">
 <script src="leaflet/leaflet.js"></script>
-<script src="mt-kart.js?v=1798704244"></script>
+<script src="mt-kart.js?v=1798705011"></script>
 
 <style>
 header{padding:28px 0 8px}
@@ -5271,7 +5271,7 @@ function tegnDB(){
   <p class="k">Last opp datablad og FDV-dokumenter én gang. Systemet legger dem automatisk i FDV-mappen til prosjekter som har bestilt (eller kalkulert) varen – fra riktig leverandør.</p>
   ${admin?`<div class="ansform" style="margin:10px 0 16px">
     <label class="full">Filer (PDF eller bilde – du kan velge flere)<input type="file" id="dbFil" multiple accept=".pdf,application/pdf,image/*"></label>
-    <label>Varetype<select id="dbKat">${DB_KAT.map(([k,n])=>`<option value="${k}">${esc(n)}</option>`).join('')}</select></label>
+    <label>Varetype<select id="dbKat"><option value="auto">Gjenkjenn automatisk fra filnavnet</option>${DB_KAT.map(([k,n])=>`<option value="${k}">${esc(n)}</option>`).join('')}</select></label>
     <label>Leverandør<select id="dbLev">${levValg('',true)}</select></label>
     <label>Dimensjoner (valgfritt)<input id="dbDim" placeholder="F.eks. 40, 45" autocomplete="off"></label>
     <label>Nøkkelord (valgfritt)<input id="dbOrd" placeholder="F.eks. turbo, Thermocem" autocomplete="off"></label>
@@ -5285,11 +5285,12 @@ function tegnDB(){
   d.querySelector('#dbLukk').onclick=()=>{d.hidden=true};
   const k=d.querySelector('#dbKat');if(k)k.onchange=()=>{const ph={masse:'F.eks. Thermocem',vaeske:'F.eks. Bioetanol',annet:'Påkrevd for «Annet»',kol:'F.eks. turbo, riflet',rapport:'F.eks. turbo, riflet, Asker'}[k.value];d.querySelector('#dbOrd').placeholder=ph||'Valgfritt';
     const r=k.value==='rapport';d.querySelectorAll('.dbR').forEach(x=>x.hidden=!r);const t=d.querySelector('#dbType');t.innerHTML=(r?DB_RTYPER:DB_TYPER).map(v=>`<option>${esc(v)}</option>`).join('');
-    d.querySelector('#dbLev').closest('label').hidden=r;d.querySelector('#dbDim').closest('label').hidden=r};
+    const au=k.value==='auto';d.querySelector('#dbLev').closest('label').hidden=r||au;d.querySelector('#dbDim').closest('label').hidden=r||au;['#dbOrd','#dbType','#dbNavn'].forEach(q=>d.querySelector(q).closest('label').hidden=au)};
 }
 document.addEventListener('click',async e=>{
   if(e.target.id==='dbLast'){
     const filer=[...(document.getElementById('dbFil')?.files||[])];if(!filer.length){status('Velg minst én fil.');return}
+    if($('dbKat').value==='auto'){await dbLastAuto(filer,e.target);return}
     const kat=$('dbKat').value,ord=$('dbOrd').value.trim();if(kat==='annet'&&!ord){status('Skriv et nøkkelord når varetypen er «Annet».');$('dbOrd').focus();return}
     const felles={kat,lev:kat==='rapport'?'':$('dbLev').value,dim:kat==='rapport'?'':$('dbDim').value.trim(),ord,type:$('dbType').value,...(kat==='rapport'?{av:$('dbAv').value.trim(),dato:$('dbDato').value}:{})};const navnV=$('dbNavn').value.trim();
     const assets=await claude.use('assets');if(!assets){status('Opplasting er ikke tilgjengelig.');return}
@@ -5549,6 +5550,62 @@ function bronnAvstander(B){
     par.push({a:A.nr,c:C.nr,topp,min,ved,skra:(+A.b?.avvik>0)||(+C.b?.avvik>0)});
   }
   return {par,brudd:par.filter(z=>z.min<BRONN_MIN_AVST-0.05)};
+}
+
+// ---------- Automatisk gjenkjenning av datablad fra filnavnet ----------
+const DB_REGLER=[
+  // [mønster, {kat, lev, ord, type, dim}]
+  [/uttalelse.*konsulent|konsulent/, {kat:'rapport',type:'Konsulentuttalelse'}],
+  [/testrapport|pemtec.*turbo|turbo.*pemtec/, {kat:'rapport',type:'Testrapport',ord:'turbo, riflet'}],
+  [/geolog/, {kat:'rapport',type:'Geolograpport'}],
+  [/effsys|rekomendacja|recommendation/, {kat:'rapport',type:'Annen rapport'}],
+  [/msds|sdb[_ ]|sikkerhetsdatablad|safety.?data/, {type:'Sikkerhetsdatablad'}],
+  [/sertifikat|certifi|ytelseserkl/, {type:'Sertifikat / ytelseserklæring'}],
+  [/montering|instal|leggeanvisning|instruction|manual/, {type:'Monteringsanvisning'}],
+  [/naturet/, {kat:'vaeske',lev:'l_anora',ord:'naturet'}],
+  [/kilfrost/, {kat:'vaeske',lev:'l_kilfrost',ord:'kilfrost'}],
+  [/glytherm|etylenglykol/, {kat:'vaeske',ord:'glytherm'}],
+  [/dowcal/, {kat:'vaeske',lev:'l_dow',ord:'dowcal'}],
+  [/dantoplug|dantonit|bentonit/, {kat:'masse',lev:'l_dantonit',ord:'dantoplug'}],
+  [/thermocem|gysemasse|grout/, {kat:'masse',ord:'thermocem'}],
+  [/prawtech|sonda|lamela|futura/, {kat:'kol',lev:'l_prawtech'}],
+  [/turbo/, {kat:'kol',lev:'l_muovitech',ord:'turbo'}],
+  [/riffel|riflet/, {kat:'kol',ord:'riflet'}],
+  [/kollektor|collector/, {kat:'kol'}],
+  [/mardam|lokk|lock|energihatt|bronnlokk|brønnlokk/, {kat:'hatt'}],
+  [/debe.?900|debe.?1200|samlekum|samlebr|samlingsbrunn|samleskap|opti|compact.*kum|fordelningsr|fördelningsr|samlestokk|manifold|rf.?gm/, {kat:'kum'}],
+  [/preisol|preiol|isolerad|markslang/, {kat:'pre'}],
+  [/elsveis|elektrosveis|efas|r[oøö]r ?del|r ?r deler|dreiespjeld|ventil|\bstad\b|\blug\b|bend|muffe/, {kat:'deler'}],
+  [/tryckr|trykkr|polyten|pe.?hallingplast|hallingplast|plastr|muoviterm|pe.?rør|pe.?ror/, {kat:'ror'}],
+  [/foringsr(?!.*lokk)/, {kat:'annet',ord:'foringsrør'}],
+];
+function dbGjett(filnavn){
+  const t=filnavn.toLowerCase().replace(/\.[a-z0-9]+$/,'').replace(/_/g,' ');
+  const r={kat:'',lev:'',ord:'',type:'Produktdatablad',dim:''};
+  for(const [re,v] of DB_REGLER)if(re.test(t)){for(const k of Object.keys(v))if(v[k]&&(!r[k]||(k==='type'&&r.type==='Produktdatablad')||(k==='ord'&&!r.ord)))r[k]=v[k]}
+  if(r.kat==='rapport'){if(!DB_RTYPER.includes(r.type))r.type='Annen rapport';r.lev=''}
+  if(!r.lev){if(/muovi|opti|compact|turbo/.test(t))r.lev='l_muovitech';else if(/debe/.test(t))r.lev='D';else if(/hallingplast/.test(t))r.lev='l_hallingplast';else if(/mardam/.test(t))r.lev='l_mardam';else if(/efas|eurofusion/.test(t))r.lev='l_eurofusion'}
+  if(r.lev&&!LEVNAVN[r.lev])r.lev='';
+  const d=t.match(/(?:ø|2x|\b)(40|45|50)\s*mm/);if(d&&r.kat==='kol')r.dim=d[1];
+  if(/debe.?900/.test(t))r.ord=r.ord||'900';if(/debe.?1200/.test(t))r.ord=r.ord||'1200';
+  if(!r.kat){r.kat='annet';r.ord='sjekk'}
+  if(r.kat==='rapport')r.lev='';
+  return r;
+}
+async function dbLastAuto(filer,knapp){
+  const assets=await claude.use('assets');if(!assets){status('Opplasting er ikke tilgjengelig.');return}
+  knapp.disabled=true;let ok=0;const ukjent=[],finnes=new Set(Object.values(datablad).map(b=>(b.fil?.navn||'').toLowerCase()));let hoppet=0;
+  for(const fil of filer){
+    if(finnes.has(fil.name.toLowerCase())){hoppet++;continue}
+    status(`Laster opp ${fil.name} (${ok+hoppet+1} av ${filer.length}) …`);
+    const g=dbGjett(fil.name);
+    try{const a=await assets.upload(fil);const id='d'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+      await db.doc(`datablad/${id}`).set({...g,navn:fil.name.replace(/\.[a-z0-9]+$/i,'').replace(/_/g,' '),fil:{id:a.id,url:a.url,navn:fil.name,mime:fil.type||''},uid:meg,oppdatert:Date.now(),auto:true});ok++;
+      if(g.ord==='sjekk')ukjent.push(fil.name)}
+    catch(err){status(`Kunne ikke laste opp ${fil.name}: ${err?.message||err}`)}
+  }
+  knapp.disabled=false;
+  status(`${ok} dokument${ok===1?'':'er'} lagt inn og sortert automatisk.${hoppet?` ${hoppet} fantes fra før og ble hoppet over.`:''}${ukjent.length?` ${ukjent.length} ble ikke gjenkjent og ligger under «Annet» med nøkkelordet «sjekk»: ${ukjent.join(', ')}.`:''} Trykk ✎ for å rette noe.`);
 }
 
 // ================= Trykkfall og strømning (kollektor + samlerør) =================
@@ -6109,6 +6166,6 @@ async function hentNavn(){
 })();
 }
 </script>
-<script>(function(){var V="1798704244",vist=false;function sjekk(){if(vist)return;fetch("versjon.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(t&&t!==V){vist=true;var b=document.createElement("div");b.className="mt-banner";b.style.cssText="position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9999;background:#F37A0A;color:#141619;padding:10px 16px;border-radius:10px;font-weight:600;display:flex;gap:12px;align-items:center;box-shadow:0 4px 18px rgba(0,0,0,.4)";b.innerHTML="<span>"+(window.mtSprak==="no"?"Ny versjon av appen er klar.":"A new version of the app is ready.")+"</span>";var k=document.createElement("button");k.textContent=window.mtSprak==="no"?"Oppdater":"Update";k.style.cssText="background:#141619;color:#fff;border:0;border-radius:8px;padding:6px 12px;cursor:pointer";k.onclick=function(){k.disabled=true;var uo=new URL(location.href);uo.searchParams.set("v",t);var u=uo.href;try{caches&&caches.keys().then(function(n){n.forEach(function(x){caches.delete(x)})})}catch(e){}fetch(u,{cache:"reload"}).catch(function(){}).then(function(){location.replace(u)})};b.appendChild(k);document.body.appendChild(b)}}).catch(function(){})}sjekk();setInterval(sjekk,180000);document.addEventListener("visibilitychange",function(){if(!document.hidden)sjekk()})})();</script>
+<script>(function(){var V="1798705011",vist=false;function sjekk(){if(vist)return;fetch("versjon.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(t&&t!==V){vist=true;var b=document.createElement("div");b.className="mt-banner";b.style.cssText="position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9999;background:#F37A0A;color:#141619;padding:10px 16px;border-radius:10px;font-weight:600;display:flex;gap:12px;align-items:center;box-shadow:0 4px 18px rgba(0,0,0,.4)";b.innerHTML="<span>"+(window.mtSprak==="no"?"Ny versjon av appen er klar.":"A new version of the app is ready.")+"</span>";var k=document.createElement("button");k.textContent=window.mtSprak==="no"?"Oppdater":"Update";k.style.cssText="background:#141619;color:#fff;border:0;border-radius:8px;padding:6px 12px;cursor:pointer";k.onclick=function(){k.disabled=true;var uo=new URL(location.href);uo.searchParams.set("v",t);var u=uo.href;try{caches&&caches.keys().then(function(n){n.forEach(function(x){caches.delete(x)})})}catch(e){}fetch(u,{cache:"reload"}).catch(function(){}).then(function(){location.replace(u)})};b.appendChild(k);document.body.appendChild(b)}}).catch(function(){})}sjekk();setInterval(sjekk,180000);document.addEventListener("visibilitychange",function(){if(!document.hidden)sjekk()})})();</script>
 </body>
 </html>
