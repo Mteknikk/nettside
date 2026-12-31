@@ -102,14 +102,14 @@ details.res-gr{border:1px solid var(--line);border-radius:12px;padding:8px 12px;
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
-<script src="supabase.js?v=1798705961"></script>
-<link rel="stylesheet" href="mt-runtime.css?v=1798705961">
-<script src="mt-sprak.js?v=1798705961"></script>
-<script src="mt-runtime.js?v=1798705961"></script>
-<script src="mt-les.js?v=1798705961"></script>
+<script src="supabase.js?v=1798707014"></script>
+<link rel="stylesheet" href="mt-runtime.css?v=1798707014">
+<script src="mt-sprak.js?v=1798707014"></script>
+<script src="mt-runtime.js?v=1798707014"></script>
+<script src="mt-les.js?v=1798707014"></script>
 <link rel="stylesheet" href="leaflet/leaflet.css">
 <script src="leaflet/leaflet.js"></script>
-<script src="mt-kart.js?v=1798705961"></script>
+<script src="mt-kart.js?v=1798707014"></script>
 
 <style>
 header{padding:28px 0 8px}
@@ -317,6 +317,7 @@ nav button .tel{display:inline-grid;place-items:center;min-width:20px;height:20p
   <div class="lfilter">
     <label>Category<select id="lKat"><option value="">All categories</option></select></label>
     <label>Location<select id="lLok"><option value="">All locations</option></select></label>
+    <label>Supplier<select id="lLev"><option value="">All suppliers</option></select></label>
     <label>Show<select id="lVis"><option value="">All articles</option><option value="lager">In stock</option><option value="ute">In use</option><option value="lav">Low stock</option><option value="slettet" id="lVisSlettet" hidden>Deleted articles</option></select></label>
   </div>
   <div class="obrad"><button type="button" id="obKnapp">Register order confirmation</button><button type="button" id="lPlan">Project plan</button><span class="rl">Take a photo of an order confirmation or delivery note. The goods are registered on the project.</span><input type="file" id="obFil" accept="image/*,application/pdf,.xml,text/xml,application/xml" hidden></div>
@@ -671,6 +672,7 @@ td select{min-height:38px;padding:4px 8px}
   <label>Category<input id="rKat" list="katListe" autocomplete="off"></label>
   <label>Location<input id="rLok" list="lokListe" autocomplete="off"></label>
   <label>Unit<input id="rEnh" list="enhListe" autocomplete="off" placeholder="PC"></label>
+  <label>Supplier<select id="rLev"></select></label>
   <label>Safety stock (warn at or below)<input type="number" id="rMin" min="0" step="1"></label>
   <label id="rStartL">Stock on hand now<input type="number" id="rStart" min="0" step="1" value="0"></label>
   <label class="full chk"><input type="checkbox" id="rForbruk"> Consumable (taking it out uses it up, no return)</label>
@@ -3151,7 +3153,8 @@ function tegnLager(){
   $('lMineS').hidden=!mine.length;
   $('lMine').innerHTML=mine.map(m=>{const a=A[m.nr]||{navn:m.nr};return `<div class="ur"><span class="nv">${esc(a.navn)}</span><small>${esc(m.nr)} · ${visTall(m.q)} ${esc(a.enhet||'pc')}${m.prosjekt?' · '+esc(m.prosjekt):''}</small><span class="ak"><button class="lite" data-apne="${esc(m.nr)}">Return</button></span></div>`}).join('');
   // liste
-  const q=$('lSok').value.trim().toLowerCase(),kat=$('lKat').value,lok=$('lLok').value,vis=$('lVis').value;
+  const q=$('lSok').value.trim().toLowerCase(),kat=$('lKat').value,lok=$('lLok').value,vis=$('lVis').value,levF=$('lLev').value;
+  {const s=$('lLev'),v=s.value,brukt=[...new Set(Object.values(A).map(a=>a.lev||''))];s.innerHTML='<option value="">All suppliers</option>'+brukt.filter(Boolean).map(k=>[k,LEVNAVN[k]||k]).sort((x,y)=>x[1].localeCompare(y[1],'nb')).map(([k,n])=>`<option value="${esc(k)}">${esc(n)}</option>`).join('')+(brukt.includes('')?'<option value="-">Without supplier</option>':'');s.value=v}
   const ord=q.split(/\s+/).filter(Boolean);
   $('lVisSlettet').hidden=!eier;
   if(vis==='slettet'&&eier){
@@ -3162,7 +3165,7 @@ function tegnLager(){
   }
   sisteTreff=Object.values(A).filter(a=>{
     const s=B.st[a.nr];
-    if(kat&&a.kat!==kat)return false;if(lok&&a.lok!==lok)return false;
+    if(kat&&a.kat!==kat)return false;if(lok&&a.lok!==lok)return false;if(levF&&(levF==='-'?!!a.lev:a.lev!==levF))return false;
     if(vis==='lager'&&!(s.paa>0))return false;if(vis==='ute'&&!(s.ute>0))return false;if(vis==='lav'&&!(a.min>0&&s.paa<=a.min))return false;
     return true;
   });
@@ -3170,14 +3173,14 @@ function tegnLager(){
   $('lTreff').textContent=`Articles (${sisteTreff.length})`;
   $('lListe').innerHTML=sisteTreff.length?sisteTreff.slice(0,visAnt).map(a=>{const s=B.st[a.nr],lav=a.min>0&&s.paa<=a.min;
     if(velgModus)return `<label class="lrad velg"><input type="checkbox" data-velg="${esc(a.nr)}"${valgt.has(a.nr)?' checked':''}><span class="nv">${esc(a.navn||a.nr)}</span><span class="mt">${esc(a.nr)}${a.kat?' · '+esc(a.kat):''}${a.lok?' · '+esc(a.lok):''}${s.ute>0?` · ${visTall(s.ute)} in use`:''}</span><span class="bh ${s.paa<=0?'null':''}"><b>${visTall(s.paa)}</b><small>${esc(a.enhet||'pc')} in stock</small></span></label>`;
-    return `<button type="button" class="lrad" data-apne="${esc(a.nr)}"><span class="nv">${a.bilde?.url?`<img src="${esc(a.bilde.url)}" alt="" loading="lazy" style="width:44px;height:44px;object-fit:cover;border-radius:8px;vertical-align:middle;margin-right:10px;background:#fff">`:''}${esc(a.navn||a.nr)}</span><span class="mt">${esc(a.nr)}${a.kat?' · '+esc(a.kat):''}${a.lok?' · '+esc(a.lok):''}${s.ute>0?` · ${visTall(s.ute)} in use`:''}</span><span class="bh ${s.paa<=0?'null':lav?'lav':''}"><b>${visTall(s.paa)}</b><small>${esc(a.enhet||'pc')} in stock${lav?' · low':''}</small></span></button>`}).join(''):'<p class="tom">No articles match.</p>';
+    return `<button type="button" class="lrad" data-apne="${esc(a.nr)}"><span class="nv">${a.bilde?.url?`<img src="${esc(a.bilde.url)}" alt="" loading="lazy" style="width:44px;height:44px;object-fit:cover;border-radius:8px;vertical-align:middle;margin-right:10px;background:#fff">`:''}${esc(a.navn||a.nr)}</span><span class="mt">${esc(a.nr)}${a.kat?' · '+esc(a.kat):''}${a.lok?' · '+esc(a.lok):''}${a.lev?' · '+esc(LEVNAVN[a.lev]||a.lev):''}${s.ute>0?` · ${visTall(s.ute)} in use`:''}</span><span class="bh ${s.paa<=0?'null':lav?'lav':''}"><b>${visTall(s.paa)}</b><small>${esc(a.enhet||'pc')} in stock${lav?' · low':''}</small></span></button>`}).join(''):'<p class="tom">No articles match.</p>';
   $('lMer').hidden=sisteTreff.length<=visAnt;
   {let pl=$('lPris');if(!pl){pl=document.createElement('div');pl.id='lPris';$('lMer').after(pl)}try{pl.innerHTML=velgModus?'':prislisteHtml(q,A,B.st)}catch(e){pl.innerHTML=''}tegnKurv()}
   $('lVelgBar').hidden=!velgModus;$('lValgt').textContent=`${valgt.size} selected`;$('lSlettValgt').disabled=!valgt.size;
   if(!$('lRap').hidden)tegnRapport(B);
   tegnProsjekter();
 }
-['input','change'].forEach(ev=>['lSok','lKat','lLok','lVis'].forEach(id=>$(id).addEventListener(ev,()=>{visAnt=60;tegnLager()})));
+['input','change'].forEach(ev=>['lSok','lKat','lLok','lVis','lLev'].forEach(id=>$(id).addEventListener(ev,()=>{visAnt=60;tegnLager()})));
 $('lMer').addEventListener('click',()=>{visAnt+=120;tegnLager()});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-apne]');if(b&&!b.closest('#dlgArt'))apneArt(b.dataset.apne)});
 
@@ -3185,7 +3188,7 @@ function apneArt(nr){
   const B=beholdning(),a=B.A[nr];if(!a){status('Article '+nr+' was not found.');return}
   aktivArt=nr;const s=B.st[nr],enh=a.enhet||'pc';
   $('aTittel').textContent=a.navn||nr;
-  $('aMeta').textContent=[nr,a.kat,a.lok,a.forbruk?'Consumable':''].filter(Boolean).join(' · ')+(a.beskr?' — '+a.beskr:'');
+  $('aMeta').textContent=[nr,a.kat,a.lok,a.lev?'Supplier: '+(LEVNAVN[a.lev]||a.lev):'',a.forbruk?'Consumable':''].filter(Boolean).join(' · ')+(a.beskr?' — '+a.beskr:'');
   const hvem=Object.entries(s.hvem).filter(([,q])=>q>0);
   $('aBeh').innerHTML=(a.bilde?.url?`<img src="${esc(a.bilde.url)}" alt="" style="max-width:100%;max-height:260px;border-radius:12px;display:block;margin-bottom:10px;background:#fff">`:'')+`<div class="tall2"><div><b>${visTall(s.paa)}</b><span>${esc(enh)} in stock${a.min>0?` (safety stock ${a.min})`:''}</span></div><div><b>${visTall(s.ute)}</b><span>${esc(enh)} in use</span></div></div>`+
     (hvem.length?'<span style="font-size:14px;color:var(--soft)">'+hvem.map(([k,q])=>{const[u,p]=k.split('|');return `${esc(navnPa(u))}${p?' · '+esc(p):''}: ${visTall(q)}`}).join('<br>')+'</span>':'');
@@ -3271,6 +3274,7 @@ function apneRed(nr){
   const a=nr?artikler()[nr]:null;redNr=nr||null;
   $('rTittel').textContent=a?'Edit article':'New article';
   $('rNr').value=a?a.nr:'';$('rNr').disabled=false;rBildeNy=null;rBildeFjern=false;visRedBilde(a);
+  $('rLev').innerHTML='<option value="">No supplier</option>'+Object.entries(LEVNAVN).sort((x,y)=>x[1].localeCompare(y[1],'nb')).map(([k,n])=>`<option value="${esc(k)}">${esc(n)}</option>`).join('');$('rLev').value=a?.lev||'';
   $('rNavn').value=a?.navn||'';$('rKat').value=a?.kat||'';$('rLok').value=a?.lok||'';$('rEnh').value=a?.enhet||'';
   $('rMin').value=a?.min||0;$('rForbruk').checked=!!a?.forbruk;$('rBesk').value=a?.beskr||'';
   $('rStartL').hidden=!!a;$('rStart').value=0;
@@ -3284,7 +3288,7 @@ $('redForm').addEventListener('submit',async e=>{
   if(!/^[A-Za-z0-9-]{1,40}$/.test(nr)){status('Article number: letters, digits and hyphens only.');$('rNr').focus();return}
   if((!redNr||nr!==redNr)&&artikler()[nr]){status('Article number '+nr+' already exists.');$('rNr').focus();return}
   const navnV=$('rNavn').value.trim();if(!navnV){$('rNavn').focus();return}
-  const d={nr,navn:navnV,kat:$('rKat').value.trim(),lok:$('rLok').value.trim(),enhet:$('rEnh').value.trim(),min:Math.max(0,Math.floor(+$('rMin').value||0)),forbruk:$('rForbruk').checked,beskr:$('rBesk').value.trim(),endret:Date.now()};
+  const d={nr,navn:navnV,kat:$('rKat').value.trim(),lok:$('rLok').value.trim(),enhet:$('rEnh').value.trim(),lev:$('rLev').value,min:Math.max(0,Math.floor(+$('rMin').value||0)),forbruk:$('rForbruk').checked,beskr:$('rBesk').value.trim(),endret:Date.now()};
   if(!redNr&&!(artBase||{})[nr]){d.start=Math.max(0,Math.floor(+$('rStart').value||0));d.startUt=0}
   try{const bl=await lastOppArtBilde();if(bl)d.bilde=bl;else if(rBildeFjern)d.bilde=null;
     let flyttet=0,grunn=artOver[nr]||{};if(redNr&&nr!==redNr){const r=await byttVarenr(redNr,nr);flyttet=r.n;grunn=r.nyDok;aktivArt=nr}
@@ -6181,6 +6185,6 @@ async function hentNavn(){
 })();
 }
 </script>
-<script>(function(){var V="1798705961",vist=false;function sjekk(){if(vist)return;fetch("versjon.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(t&&t!==V){vist=true;var b=document.createElement("div");b.className="mt-banner";b.style.cssText="position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9999;background:#F37A0A;color:#141619;padding:10px 16px;border-radius:10px;font-weight:600;display:flex;gap:12px;align-items:center;box-shadow:0 4px 18px rgba(0,0,0,.4)";b.innerHTML="<span>"+(window.mtSprak==="no"?"Ny versjon av appen er klar.":"A new version of the app is ready.")+"</span>";var k=document.createElement("button");k.textContent=window.mtSprak==="no"?"Oppdater":"Update";k.style.cssText="background:#141619;color:#fff;border:0;border-radius:8px;padding:6px 12px;cursor:pointer";k.onclick=function(){k.disabled=true;var uo=new URL(location.href);uo.searchParams.set("v",t);var u=uo.href;try{caches&&caches.keys().then(function(n){n.forEach(function(x){caches.delete(x)})})}catch(e){}fetch(u,{cache:"reload"}).catch(function(){}).then(function(){location.replace(u)})};b.appendChild(k);document.body.appendChild(b)}}).catch(function(){})}sjekk();setInterval(sjekk,180000);document.addEventListener("visibilitychange",function(){if(!document.hidden)sjekk()})})();</script>
+<script>(function(){var V="1798707014",vist=false;function sjekk(){if(vist)return;fetch("versjon.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(t&&t!==V){vist=true;var b=document.createElement("div");b.className="mt-banner";b.style.cssText="position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9999;background:#F37A0A;color:#141619;padding:10px 16px;border-radius:10px;font-weight:600;display:flex;gap:12px;align-items:center;box-shadow:0 4px 18px rgba(0,0,0,.4)";b.innerHTML="<span>"+(window.mtSprak==="no"?"Ny versjon av appen er klar.":"A new version of the app is ready.")+"</span>";var k=document.createElement("button");k.textContent=window.mtSprak==="no"?"Oppdater":"Update";k.style.cssText="background:#141619;color:#fff;border:0;border-radius:8px;padding:6px 12px;cursor:pointer";k.onclick=function(){k.disabled=true;var uo=new URL(location.href);uo.searchParams.set("v",t);var u=uo.href;try{caches&&caches.keys().then(function(n){n.forEach(function(x){caches.delete(x)})})}catch(e){}fetch(u,{cache:"reload"}).catch(function(){}).then(function(){location.replace(u)})};b.appendChild(k);document.body.appendChild(b)}}).catch(function(){})}sjekk();setInterval(sjekk,180000);document.addEventListener("visibilitychange",function(){if(!document.hidden)sjekk()})})();</script>
 </body>
 </html>
