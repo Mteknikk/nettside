@@ -102,14 +102,14 @@ details.res-gr{border:1px solid var(--line);border-radius:12px;padding:8px 12px;
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
-<script src="supabase.js?v=1798707014"></script>
-<link rel="stylesheet" href="mt-runtime.css?v=1798707014">
-<script src="mt-sprak.js?v=1798707014"></script>
-<script src="mt-runtime.js?v=1798707014"></script>
-<script src="mt-les.js?v=1798707014"></script>
+<script src="supabase.js?v=1798707462"></script>
+<link rel="stylesheet" href="mt-runtime.css?v=1798707462">
+<script src="mt-sprak.js?v=1798707462"></script>
+<script src="mt-runtime.js?v=1798707462"></script>
+<script src="mt-les.js?v=1798707462"></script>
 <link rel="stylesheet" href="leaflet/leaflet.css">
 <script src="leaflet/leaflet.js"></script>
-<script src="mt-kart.js?v=1798707014"></script>
+<script src="mt-kart.js?v=1798707462"></script>
 
 <style>
 header{padding:28px 0 8px}
@@ -2576,7 +2576,11 @@ function psFakDlg(l,i,finnes){const kred=psErKred(l);const F=(i.fakplan||[]).fil
   <label>${kred?'Credit note no.':'Invoice no.'}<input id="pmFnr" value="${esc(l.fnr||'')}"></label><label class="chk"><input type="checkbox" id="pmEkstra"${l.ekstra?' checked':''}> Extra work</label>
   ${kred||finnes&&+l.belop<0?`<label style="grid-column:1/-1">Credits invoice<select id="pmKred"><option value="">– not linked –</option>${F.map(z=>`<option value="${esc(z.id)}"${z.id===l.krediterer?' selected':''}>${esc((z.fnr?z.fnr+' · ':'')+(z.navn||'')+' · '+Math.round(+z.belop||0).toLocaleString('nb-NO')+' kr')}</option>`).join('')}</select></label>`:''}
   <div class="knapper" style="grid-column:1/-1"><button type="button" class="primar" id="pmLagre">Save</button>${finnes?'<button type="button" class="fare" id="pmSlett">Delete</button>':''}<button type="button" data-lukk>Close</button></div>`)}
-async function psLagreInfo(dk,key,endr){const i={...(prosjInfo[dk]||{}),key,...endr,endret:Date.now()};prosjInfo[dk]=i;await db.doc(`prosjinfo/${dk}`).set(i)}
+async function psLagreInfo(dk,key,endr,opt={}){const gml=prosjInfo[dk]||{};const i={...gml,key,...endr,endret:Date.now()};prosjInfo[dk]=i;await db.doc(`prosjinfo/${dk}`).set(i);
+  // Kollektortype på prosjektet styrer brønnoppsettet og FDV
+  if(!opt.ingenSync&&'koltype' in endr&&String(endr.koltype||'').trim()&&endr.koltype!==gml.koltype){const t=String(endr.koltype),kt=/turbo|muovi/i.test(t)?'turbo':/rifl|riffel/i.test(t)?'riflet':'standard';
+    try{const bdk=docKey(key),g=bronnPro[bdk]||{};if(g.kolType!==kt){await db.doc(`bronnpro/${bdk}`).set({...g,key,prosjekt:g.prosjekt||key,kolType:kt,kolGodkjent:kt==='riflet'?!!g.kolGodkjent:false,kollektor:kolTekstMedType(g.kollektor,kt),kollektorAuto:false,oppdatert:Date.now()})}}catch(err){console.warn('koltype sync',err)}}
+}
 async function psLagrePlan(dk,plan){prosjPlan[dk]={...plan};await db.doc(`prosjplan/${dk}`).set({faser:plan.faser,endret:Date.now()})}
 const psDk=key=>docKey(key);
 document.addEventListener('click',async e=>{
@@ -4752,7 +4756,7 @@ function bronnHtml(x){
 document.addEventListener('click',async e=>{
   if(e.target.id==='bpLagre'){
     const x=prosjektData()[aktivPro];if(!x)return;const dk=docKey(x.key);
-    const d={key:x.key,prosjekt:x.navn,antall:Math.max(0,Math.floor(+$('bpAnt').value||0)),kunde:$('bpKunde').value.trim(),adresse:$('bpAdr').value.trim(),standard:+$('bpStd').value||STD,dybdePlan:+$('bpDyb').value||0,sted:$('bpSted').value.trim(),kommune:$('bpKommune').value.trim(),gnr:$('bpGnr').value.trim(),bnr:$('bpBnr').value.trim(),eier:$('bpEier').value.trim(),oppdatert:Date.now()};{const kt=$('bpKolType')?.value;if(kt){const g0=bronnPro[dk]||{};d.kolType=kt;d.kolGodkjent=kt==='riflet'?!!$('bpKolGodk')?.checked:false;d.kollektor=kolTekstMedType(g0.kollektor,kt);if(kt!==kolTypeAv(g0))d.kollektorAuto=false}}
+    const d={key:x.key,prosjekt:x.navn,antall:Math.max(0,Math.floor(+$('bpAnt').value||0)),kunde:$('bpKunde').value.trim(),adresse:$('bpAdr').value.trim(),standard:+$('bpStd').value||STD,dybdePlan:+$('bpDyb').value||0,sted:$('bpSted').value.trim(),kommune:$('bpKommune').value.trim(),gnr:$('bpGnr').value.trim(),bnr:$('bpBnr').value.trim(),eier:$('bpEier').value.trim(),oppdatert:Date.now()};{const kt=$('bpKolType')?.value;if(kt){const g0=bronnPro[dk]||{};d.kolType=kt;d.kolGodkjent=kt==='riflet'?!!$('bpKolGodk')?.checked:false;d.kollektor=kolTekstMedType(g0.kollektor,kt);if(kt!==kolTypeAv(g0)){d.kollektorAuto=false;try{psLagreInfo(dk,x.key,{koltype:{turbo:'Turbo',riflet:'Riflet',standard:'Standard'}[kt]},{ingenSync:true}).catch(()=>{})}catch{}}}}
     try{const g=bronnPro[dk]||{};if(+g.antall!==d.antall)d.antallAuto=false;await db.doc(`bronnpro/${dk}`).set({...g,...d});status(`Saved: ${d.antall} wells on ${x.navn}. The crew can now document them under Wells.`)}catch{status('Could not save.')}
   }
   if(e.target.id==='bpRapport'){const x=prosjektData()[aktivPro];if(x)fdvRapport(x)}
@@ -5197,6 +5201,13 @@ function fdvBehov(x){
       if(ut.some(u=>u.kat===k&&(!u.d||!t.d||+u.d===+t.d)))continue;
       let lev='';try{lev=forslag(l,l.kalk,ctx)?.best?.v.lev||''}catch{}
       ut.push({kat:k,d:t.d||null,lev,navn:l.navn,kilde:lev?`Kalkyle – ikke bestilt ennå (billigste: ${levTxt(lev)})`:'Kalkyle – ikke bestilt ennå'})}}
+  // Kollektortype (Turbo finnes bare hos MuoviTech, riflet/standard fra bestillingen)
+  {const s=bronnPro[dk]||{},pi=(typeof prosjInfo!=='undefined'&&prosjInfo[dk])||{};let kt=s.kolType||'';
+    if(!kt&&pi.koltype)kt=/turbo|muovi/i.test(pi.koltype)?'turbo':/rifl|riffel/i.test(pi.koltype)?'riflet':'';
+    if(!kt)kt=kolTypeAv(s);
+    for(const u of ut)if(u.kat==='kol'){if(kt==='turbo'){u.navn=(u.navn||'')+' turbo';if(LEVNAVN.l_muovitech)u.lev='l_muovitech';u.kilde+=' · Turbo (MuoviTech)'}else if(kt==='riflet'){u.navn=(u.navn||'')+' riflet'}}
+    if(kt==='turbo'&&!ut.some(u=>u.kat==='kol'))ut.push({kat:'kol',d:null,lev:LEVNAVN.l_muovitech?'l_muovitech':'',navn:'Turbo kollektor',kilde:'Kollektortype på prosjektet'});
+    if(pi.vaeske&&!ut.some(u=>u.kat==='vaeske'&&String(u.navn).toLowerCase()===String(pi.vaeske).toLowerCase()))ut.push({kat:'vaeske',lev:'',navn:pi.vaeske,kilde:'Produksjonsplanlegging på prosjektet'});}
   const B=bronnerFor(x.key);
   if(B)for(const f of ['masse','vaeske'])for(const v of new Set(B.liste.map(b=>String(b?.[f]||'').trim()).filter(Boolean)))ut.push({kat:f,lev:'',navn:v,kilde:'Registrert på brønnene'});
   return ut;
@@ -5209,6 +5220,7 @@ function dbPasser(b,beh){
   if((beh.kat==='masse'||beh.kat==='vaeske')&&!ord.length)return true;
   const dim=dbDim(b);if(dim.length&&beh.d&&!dim.includes(+beh.d))return false;
   if(b.lev&&beh.lev&&b.lev!==beh.lev)return false;
+  if(beh.kat==='kol'){const typ=['turbo','riflet','riffel'];const bt=ord.filter(o=>typ.includes(o));if(bt.length&&!bt.some(o=>navn.includes(o==='riffel'?'rifl':o)))return false}
   return ordOk;
 }
 // Datablader som skal med i FDV for prosjektet
@@ -6185,6 +6197,6 @@ async function hentNavn(){
 })();
 }
 </script>
-<script>(function(){var V="1798707014",vist=false;function sjekk(){if(vist)return;fetch("versjon.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(t&&t!==V){vist=true;var b=document.createElement("div");b.className="mt-banner";b.style.cssText="position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9999;background:#F37A0A;color:#141619;padding:10px 16px;border-radius:10px;font-weight:600;display:flex;gap:12px;align-items:center;box-shadow:0 4px 18px rgba(0,0,0,.4)";b.innerHTML="<span>"+(window.mtSprak==="no"?"Ny versjon av appen er klar.":"A new version of the app is ready.")+"</span>";var k=document.createElement("button");k.textContent=window.mtSprak==="no"?"Oppdater":"Update";k.style.cssText="background:#141619;color:#fff;border:0;border-radius:8px;padding:6px 12px;cursor:pointer";k.onclick=function(){k.disabled=true;var uo=new URL(location.href);uo.searchParams.set("v",t);var u=uo.href;try{caches&&caches.keys().then(function(n){n.forEach(function(x){caches.delete(x)})})}catch(e){}fetch(u,{cache:"reload"}).catch(function(){}).then(function(){location.replace(u)})};b.appendChild(k);document.body.appendChild(b)}}).catch(function(){})}sjekk();setInterval(sjekk,180000);document.addEventListener("visibilitychange",function(){if(!document.hidden)sjekk()})})();</script>
+<script>(function(){var V="1798707462",vist=false;function sjekk(){if(vist)return;fetch("versjon.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(t&&t!==V){vist=true;var b=document.createElement("div");b.className="mt-banner";b.style.cssText="position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9999;background:#F37A0A;color:#141619;padding:10px 16px;border-radius:10px;font-weight:600;display:flex;gap:12px;align-items:center;box-shadow:0 4px 18px rgba(0,0,0,.4)";b.innerHTML="<span>"+(window.mtSprak==="no"?"Ny versjon av appen er klar.":"A new version of the app is ready.")+"</span>";var k=document.createElement("button");k.textContent=window.mtSprak==="no"?"Oppdater":"Update";k.style.cssText="background:#141619;color:#fff;border:0;border-radius:8px;padding:6px 12px;cursor:pointer";k.onclick=function(){k.disabled=true;var uo=new URL(location.href);uo.searchParams.set("v",t);var u=uo.href;try{caches&&caches.keys().then(function(n){n.forEach(function(x){caches.delete(x)})})}catch(e){}fetch(u,{cache:"reload"}).catch(function(){}).then(function(){location.replace(u)})};b.appendChild(k);document.body.appendChild(b)}}).catch(function(){})}sjekk();setInterval(sjekk,180000);document.addEventListener("visibilitychange",function(){if(!document.hidden)sjekk()})})();</script>
 </body>
 </html>
