@@ -102,14 +102,14 @@ details.res-gr{border:1px solid var(--line);border-radius:12px;padding:8px 12px;
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
-<script src="supabase.js?v=1798712646"></script>
-<link rel="stylesheet" href="mt-runtime.css?v=1798712646">
-<script src="mt-sprak.js?v=1798712646"></script>
-<script src="mt-runtime.js?v=1798712646"></script>
-<script src="mt-les.js?v=1798712646"></script>
+<script src="supabase.js?v=1798713259"></script>
+<link rel="stylesheet" href="mt-runtime.css?v=1798713259">
+<script src="mt-sprak.js?v=1798713259"></script>
+<script src="mt-runtime.js?v=1798713259"></script>
+<script src="mt-les.js?v=1798713259"></script>
 <link rel="stylesheet" href="leaflet/leaflet.css">
 <script src="leaflet/leaflet.js"></script>
-<script src="mt-kart.js?v=1798712646"></script>
+<script src="mt-kart.js?v=1798713259"></script>
 
 <style>
 header{padding:28px 0 8px}
@@ -5415,6 +5415,8 @@ function fdvBehov(x){
     if(pi.vaeske&&!ut.some(u=>u.kat==='vaeske'&&String(u.navn).toLowerCase()===String(pi.vaeske).toLowerCase()))ut.push({kat:'vaeske',lev:'',navn:pi.vaeske,kilde:'Produksjonsplanlegging på prosjektet'});}
   const B=bronnerFor(x.key);
   if(B)for(const f of ['masse','vaeske'])for(const v of new Set(B.liste.map(b=>String(b?.[f]||'').trim()).filter(Boolean)))ut.push({kat:f,lev:'',navn:v,kilde:'Registrert på brønnene'});
+  // Valgt væskeprodukt (konsentrat) på prosjektet: styrer hvilket datablad som legges ved, prosent/blanding står i navnet
+  {const pi=(typeof prosjInfo!=='undefined'&&prosjInfo[dk])||{};if(pi.vaeskeProd)for(const u of ut)if(u.kat==='vaeske')u.prod=pi.vaeskeProd}
   return ut;
 }
 function dbPasser(b,beh){
@@ -5432,10 +5434,10 @@ function dbPasser(b,beh){
 function fdvDatablad(x){
   const behov=fdvBehov(x),filer=new Map(),mangler=[];
   for(const beh of behov){
-    let tr=Object.values(datablad).filter(b=>dbPasser(b,beh));
+    let tr=beh.prod?Object.values(datablad).filter(b=>b.kat==='vaeske'&&dbOrd(b).includes(beh.prod)):Object.values(datablad).filter(b=>dbPasser(b,beh));
     // Ikke bestilt ennå: leverandør er bare et forslag fra prislisten, så bruk andre leverandører hvis den foreslåtte ikke har datablad
     let bLev=beh.lev;
-    if(!tr.length&&beh.lev&&!/^Bestilt/.test(beh.kilde||'')){tr=Object.values(datablad).filter(b=>dbPasser(b,{...beh,lev:''}));bLev=''}
+    if(!tr.length&&!beh.prod&&beh.lev&&!/^Bestilt/.test(beh.kilde||'')){tr=Object.values(datablad).filter(b=>dbPasser(b,{...beh,lev:''}));bLev=''}
     // Rørdeler: når et datablad har nøkkelord som passer akkurat denne varen (f.eks. spjeld), bruk bare det
     if(beh.kat==='deler'){const nv=String(beh.navn||'').toLowerCase();const sp=tr.filter(b=>dbOrd(b).some(o=>nv.includes(o)));if(sp.length)tr=sp}
     const egen=bLev?tr.filter(b=>b.lev&&levOk(b.lev,bLev)):[];
@@ -5452,6 +5454,19 @@ function fdvDatablad(x){
 // ---------- Containere i FDV ----------
 function fdvCont(x){let O=[];try{O=opphold().filter(o=>proKey(o.prosjekt)===x.key)}catch{}return O.sort((a,b)=>(a.ut||'').localeCompare(b.ut||''))}
 const contInnTxt=i=>!i?'Står ute':i.til==='ue'||i.tipp?`${i.valg==='tomt'?'Tømt':'Levert'}${i.tipp?' hos '+i.tipp:''}`:i.til==='prosjekt'?`Flyttet til prosjekt ${i.nyttProsjekt||''}`:i.valg==='tomt'?'Tømt, til lager':'Ikke tømt, til lager';
+// Velg hvilket væskeprodukt (konsentrat) prosjektet bruker – samme datablad uansett blandingsforhold
+function fdvVaeskeValg(x,DS){
+  if(!DS.behov.some(b=>b.kat==='vaeske'))return '';
+  const dk=docKey(x.key),pi=(typeof prosjInfo!=='undefined'&&prosjInfo[dk])||{},val=pi.vaeskeProd||'';
+  const P=new Map();for(const b of Object.values(datablad)){if(b.kat!=='vaeske')continue;const o=dbOrd(b)[0];if(!o)continue;const e=P.get(o)||{o,lev:b.lev,navn:[]};e.navn.push(b.navn);P.set(o,e)}
+  if(!P.size)return '';
+  const navn=[...new Set(DS.behov.filter(b=>b.kat==='vaeske').map(b=>b.navn))].join(', ');
+  const opt=[...P.values()].sort((a,b)=>a.o.localeCompare(b.o)).map(p=>`<option value="${esc(p.o)}"${p.o===val?' selected':''}>${esc(p.o.charAt(0).toUpperCase()+p.o.slice(1))}${p.lev?' – '+esc(levTxt(p.lev)):''} (${p.navn.length} dok.)</option>`).join('');
+  return `<div style="margin-top:6px;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="k">Kollektorvæske (${esc(navn)}) – produkt:</span><select data-fdvvp="${esc(x.key)}" style="max-width:280px"><option value="">${val?'Automatisk fra navnet':'Velg produkt …'}</option>${opt}</select></div>`;
+}
+document.addEventListener('change',async e=>{const s=e.target.closest?.('[data-fdvvp]');if(!s)return;const key=s.dataset.fdvvp,dk=docKey(key);
+  try{if(typeof psLagreInfo==='function')await psLagreInfo(dk,key,{vaeskeProd:s.value},{ingenSync:true});else{const g=(typeof prosjInfo!=='undefined'&&prosjInfo[dk])||{};const i={...g,key,vaeskeProd:s.value,endret:Date.now()};if(typeof prosjInfo!=='undefined')prosjInfo[dk]=i;await db.doc(`prosjinfo/${dk}`).set(i)}
+    try{tegnProsjekter()}catch{};try{tegnBronner(true)}catch{}}catch(err){alert('Kunne ikke lagre: '+(err?.message||err))}});
 // ---------- Prosjektpanel ----------
 function fdvHtml(x){
   if(!admin)return '';
@@ -5477,7 +5492,7 @@ function fdvHtml(x){
   ${(()=>{let E=[];try{E=Object.values(eksRapp).filter(r=>r.key===x.key)}catch{}if(!E.length)return '';const T={};E.forEach(r=>T[r.type]=(T[r.type]||0)+1);const ikkePdf=E.filter(r=>!/\.(pdf|png|jpe?g)$/i.test(r.fil?.navn||'')).length;
     return rad(true,'Opplastede rapporter',`${E.length} fil${E.length===1?'':'er'} legges ved: ${Object.entries(T).map(([t,n])=>`${n} × ${esc(eksTypeNavn(t))}`).join(', ')}${ikkePdf?` · <span class="bad">${ikkePdf} er ikke PDF/bilde og kan ikke settes inn</span>`:''}`)})()}
   ${(()=>{const C=fdvCont(x);const ute=C.filter(o=>!o.inn).length;return rad(C.length?(ute?null:true):null,'Containerrapport',C.length?`${C.length} container${C.length===1?'':'e'} · ${C.length-ute} hentet${ute?` · <span class="bad">${ute} står fortsatt ute</span>`:''}`:'Ingen containere registrert på prosjektet')})()}
-  ${rad(DS.filer.length?(DS.mangler.length?null:true):false,'Datablader',`${DS.filer.length} dokument${DS.filer.length===1?'':'er'} legges ved${DS.mangler.length?` · <span class="bad">mangler for: ${DS.mangler.map(m=>esc(m.navn)+(m.lev?' ('+esc(levTxt(m.lev))+')':'')).join(', ')}</span>`:''}`)}
+  ${rad(DS.filer.length?(DS.mangler.length?null:true):false,'Datablader',`${DS.filer.length} dokument${DS.filer.length===1?'':'er'} legges ved${DS.mangler.length?` · <span class="bad">mangler for: ${DS.mangler.map(m=>esc(m.navn)+(m.lev?' ('+esc(levTxt(m.lev))+')':'')).join(', ')}</span>`:''}${fdvVaeskeValg(x,DS)}`)}
   </div>
   ${DS.filer.length?`<details style="margin-top:8px"><summary>Datablader som legges ved (${DS.filer.length})</summary><div class="scroll"><table class="stack"><thead><tr><th>Dokument</th><th>Type</th><th>Leverandør</th><th>Gjelder</th></tr></thead><tbody>${DS.filer.map(f=>`<tr><td>${f.fil?.url?`<a class="lenke" href="${esc(f.fil.url)}" target="_blank" rel="noopener">${esc(f.navn||f.fil?.navn||'')}</a>`:esc(f.navn||'')}</td><td>${esc(f.type||'')}</td><td>${esc(levTxt(f.lev))}</td><td>${esc(f.til.join(' · '))}</td></tr>`).join('')}</tbody></table></div></details>`:''}
   <details style="margin-top:8px"><summary>Registrerte bestillinger (${ordre.length})</summary>${ordre.length?ordre.map(o=>`<div class="rrad"><span><b>${esc(levTxt(o.lev))} · ${esc(kort(o.dato||''))}${o.status==='avvist'?' <span class="bad">(ikke levert – brukes ikke i FDV)</span>':''}</b><small>${(o.linjer||[]).map(l=>esc(`${l.q} ${l.enhet||''} ${l.navn}`)).join(' · ')}</small></span><span class="knapper"><button type="button" class="lite" data-bslett="${esc(o.id)}">Slett</button></span></div>`).join(''):'<p class="rl">Ingen ennå. Bestillinger registreres fra bestillingsmalen («Registrer som bestilt»). Til prosjektet har en bestilling, brukes kalkylen og billigste leverandør.</p>'}</details></div>`;
@@ -6436,6 +6451,6 @@ async function hentNavn(){
 })();
 }
 </script>
-<script>(function(){var V="1798712646",vist=false;function sjekk(){if(vist)return;fetch("versjon.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(t&&t!==V){vist=true;var b=document.createElement("div");b.className="mt-banner";b.style.cssText="position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9999;background:#F37A0A;color:#141619;padding:10px 16px;border-radius:10px;font-weight:600;display:flex;gap:12px;align-items:center;box-shadow:0 4px 18px rgba(0,0,0,.4)";b.innerHTML="<span>"+(window.mtSprak==="no"?"Ny versjon av appen er klar.":"A new version of the app is ready.")+"</span>";var k=document.createElement("button");k.textContent=window.mtSprak==="no"?"Oppdater":"Update";k.style.cssText="background:#141619;color:#fff;border:0;border-radius:8px;padding:6px 12px;cursor:pointer";k.onclick=function(){k.disabled=true;var uo=new URL(location.href);uo.searchParams.set("v",t);var u=uo.href;try{caches&&caches.keys().then(function(n){n.forEach(function(x){caches.delete(x)})})}catch(e){}fetch(u,{cache:"reload"}).catch(function(){}).then(function(){location.replace(u)})};b.appendChild(k);document.body.appendChild(b)}}).catch(function(){})}sjekk();setInterval(sjekk,180000);document.addEventListener("visibilitychange",function(){if(!document.hidden)sjekk()})})();</script>
+<script>(function(){var V="1798713259",vist=false;function sjekk(){if(vist)return;fetch("versjon.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(t&&t!==V){vist=true;var b=document.createElement("div");b.className="mt-banner";b.style.cssText="position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9999;background:#F37A0A;color:#141619;padding:10px 16px;border-radius:10px;font-weight:600;display:flex;gap:12px;align-items:center;box-shadow:0 4px 18px rgba(0,0,0,.4)";b.innerHTML="<span>"+(window.mtSprak==="no"?"Ny versjon av appen er klar.":"A new version of the app is ready.")+"</span>";var k=document.createElement("button");k.textContent=window.mtSprak==="no"?"Oppdater":"Update";k.style.cssText="background:#141619;color:#fff;border:0;border-radius:8px;padding:6px 12px;cursor:pointer";k.onclick=function(){k.disabled=true;var uo=new URL(location.href);uo.searchParams.set("v",t);var u=uo.href;try{caches&&caches.keys().then(function(n){n.forEach(function(x){caches.delete(x)})})}catch(e){}fetch(u,{cache:"reload"}).catch(function(){}).then(function(){location.replace(u)})};b.appendChild(k);document.body.appendChild(b)}}).catch(function(){})}sjekk();setInterval(sjekk,180000);document.addEventListener("visibilitychange",function(){if(!document.hidden)sjekk()})})();</script>
 </body>
 </html>
