@@ -102,14 +102,14 @@ details.res-gr{border:1px solid var(--line);border-radius:12px;padding:8px 12px;
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
-<script src="supabase.js?v=1798709606"></script>
-<link rel="stylesheet" href="mt-runtime.css?v=1798709606">
-<script src="mt-sprak.js?v=1798709606"></script>
-<script src="mt-runtime.js?v=1798709606"></script>
-<script src="mt-les.js?v=1798709606"></script>
+<script src="supabase.js?v=1798710804"></script>
+<link rel="stylesheet" href="mt-runtime.css?v=1798710804">
+<script src="mt-sprak.js?v=1798710804"></script>
+<script src="mt-runtime.js?v=1798710804"></script>
+<script src="mt-les.js?v=1798710804"></script>
 <link rel="stylesheet" href="leaflet/leaflet.css">
 <script src="leaflet/leaflet.js"></script>
-<script src="mt-kart.js?v=1798709606"></script>
+<script src="mt-kart.js?v=1798710804"></script>
 
 <style>
 header{padding:28px 0 8px}
@@ -1843,7 +1843,7 @@ const mnAktiv=id=>id.startsWith('res:')?(!$('vRes').hidden&&resVerk===id.slice(4
 function tegnMeny(){
   const m=$('mnMeny');if(!m)return;
   m.innerHTML=`<div class="mn-topp"><b>${esc(window.MT?.firma?.name||'')}</b><button type="button" class="mn-x" data-mnlukk aria-label="Close menu">✕</button></div>`+(()=>{let r=null;try{r=resMenyGruppe()}catch{}return r?[MENY[0],r,...MENY.slice(1)]:MENY})().map(([g,L])=>{const v=L.filter(([id])=>mnSynlig(id)&&!skjulListe.some(n=>n.attr==='data-mngaa'&&n.val===id));if(!v.length)return '';
-    return `<div class="mn-gr">${g?`<div class="mn-gt">${esc(g)}</div>`:''}${v.map(([id,n])=>`<button type="button" class="mn-p${mnAktiv(id)?' aktiv':''}" data-mngaa="${id}"><span>${esc(n)}${id.startsWith('k:')?' <small class="mn-snart">Soon</small>':''}</span><span aria-hidden="true">›</span></button>`).join('')}</div>`}).join('')+skMenyGruppe();
+    return `<div class="mn-gr">${g?`<div class="mn-gt">${esc(g)}</div>`:''}${v.map(([id,n])=>`<button type="button" class="mn-p${mnAktiv(id)?' aktiv':''}" data-mngaa="${id}"><span>${esc(n)}${id.startsWith('k:')?' <small class="mn-snart">Soon</small>':''}</span><span aria-hidden="true">›</span></button>`).join('')}</div>`}).join('')+skMenyGruppe()+feilMenyHtml();
 }
 function tegnKommer(){const t=KOMMER[kommerAktiv]||'';$('kommerInnhold').innerHTML=`<div class="lseksjon"><h2>${esc(t)}</h2><p class="k">This part is not built yet. Only admins see it in the menu. Tell us what it should contain, and it will be added.</p></div>`}
 function apneMeny(ja){const m=$('mnMeny');if(!m)return;if(ja)tegnMeny();m.classList.toggle('apen',ja);$('mnSkygge').hidden=!ja;$('mnKnapp').setAttribute('aria-expanded',ja)}
@@ -1860,6 +1860,7 @@ let hjHvem='';let prodInnst={type:'boring',navn:'Drilled metres',enhet:'m'};cons
 function startHjem(){
   try{skLytt()}catch{}
   try{eksStart()}catch{}
+  try{setTimeout(feilSjekk,4000)}catch{}
   db.doc('innst/produksjon').onSnapshot(s=>{prodInnst={type:'boring',navn:'Drilled metres',enhet:'m',...(s.exists?s.data():{})};if(!$('vHjem').hidden)tegnHjem()},()=>{});
   db.collection('produksjon').onSnapshot(s=>{for(const k of Object.keys(produksjon))delete produksjon[k];s.docs.forEach(d=>{produksjon[d.id]={...d.data(),id:d.id}});if(!$('vHjem').hidden)tegnHjem()},()=>{});
 }
@@ -2943,6 +2944,94 @@ document.addEventListener('change',async e=>{
     try{tegnProsjekter()}catch{};try{tegnBronner(true)}catch{}
   }catch(err){status('Could not save. ('+(err?.message||err)+')')}
 });
+
+// ===== Rapporter feil i programmet: beskrivelse + skjermbilde, varsel til systemeier =====
+let feilBilde=null,feilAntNy=0,feilListe=[],feilFirma={},feilSjekket=false;
+function feilVisning(){const v=[...document.querySelectorAll('main section[id^="v"],section[id^="v"]')].find(x=>!x.hidden&&x.offsetParent);return {id:v?.id||'',tittel:(v?.querySelector('h1,h2')?.textContent||'').trim().slice(0,80)}}
+async function feilSkjermbilde(){
+  try{await lastSkript('https://cdn.jsdelivr.net/npm/html2canvas-pro@2.8.1/dist/html2canvas-pro.min.js');
+    const g=window.html2canvas;const h2c=typeof g==='function'?g:(g?.default||g?.html2canvas);const c=await h2c(document.body,{x:scrollX,y:scrollY,width:innerWidth,height:innerHeight,windowWidth:document.documentElement.clientWidth,scale:Math.min(2,devicePixelRatio||1),backgroundColor:getComputedStyle(document.body).backgroundColor||'#141518',logging:false,useCORS:true,ignoreElements:e=>e.id==='mnMeny'||e.classList?.contains('mn-bak')});
+    return await new Promise(r=>c.toBlob(b=>r(b),'image/jpeg',0.85));
+  }catch(err){console.warn('skjermbilde',err);return null}
+}
+async function feilApne(){
+  try{apneMeny(false)}catch{}
+  await new Promise(r=>setTimeout(r,350));
+  const sted=feilVisning();
+  feilBilde=await feilSkjermbilde();
+  let d=$('dlgFeil');if(!d){d=document.createElement('div');d.id='dlgFeil';d.className='dlg';document.body.appendChild(d)}
+  const url=feilBilde?URL.createObjectURL(feilBilde):'';
+  d.innerHTML=`<form novalidate style="width:min(640px,100%)"><h2 style="grid-column:1/-1">Report a problem</h2>
+    <p class="k" style="grid-column:1/-1;margin:0">Describe what went wrong. The report goes to the system owner together with a picture of the screen.</p>
+    <label class="full">What happened?<textarea id="feilTekst" rows="4" placeholder="E.g. When I press Save on the hours page nothing happens"></textarea></label>
+    <label class="full">What did you expect to happen? (optional)<input id="feilVentet" autocomplete="off"></label>
+    ${url?`<div style="grid-column:1/-1"><label class="chk"><input type="checkbox" id="feilMedBilde" checked> Include this picture of the screen</label><img src="${url}" alt="Picture of the screen" style="max-width:100%;max-height:260px;border:1px solid var(--line);border-radius:8px;margin-top:6px"></div>`:'<p class="k full" style="margin:0">Could not take a picture automatically. Add a screenshot below.</p>'}
+    <label class="full">Add your own screenshots (optional)<input type="file" id="feilFiler" accept="image/*" multiple></label>
+    <p class="k full" style="margin:0">Page: ${esc(sted.tittel||sted.id||'–')}</p>
+    <div class="knapper"><button type="button" class="primar" id="feilSend">Send report</button><button type="button" data-lukk>Cancel</button></div></form>`;
+  d.dataset.sted=JSON.stringify(sted);d.hidden=false;setTimeout(()=>$('feilTekst')?.focus(),50);
+}
+document.addEventListener('click',async e=>{
+  if(e.target.closest('[data-feilny]')){e.preventDefault();feilApne();return}
+  if(e.target.closest('[data-feilvis]')){e.preventDefault();try{apneMeny(false)}catch{};feilPanel();return}
+  if(e.target.id==='feilSend'){
+    const tekst=$('feilTekst').value.trim();if(!tekst){status('Describe the problem first.');$('feilTekst').focus();return}
+    const b=e.target;b.disabled=true;status('Sending …');
+    try{
+      const assets=await claude.use('assets');const bilder=[];
+      const opp=async(fil,navn)=>{if(!assets)return;try{const a=await assets.upload(fil);bilder.push({id:a.id,url:a.url,navn})}catch(err){console.warn(err)}};
+      if(feilBilde&&$('feilMedBilde')?.checked)await opp(new File([feilBilde],'skjerm.jpg',{type:'image/jpeg'}),'Screen');
+      for(const f of [...($('feilFiler')?.files||[])])await opp(f,f.name);
+      let ver='';try{ver=(await (await fetch('versjon.txt?t='+Date.now(),{cache:'no-store'})).text()).trim()}catch{}
+      const sted=JSON.parse($('dlgFeil').dataset.sted||'{}');
+      const id='f'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+      await db.doc(`feilrapport/${id}`).set({tekst,ventet:$('feilVentet').value.trim(),bilder,side:sted.tittel||'',visning:sted.id||'',url:location.pathname+location.search,versjon:ver,enhet:navigator.userAgent,skjerm:`${innerWidth}×${innerHeight}`,uid:meg,navn:navnPa(meg),firma:window.MT?.firma?.name||'',tid:Date.now(),status:'ny'});
+      $('dlgFeil').hidden=true;status('Thank you! The report has been sent.');feilBilde=null;
+    }catch(err){status('Could not send the report: '+(err?.message||err))}
+    b.disabled=false;return}
+  const s=e.target.closest('[data-feilstatus]');if(s){const r=feilListe.find(x=>x.company_id+'|'+x.path===s.dataset.feilkey);if(!r)return;
+    const ny={...r.data,status:s.dataset.feilstatus,behandlet:Date.now()};
+    try{const {error}=await MT.sb.from('docs').update({data:ny}).eq('company_id',r.company_id).eq('path',r.path);if(error)throw error;r.data=ny;feilOppdaterAnt();feilTegnPanel()}catch(err){status('Could not update: '+(err?.message||err))}return}
+});
+async function feilHent(){
+  if(!window.MT?.systemeier||!MT.sb)return [];
+  const {data}=await MT.sb.from('docs').select('company_id,path,data,updated_at').like('path','feilrapport/%').order('updated_at',{ascending:false}).limit(300);
+  if(!Object.keys(feilFirma).length){try{const {data:f}=await MT.sb.from('companies').select('id,name');(f||[]).forEach(c=>feilFirma[c.id]=c.name)}catch{}}
+  feilListe=(data||[]).sort((a,b)=>(b.data?.tid||0)-(a.data?.tid||0));feilOppdaterAnt();return feilListe;
+}
+function feilOppdaterAnt(){feilAntNy=feilListe.filter(r=>r.data?.status==='ny').length;document.querySelectorAll('.feil-ant').forEach(x=>{x.textContent=feilAntNy||'';x.hidden=!feilAntNy});try{if($('mnMeny')?.classList.contains('apen'))tegnMeny()}catch{}}
+async function feilSjekk(){
+  if(!window.MT?.systemeier)return;
+  try{const før=feilAntNy;await feilHent();
+    if(feilAntNy&&(!feilSjekket||feilAntNy>før))status(`${feilAntNy} new problem report${feilAntNy===1?'':'s'} from users. Open «Problem reports» in the menu.`);
+    feilSjekket=true}catch(err){console.warn('feilrapporter',err)}
+}
+setInterval(()=>{if(!document.hidden)feilSjekk()},5*60*1000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&feilSjekket)feilSjekk()});
+async function feilPanel(){
+  let d=$('dlgFeilListe');if(!d){d=document.createElement('div');d.id='dlgFeilListe';d.className='dlg';document.body.appendChild(d)}
+  d.hidden=false;d.innerHTML='<div style="width:min(1000px,100%);background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px"><p>Loading …</p></div>';
+  await feilHent();feilTegnPanel();
+}
+let feilVisFerdig=false;
+function feilTegnPanel(){
+  const d=$('dlgFeilListe');if(!d||d.hidden)return;
+  const L=feilListe.filter(r=>feilVisFerdig||r.data?.status!=='ferdig');
+  d.innerHTML=`<div style="width:min(1000px,100%);background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px">
+  <div class="tabhode"><h2 style="margin:0">Problem reports</h2><button type="button" data-lukkfeil>Close</button></div>
+  <label class="chk" style="margin:6px 0 12px"><input type="checkbox" id="feilVisFerdig"${feilVisFerdig?' checked':''}> Show reports marked as done</label>
+  ${L.length?L.map(r=>{const x=r.data||{},k=r.company_id+'|'+r.path;return `<div class="ckort" style="margin:0 0 12px">
+    <span class="nv">${x.status==='ny'?'<span class="merke ikkegodkj">New</span> ':x.status==='ferdig'?'<span class="merke">Done</span> ':'<span class="merke">Being looked at</span> '}${esc(x.navn||'')} · ${esc(feilFirma[r.company_id]||x.firma||'')} · ${esc(x.tid?new Date(x.tid).toLocaleString('nb-NO'):'')}</span>
+    <div style="white-space:pre-wrap;margin:6px 0">${esc(x.tekst||'')}</div>${x.ventet?`<div class="k">Expected: ${esc(x.ventet)}</div>`:''}
+    <small class="k">Page: ${esc(x.side||x.visning||'–')} · version ${esc(x.versjon||'–')} · screen ${esc(x.skjerm||'')} · ${esc(/iPhone|iPad/.test(x.enhet||'')?'iPhone/iPad':/Android/.test(x.enhet||'')?'Android':/Windows/.test(x.enhet||'')?'Windows':/Mac/.test(x.enhet||'')?'Mac':'')}</small>
+    ${(x.bilder||[]).length?`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">${x.bilder.map(b=>`<a href="${esc(b.url)}" target="_blank" rel="noopener"><img src="${esc(b.url)}" alt="${esc(b.navn||'Screenshot')}" style="max-height:140px;max-width:220px;border:1px solid var(--line);border-radius:6px"></a>`).join('')}</div>`:''}
+    <div class="knapper" style="margin:8px 0 0">${x.status!=='ferdig'?`<button type="button" class="primar" data-feilstatus="ferdig" data-feilkey="${esc(k)}">Mark as done</button>`:''}${x.status==='ny'?`<button type="button" data-feilstatus="ser" data-feilkey="${esc(k)}">Looking at it</button>`:''}${x.status==='ferdig'?`<button type="button" data-feilstatus="ny" data-feilkey="${esc(k)}">Reopen</button>`:''}</div></div>`}).join(''):'<p class="tom">No open problem reports.</p>'}</div>`;
+  d.querySelector('[data-lukkfeil]').onclick=()=>{d.hidden=true};
+  d.querySelector('#feilVisFerdig').onchange=e=>{feilVisFerdig=e.target.checked;feilTegnPanel()};
+}
+function feilMenyHtml(){
+  return `<div class="mn-gr"><button type="button" class="mn-p" data-feilny><span>⚠ Report a problem</span><span aria-hidden="true">›</span></button>${window.MT?.systemeier?`<button type="button" class="mn-p" data-feilvis><span>Problem reports <b class="feil-ant merke ikkegodkj"${feilAntNy?'':' hidden'}>${feilAntNy||''}</b></span><span aria-hidden="true">›</span></button>`:''}</div>`;
+}
 
 // ================= Resepter (asfalt): verk → masser → resepter =================
 const resVerkL={},resepter={},havarier={};let resFane='resept',resVerk='',resStartet=false,resApen={};
@@ -6241,6 +6330,6 @@ async function hentNavn(){
 })();
 }
 </script>
-<script>(function(){var V="1798709606",vist=false;function sjekk(){if(vist)return;fetch("versjon.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(t&&t!==V){vist=true;var b=document.createElement("div");b.className="mt-banner";b.style.cssText="position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9999;background:#F37A0A;color:#141619;padding:10px 16px;border-radius:10px;font-weight:600;display:flex;gap:12px;align-items:center;box-shadow:0 4px 18px rgba(0,0,0,.4)";b.innerHTML="<span>"+(window.mtSprak==="no"?"Ny versjon av appen er klar.":"A new version of the app is ready.")+"</span>";var k=document.createElement("button");k.textContent=window.mtSprak==="no"?"Oppdater":"Update";k.style.cssText="background:#141619;color:#fff;border:0;border-radius:8px;padding:6px 12px;cursor:pointer";k.onclick=function(){k.disabled=true;var uo=new URL(location.href);uo.searchParams.set("v",t);var u=uo.href;try{caches&&caches.keys().then(function(n){n.forEach(function(x){caches.delete(x)})})}catch(e){}fetch(u,{cache:"reload"}).catch(function(){}).then(function(){location.replace(u)})};b.appendChild(k);document.body.appendChild(b)}}).catch(function(){})}sjekk();setInterval(sjekk,180000);document.addEventListener("visibilitychange",function(){if(!document.hidden)sjekk()})})();</script>
+<script>(function(){var V="1798710804",vist=false;function sjekk(){if(vist)return;fetch("versjon.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(t&&t!==V){vist=true;var b=document.createElement("div");b.className="mt-banner";b.style.cssText="position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9999;background:#F37A0A;color:#141619;padding:10px 16px;border-radius:10px;font-weight:600;display:flex;gap:12px;align-items:center;box-shadow:0 4px 18px rgba(0,0,0,.4)";b.innerHTML="<span>"+(window.mtSprak==="no"?"Ny versjon av appen er klar.":"A new version of the app is ready.")+"</span>";var k=document.createElement("button");k.textContent=window.mtSprak==="no"?"Oppdater":"Update";k.style.cssText="background:#141619;color:#fff;border:0;border-radius:8px;padding:6px 12px;cursor:pointer";k.onclick=function(){k.disabled=true;var uo=new URL(location.href);uo.searchParams.set("v",t);var u=uo.href;try{caches&&caches.keys().then(function(n){n.forEach(function(x){caches.delete(x)})})}catch(e){}fetch(u,{cache:"reload"}).catch(function(){}).then(function(){location.replace(u)})};b.appendChild(k);document.body.appendChild(b)}}).catch(function(){})}sjekk();setInterval(sjekk,180000);document.addEventListener("visibilitychange",function(){if(!document.hidden)sjekk()})})();</script>
 </body>
 </html>
