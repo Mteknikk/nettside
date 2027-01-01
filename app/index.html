@@ -3046,7 +3046,7 @@ function feilTegnPanel(){
   d.querySelector('#feilVisFerdig').onchange=e=>{feilVisFerdig=e.target.checked;feilTegnPanel()};
 }
 function feilMenyHtml(){
-  return `<div class="mn-gr"><button type="button" class="mn-p" data-cbny=""><span>🚛 Order container</span><span aria-hidden="true">›</span></button><button type="button" class="mn-p" data-feilny><span>⚠ Report a problem</span><span aria-hidden="true">›</span></button>${window.MT?.systemeier?`<button type="button" class="mn-p" data-feilvis><span>Problem reports <b class="feil-ant merke ikkegodkj"${feilAntNy?'':' hidden'}>${feilAntNy||''}</b></span><span aria-hidden="true">›</span></button>`:''}</div>`;
+  return `<div class="mn-gr"><button type="button" class="mn-p" data-cbny=""><span>🚛 Order container</span><span aria-hidden="true">›</span></button><button type="button" class="mn-p" data-feilny><span>⚠ Report a problem</span><span aria-hidden="true">›</span></button>${window.MT?.systemeier?`<a class="mn-p" href="grense.html" style="text-decoration:none"><span>Eiendomsgrense</span><span aria-hidden="true">›</span></a><button type="button" class="mn-p" data-feilvis><span>Problem reports <b class="feil-ant merke ikkegodkj"${feilAntNy?'':' hidden'}>${feilAntNy||''}</b></span><span aria-hidden="true">›</span></button>`:''}</div>`;
 }
 
 // Flytende knapp nederst i hjørnet, så man kan rapportere uten å bla opp til menyen
