@@ -707,6 +707,13 @@ summary{min-height:44px;display:flex;align-items:center;font-weight:600;cursor:p
 .h{display:grid;place-items:center}.h i{display:block;width:14px;height:14px;border-radius:50%;background:#fff;border:3px solid var(--reg)}
 .h.m i{border-color:var(--ny);background:var(--ny)}.h.s i{width:22px;height:22px;border:4px solid var(--ny);background:#fff;box-shadow:0 0 0 2px #fff}
 .lab{background:var(--ny);color:#fff;border:0;box-shadow:none;font-weight:700;font-size:13px;padding:1px 6px}.lab::before{display:none}
+main{display:flex;flex-direction:column}main>*{flex:none}
+#saml{order:1;border-top:1px solid var(--line);margin-top:22px;padding-top:16px}main>h3,main>p,main>.row{order:2}
+#saml.har{order:-1;border-top:0;margin:0 0 18px;padding:0 0 16px;border-bottom:1px solid var(--line)}
+#stot{font-size:34px;font-weight:700;line-height:1.1;margin:8px 0 0;font-variant-numeric:tabular-nums}
+#slist{list-style:none;padding:0;margin:10px 0;border-top:1px solid var(--line)}#slist li{display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--line)}
+#slist .aa{flex:1;display:flex;justify-content:space-between;gap:10px;border:0;padding:6px 0;text-align:start;align-items:center;font-variant-numeric:tabular-nums}#slist small{display:block;font-weight:400;color:var(--mut);font-size:14px}#slist .x{width:44px;padding:0;border:0;font-size:22px;color:var(--mut)}
+.leaflet-popup-content button{display:block;width:100%;margin:6px 0}
 .leaflet-popup-content{font-size:15px}.leaflet-container{font:inherit}.leaflet-control-attribution{font-size:11px}
 @media(min-width:900px){body{grid-template:auto minmax(0,1fr)/minmax(0,1fr) 420px}header{grid-column:1/3;display:flex;gap:20px;align-items:center}header h1{margin:0;font-size:20px}#q{max-width:620px}header form{flex:1}#hits{left:290px;right:auto;width:620px}main{border:0;border-left:1px solid var(--line);padding:18px 20px 40px}}
 </style></head><body>
@@ -718,7 +725,7 @@ summary{min-height:44px;display:flex;align-items:center;font-weight:600;cursor:p
 <section id="eie" hidden>
 <h2 id="tit"></h2><p id="sub" class="mut"></p><p id="kval"></p>
 <div class="row"><select id="teig" aria-label="Velg teig"></select></div>
-<div class="row"><button id="edit" aria-pressed="false">Juster grensen</button><button id="add" aria-pressed="false" hidden>Nytt punkt</button><button id="undo" hidden>Angre</button><button id="reset" hidden>Tilbakestill</button></div>
+<div class="row"><button id="sleg">Legg til i samlet areal</button><button id="edit" aria-pressed="false">Juster grensen</button><button id="add" aria-pressed="false" hidden>Nytt punkt</button><button id="undo" hidden>Angre</button><button id="reset" hidden>Tilbakestill</button></div>
 <p id="tips" class="mut" hidden></p><p id="kryss" class="warn" hidden>Grensen krysser seg selv, så arealet blir feil. Flytt eller slett et punkt.</p>
 <div id="pt" hidden><b id="ptn"></b>
 <div class="row"><label>Nord (m)<input id="pn" inputmode="decimal"></label><label>Øst (m)<input id="pe" inputmode="decimal"></label><label>Steg<select id="steg"><option value="0.05">5 cm</option><option value="0.1" selected>10 cm</option><option value="0.5">50 cm</option><option value="1">1 m</option><option value="5">5 m</option></select></label></div>
@@ -732,6 +739,10 @@ summary{min-height:44px;display:flex;align-items:center;font-weight:600;cursor:p
 <div class="row" id="eks" hidden><button id="csv">Last ned CSV</button><button id="gj">Last ned GeoJSON</button><button id="kop">Kopier rapport</button></div>
 <details><summary>Lim inn innmålte punkter</summary><p class="mut">Ett punkt per linje, nord og øst i <span id="sone"></span>. Hvert punkt flytter det nærmeste grensepunktet innenfor 5 m.</p><textarea id="inm" aria-label="Innmålte punkter" placeholder="7464165,95 475614,98"></textarea><div class="row"><button id="bruk">Sammenlign</button></div><p id="inr"></p></details>
 </section>
+<section id="saml"><h2>Samlet areal</h2><p id="stom" class="mut">Slå sammen to eller flere gårds- og bruksnumre og få totalt antall kvadratmeter.</p>
+<div id="sres" hidden><p id="stot"></p><p id="sund" class="mut"></p><p id="sadv" class="warn" hidden></p><ul id="slist"></ul></div>
+<form id="sform" class="row"><input id="stxt" style="flex:1 1 200px" autocomplete="off" aria-label="Gårds- og bruksnumre" placeholder="1804-30/309, 30/330"><button>Legg til</button></form>
+<div class="row"><button id="splk" aria-pressed="false">Velg i kartet</button><button id="svis" hidden>Vis alle</button><button id="skop" hidden>Kopier</button><button id="stoml" hidden>Tøm</button></div><p id="stip" class="mut" hidden>Trykk på eiendommene i kartet. Trykk en gang til for å fjerne.</p></section>
 <h3>Kartlag</h3><div class="row"><label class="chk"><input type="checkbox" id="l1" checked>Bakgrunnskart</label><label class="chk"><input type="checkbox" id="l2" checked>Naboeiendommer</label></div>
 <p class="mut">Data: Kartverket. Eiendomskartet kan være unøyaktig, og justeringene her endrer ikke matrikkelen. Bindende grense krever oppmålingsforretning i kommunen. Areal og avstander er regnet i UTM-planet.</p>
 </main><div id="msg" role="status" hidden></div>
@@ -783,11 +794,11 @@ const map=L.map('map',{zoomControl:false,maxZoom:22}).setView([64.5,13],5);L.con
 const bg=L.tileLayer('https://cache.kartverket.no/v1/wmts/1.0.0/topograatone/default/webmercator/{z}/{y}/{x}.png',{maxZoom:22,maxNativeZoom:18,attribution:'© Kartverket'}).addTo(map);
 const nb=L.tileLayer.wms('https://wms.geonorge.no/skwms1/wms.matrikkelkart',{layers:'matrikkelkart',format:'image/png',transparent:true,version:'1.3.0',minZoom:15,maxZoom:22,opacity:.75}).addTo(map);
 $('l1').onchange=e=>e.target.checked?bg.addTo(map):bg.remove();$('l2').onchange=e=>e.target.checked?nb.addTo(map):nb.remove();
-const diffL=L.layerGroup().addTo(map),lineL=L.layerGroup().addTo(map),hL=L.layerGroup().addTo(map);
+map.createPane('sam').style.zIndex=390;const samL=L.layerGroup().addTo(map),diffL=L.layerGroup().addTo(map),lineL=L.layerGroup().addTo(map),hL=L.layerGroup().addTo(map);
 
 /* tilstand */
 let teiger=[],T=null,E=null,hist=[],sel=null,editing=false,adding=false,zone=32,adresse='',res=null;
-const ll=p=>{const[a,b]=proj4('U'+zone,'WGS84',[p.x,p.y]);return[b,a]},en=l=>{const[x,y]=proj4('WGS84','U'+zone,[l.lng,l.lat]);return{x,y}};
+const ll=(p,z)=>{const[a,b]=proj4('U'+(z>0?z:zone),'WGS84',[p.x,p.y]);return[b,a]},en=l=>{const[x,y]=proj4('WGS84','U'+zone,[l.lng,l.lat]);return{x,y}};
 const area=r=>{let s=0;const o=r[0];for(let i=0;i<r.length;i++){const a=r[i],b=r[(i+1)%r.length];s+=(a.x-o.x)*(b.y-o.y)-(b.x-o.x)*(a.y-o.y)}return Math.abs(s/2)};
 const polyA=R=>R.reduce((s,r,i)=>s+(i?-1:1)*area(r),0);
 const segD=(p,a,b)=>{const dx=b.x-a.x,dy=b.y-a.y,l=dx*dx+dy*dy,t=l?Math.max(0,Math.min(1,((p.x-a.x)*dx+(p.y-a.y)*dy)/l)):0;return Math.hypot(p.x-a.x-t*dx,p.y-a.y-t*dy)};
@@ -798,26 +809,28 @@ const cross=R=>{const S=[];R.forEach((r,k)=>r.forEach((a,i)=>S.push([a,r[(i+1)%r
 const find=id=>{for(const r of E.R)for(const p of r)if(p.id===id)return[r,p];return[]};
 const org=id=>T.byId.get(id);
 const copy=()=>JSON.stringify(E),push=()=>{hist.push(copy());if(hist.length>100)hist.shift()};
-const save=()=>store.set(T.key,res&&res.list.length?E:null);
+const save=()=>{store.set(T.key,res&&res.list.length?E:null);samVis()};
 
 /* søk */
 let tm,seq=0;$('q').oninput=()=>{clearTimeout(tm);tm=setTimeout(sok,300)};$('f').onsubmit=e=>{e.preventDefault();clearTimeout(tm);sok(true)};
 document.addEventListener('click',e=>{if(!e.target.closest('header'))$('hits').hidden=true});$('q').onfocus=()=>{if($('hits').children.length)$('hits').hidden=false};
 const mnr=s=>s.match(/^\s*(\d{4})\s*[-\s]\s*(\d+)\s*\/\s*(\d+)(?:\s*\/\s*(\d+))?\s*$/);
 async function sok(enter){const q=$('q').value.trim(),n=++seq,u=$('hits');if(q.length<3){u.hidden=true;return}
+ if(/[,;+]/.test(q)&&q.split(/[,;+]/).filter(x=>x.trim()).every((x,i)=>tolk(x,i?'0':''))){if(enter===true){u.hidden=true;leggTekst(q)}return}
  const m=mnr(q);if(m){if(enter===true){u.hidden=true;velg({kommunenummer:m[1],gardsnummer:+m[2],bruksnummer:+m[3],festenummer:+(m[4]||0)})}return}
  const go=x=>hent(ADR+'sok?treffPerSide=12&utkoordsys=4258&sok='+x);
  let d=await go(encodeURIComponent(q));if(!d.adresser.length)d=await go(encodeURIComponent(q+'*'));if(!d.adresser.length)d=await go(encodeURIComponent(q)+'&fuzzy=true');
  if(n!==seq)return;u.replaceChildren(...d.adresser.map(a=>{const l=document.createElement('li'),b=document.createElement('button'),s=document.createElement('small');b.type='button';b.textContent=a.adressetekst;s.textContent=`${a.postnummer} ${a.poststed} · ${a.kommunenummer}-${a.gardsnummer}/${a.bruksnummer}`+(a.festenummer?'/'+a.festenummer:'');b.append(s);b.onclick=()=>{u.hidden=true;$('q').value=a.adressetekst+', '+a.poststed;$('q').blur();velg(a)};l.append(b);return l}));
  if(!d.adresser.length){const l=document.createElement('li');l.className='t';l.textContent='Ingen treff på adressen.';u.append(l)}u.hidden=false}
 const soneFor=k=>k.startsWith('56')?35:/^(18|55)/.test(k)?33:32;
-async function velg(a){say('Henter grensen …',0);zone=soneFor(a.kommunenummer);const base=`geokoding?omrade=true&utkoordsys=258${zone}&kommunenummer=${a.kommunenummer}&gardsnummer=${a.gardsnummer}&bruksnummer=${a.bruksnummer}`,pt=a.representasjonspunkt;
+async function finn(a,z){const base=`geokoding?omrade=true&utkoordsys=258${z}&kommunenummer=${a.kommunenummer}&gardsnummer=${a.gardsnummer}&bruksnummer=${a.bruksnummer}`,pt=a.representasjonspunkt;
  let d=await hent(API+base+(a.festenummer?'&festenummer='+a.festenummer:''));
  if(!d.features.length&&a.festenummer)d=await hent(API+base);
- if(!d.features.length&&pt)d=await hent(API+`punkt/omrader?ost=${pt.lon}&nord=${pt.lat}&koordsys=4258&radius=1&utkoordsys=258${zone}`);
- adresse=a.adressetekst?a.adressetekst+', '+a.postnummer+' '+a.poststed:'';vis(d.features,pt&&en({lat:pt.lat,lng:pt.lon}))}
-function vis(fs,pt){teiger=[];for(const f of fs){const g=f.geometry;if(!/Polygon/.test(g?.type))continue;(g.type==='Polygon'?[g.coordinates]:g.coordinates).forEach((P,pi)=>{const byId=new Map(),R=P.map((r,ri)=>r.slice(0,-1).map((c,i)=>{const p={id:(ri?'H'+ri+'-':'P')+(i+1),x:c[0],y:c[1]};byId.set(p.id,p);return p}));const q=f.properties;teiger.push({R,byId,p:q,a:polyA(R),key:'grense:'+q.lokalid+':'+pi+':'+q.oppdateringsdato})})}
- if(!teiger.length){say('Fant ingen kartfestet grense for denne eiendommen.');return}
+ if(!d.features.length&&pt)d=await hent(API+`punkt/omrader?ost=${pt.lon}&nord=${pt.lat}&koordsys=4258&radius=1&utkoordsys=258${z}`);return d.features}
+async function velg(a){say('Henter grensen …',0);const z=soneFor(a.kommunenummer),fs=await finn(a,z),pt=a.representasjonspunkt;zone=z;
+ adresse=a.adressetekst?a.adressetekst+', '+a.postnummer+' '+a.poststed:'';vis(fs,pt&&en({lat:pt.lat,lng:pt.lon}))}
+function lag(fs){const ut=[];for(const f of fs){const g=f.geometry;if(!/Polygon/.test(g?.type))continue;(g.type==='Polygon'?[g.coordinates]:g.coordinates).forEach((P,pi)=>{const byId=new Map(),R=P.map((r,ri)=>r.slice(0,-1).map((c,i)=>{const p={id:(ri?'H'+ri+'-':'P')+(i+1),x:c[0],y:c[1]};byId.set(p.id,p);return p}));const q=f.properties;ut.push({R,byId,p:q,a:polyA(R),key:'grense:'+q.lokalid+':'+pi+':'+q.oppdateringsdato})})}return ut}
+function vis(fs,pt){const ny=lag(fs);if(!ny.length){say('Fant ingen kartfestet grense for denne eiendommen.');return}teiger=ny;
  teiger.sort((a,b)=>b.a-a.a);let i=pt?teiger.findIndex(t=>inside(pt,t.R)):-1;if(i<0)i=Math.max(0,teiger.findIndex(t=>t.p['hovedområde']));
  $('teig').replaceChildren(...teiger.map((t,k)=>new Option(`Teig ${k+1} av ${teiger.length}: ${t.p.matrikkelnummertekst}, ${nf(t.a,0)} m²`,k)));$('teig').parentNode.hidden=teiger.length<2;
  $('msg').hidden=true;$('tom').hidden=true;$('eie').hidden=false;aapne(i)}
@@ -827,10 +840,10 @@ function aapne(i){T=teiger[i];$('teig').value=i;E=store.get(T.key)||{R:T.R.map(r
  $('sub').textContent=`Matrikkelnummer ${p.kommunenummer}-${p.matrikkelnummertekst} · sist endret ${new Date(p.oppdateringsdato).toLocaleDateString('nb-NO')} · EUREF89 UTM ${zone}`;
  const k=p['nøyaktighetsklasseteig'];$('kval').textContent='Kartverkets nøyaktighetsklasse: '+k+({'Grønt':' (i orden)','Gult':' (bør sjekkes)','Rødt':' (store mangler)'}[k]||'')+(p.teigmedflerematrikkelenheter?'. Teigen deles av flere eiendommer uten grense mellom dem.':'');$('kval').className=k==='Grønt'&&!p.teigmedflerematrikkelenheter?'mut':'warn';
  $('sone').textContent='UTM-sone '+zone;$('inr').textContent='';
- map.fitBounds(L.latLngBounds(T.R[0].map(ll)),{padding:[30,30],maxZoom:20,animate:false});tegn()}
+ map.fitBounds(L.latLngBounds(T.R[0].map(p=>ll(p))),{padding:[30,30],maxZoom:20,animate:false});tegn()}
 
 /* beregning */
-const C=R=>{const o=T.R[0][0];return[R.map(r=>{const c=r.map(p=>[p.x-o.x,p.y-o.y]);return[...c,c[0]]})]};
+const C=(R,o=T.R[0][0])=>{return[R.map(r=>{const c=r.map(p=>[p.x-o.x,p.y-o.y]);return[...c,c[0]]})]};
 const mpA=M=>M.reduce((s,P)=>s+polyA(P.map(r=>r.slice(0,-1).map(([x,y])=>({x,y})))),0);
 function regn(){const list=[],ids=new Set;for(const r of E.R)for(const p of r){ids.add(p.id);const o=org(p.id);if(!o)list.push({id:p.id,t:'nytt punkt',d:nearSeg(p,T.R).d,p});else{const dx=p.x-o.x,dy=p.y-o.y,d=Math.hypot(dx,dy);if(d>=.005)list.push({id:p.id,t:'flyttet',dx,dy,d,p,o})}}
  for(const[id,o]of T.byId)if(!ids.has(id))list.push({id,t:'slettet',d:nearSeg(o,E.R).d,o});
@@ -838,8 +851,8 @@ function regn(){const list=[],ids=new Set;for(const r of E.R)for(const p of r){i
  res={list,inn,ut,a0:T.a,a1:polyA(E.R)}}
 
 /* tegning */
-function linjer(){lineL.clearLayers();const o=L.polygon(T.R.map(r=>r.map(ll)),{color:'#0b4fd1',weight:3,fillOpacity:.05,interactive:false}).addTo(lineL);
- if(res.list.length)L.polygon(E.R.map(r=>r.map(ll)),{color:'#d9381e',weight:3,fill:false,interactive:false,dashArray:'7 5'}).addTo(lineL);
+function linjer(){lineL.clearLayers();const o=L.polygon(T.R.map(r=>r.map(p=>ll(p))),{color:'#0b4fd1',weight:3,fillOpacity:.05,interactive:false}).addTo(lineL);
+ if(res.list.length)L.polygon(E.R.map(r=>r.map(p=>ll(p))),{color:'#d9381e',weight:3,fill:false,interactive:false,dashArray:'7 5'}).addTo(lineL);
  diffL.clearLayers();const o0=T.R[0][0],g=(M,c,f)=>M.forEach(P=>L.polygon(P.map(r=>r.map(([x,y])=>ll({x:x+o0.x,y:y+o0.y}))),{stroke:false,fillColor:c,fillOpacity:f,interactive:false}).addTo(diffL));g(res.inn,'#d9381e',.35);g(res.ut,'#0b4fd1',.35);
  res.list.filter(v=>v.dx!==undefined).slice(0,40).forEach((v,i)=>{const l=L.polyline([ll(v.o),ll(v.p)],{color:'#12171f',weight:2,interactive:false}).addTo(lineL);if(i<8)l.bindTooltip(v.id+': '+nf(v.d)+' m',{permanent:true,direction:'top',offset:[0,-12],className:'lab'})})}
 function punkter(){hL.clearLayers();if(!editing)return;const b=map.getBounds().pad(.1),c=[];
@@ -853,12 +866,12 @@ function tall(){const r=res,d=r.a1-r.a0,tol=num($('tol').value)||0,L0=r.list;$('
  $('tab').tBodies[0].replaceChildren(...L0.slice(0,200).map(v=>{const t=document.createElement('tr'),c=(x,k)=>{const e=document.createElement('td');e.append(x);if(k)e.className=k;t.append(e);return e};const b=document.createElement('button');b.textContent=v.id;const s=document.createElement('small');s.textContent=v.t;c(b).append(s);c(v.dx===undefined?'–':sgn(v.dy));c(v.dx===undefined?'–':sgn(v.dx));c(nf(v.d)+' m',v.d>tol+1e-9?'o':'');t.onclick=()=>{map.setView(ll(v.p||v.o),Math.max(map.getZoom(),20));if(v.p){setEdit(true);sel=v.id;tegn()}};return t}));
  const[,p]=sel?find(sel):[];$('pt').hidden=!(p&&editing);if(p){$('ptn').textContent='Punkt '+p.id+(org(p.id)?'':' (nytt)');if(document.activeElement!==$('pn'))$('pn').value=p.y.toFixed(3).replace('.',',');if(document.activeElement!==$('pe'))$('pe').value=p.x.toFixed(3).replace('.',',');$('ptr').hidden=!org(p.id)}
  $('undo').disabled=!hist.length;$('reset').disabled=!L0.length}
-function tegn(){regn();linjer();punkter();tall();$('kryss').hidden=!res.list.length||!cross(E.R)}
+function tegn(){regn();linjer();punkter();tall();samVis();$('kryss').hidden=!res.list.length||!cross(E.R)}
 
 /* redigering */
 function setAdd(v){adding=v;$('add').setAttribute('aria-pressed',v);tips()}
 function tips(){$('tips').hidden=!editing;$('tips').textContent=adding?'Trykk i kartet der det nye punktet skal ligge.':'Dra et punkt, eller trykk på det for å skrive inn koordinater. Zoom inn for å se flere punkter.'}
-function setEdit(v){editing=v;$('edit').setAttribute('aria-pressed',v);$('edit').textContent=v?'Ferdig':'Juster grensen';for(const i of['add','undo','reset'])$(i).hidden=!v;if(!v)sel=null;setAdd(false)}
+function setEdit(v){editing=v;$('edit').setAttribute('aria-pressed',v);$('edit').textContent=v?'Ferdig':'Juster grensen';for(const i of['add','undo','reset'])$(i).hidden=!v;if(!v)sel=null;else if(plukk)setPlukk(false);setAdd(false)}
 $('edit').onclick=()=>{setEdit(!editing);tegn()};$('add').onclick=()=>setAdd(!adding);
 $('undo').onclick=()=>{if(hist.length){E=JSON.parse(hist.pop());tegn();save()}};
 $('reset').onclick=()=>{push();E={R:T.R.map(r=>r.map(p=>({...p}))),n:0};sel=null;tegn();save();say('Tilbakestilt. Trykk «Angre» for å få justeringen tilbake.')};
@@ -868,9 +881,43 @@ $('pn').onchange=$('pe').onchange=()=>{const y=num($('pn').value),x=num($('pe').
 $('ptr').onclick=()=>{const o=org(sel);flytt(o.x,o.y)};$('ptx').onclick=()=>{sel=null;tegn()};
 $('ptd').onclick=()=>{const[r,p]=find(sel);if(r.length<4){say('Grensen må ha minst tre punkter.');return}push();r.splice(r.indexOf(p),1);sel=null;tegn();save()};
 $('tol').oninput=()=>res&&tall();
-map.on('click',async e=>{if(adding){const p=en(e.latlng),m=nearSeg(p,E.R);push();p.id='N'+(++E.n);E.R[m.ri].splice(m.i+1,0,p);sel=p.id;setAdd(false);tegn();save();return}
- if(editing||map.getZoom()<13)return;const b=document.createElement('button');b.textContent='Hent eiendommen her';const pop=L.popup().setLatLng(e.latlng).setContent(b).openOn(map);
+map.on('click',async e=>{if(adding&&!plukk){const p=en(e.latlng),m=nearSeg(p,E.R);push();p.id='N'+(++E.n);E.R[m.ri].splice(m.i+1,0,p);sel=p.id;setAdd(false);tegn();save();return}
+ if(plukk){plukkTrykk(e.latlng);return}
+ if(editing||map.getZoom()<13)return;const b=document.createElement('button');b.textContent='Hent eiendommen her';const b2=document.createElement('button'),w=document.createElement('div');b2.textContent='Legg til i samlet areal';w.append(b,b2);const pop=L.popup().setLatLng(e.latlng).setContent(w).openOn(map);b2.onclick=()=>{map.closePopup(pop);opptatt=opptatt.then(async()=>{const x=await vedPunkt(e.latlng);if(!x)say('Ingen registrert eiendom akkurat her.');else if(!await hentInn({...x,representasjonspunkt:null}))say('Fant ingen kartfestet grense her.')}).catch(()=>{})};
  b.onclick=async()=>{map.closePopup(pop);say('Henter grensen …',0);const{lat,lng}=e.latlng,d=await hent(API+`punkt?ost=${lng}&nord=${lat}&koordsys=4258&radius=1&treffPerSide=1`),x=d.eiendom[0];if(!x){say('Ingen registrert eiendom akkurat her.');return}x.representasjonspunkt={lat,lon:lng};velg(x)}});
+
+/* samlet areal */
+let plukk=false,sam=store.get('samlet')||[],opptatt=Promise.resolve();
+const nrAv=p=>p.kommunenummer+'-'+p.gardsnummer+'/'+p.bruksnummer+(p.festenummer?'/'+p.festenummer:'');
+const ringer=t=>{if(T&&t.key===T.key)return E.R;const e=store.get(t.key);return e?e.R:t.R};
+function slaaSammen(f){const z={};let sum=0,tot=0,feil=false;const flater=[];for(const s of sam)for(const t of s.t)(z[s.z]??=[]).push(f(t));
+ for(const k in z){const o=z[k][0][0][0],P=z[k].map(R=>C(R,o)[0]);for(const R of z[k])sum+=polyA(R);try{const u=polygonClipping.union(...P.map(p=>[p]));tot+=mpA(u);flater.push([+k,o,u])}catch{feil=true;tot+=z[k].reduce((a,R)=>a+polyA(R),0);flater.push([+k,o,P])}}
+ return{sum,tot,flater,feil}}
+function samVis(){samL.clearLayers();const n=sam.length,i=!!n;$('saml').classList.toggle('har',i);$('sres').hidden=!i;$('stom').hidden=i;for(const k of['svis','skop','stoml'])$(k).hidden=!i;
+ if(T){const med=sam.some(s=>s.nr===nrAv(T.p));$('sleg').textContent=med?'Fjern fra samlet areal':'Legg til i samlet areal'}
+ if(!n)return null;const g=slaaSammen(t=>t.R),j=slaaSammen(ringer),d=j.tot-g.tot,just=sam.some(s=>s.t.some(t=>ringer(t)!==t.R&&JSON.stringify(ringer(t).map(r=>r.map(p=>[p.x,p.y])))!==JSON.stringify(t.R.map(r=>r.map(p=>[p.x,p.y])))));
+ $('stot').textContent=nf(g.tot,1)+' m²';$('sund').textContent=nf(g.tot/1000,2)+' dekar · '+n+(n===1?' eiendom':' eiendommer')+(just?' · med dine justeringer: '+nf(j.tot,1)+' m² ('+sgn(d,1)+')':'');
+ const o=g.sum-g.tot;$('sadv').hidden=!(o>1||g.feil);$('sadv').textContent=g.feil?'Flatene kunne ikke slås sammen i kartet. Totalen er summen av eiendommene.':'Eiendommene overlapper med '+nf(o,1)+' m². Det er bare talt med én gang i totalen.';
+ $('slist').replaceChildren(...sam.map(s=>{const l=document.createElement('li'),b=document.createElement('button'),v=document.createElement('span'),m=document.createElement('small'),a=document.createElement('span'),x=document.createElement('button');b.className='aa';v.textContent=s.nr;m.textContent=s.adr||(s.t.length+(s.t.length===1?' teig':' teiger'));if(s.adr&&s.t.length>1)m.textContent+=' · '+s.t.length+' teiger';v.append(m);a.textContent=nf(s.t.reduce((q,t)=>q+polyA(t.R),0),1)+' m²';b.append(v,a);b.onclick=()=>velg(tolk(s.nr));x.className='x';x.textContent='×';x.setAttribute('aria-label','Fjern '+s.nr);x.onclick=()=>fjern(s.nr);l.append(b,x);return l}));
+ for(const[z,o0,M]of j.flater)M.forEach(P=>L.polygon(P.map(r=>r.map(([x,y])=>ll({x:x+o0.x,y:y+o0.y},z))),{color:'#F37A0A',weight:6,opacity:.9,fillColor:'#F37A0A',fillOpacity:.22,interactive:false,pane:'sam'}).addTo(samL));return g}
+const samLagre=()=>{store.set('samlet',sam.length?sam:null);samVis()};
+const fjern=nr=>{sam=sam.filter(s=>s.nr!==nr);samLagre()};
+const tolk=(s,k)=>{const m=s.trim().match(/^(?:(\d{4})\s*[-\s]\s*)?(\d+)\s*\/\s*(\d+)(?:\s*\/\s*(\d+))?$/);return m&&(m[1]||k)?{kommunenummer:m[1]||k,gardsnummer:+m[2],bruksnummer:+m[3],festenummer:+(m[4]||0)}:null};
+function leggInn(nr,z,ts,adr){if(sam.some(s=>s.nr===nr))return;sam.push({nr,z,adr:adr||'',t:ts.map(t=>({key:t.key,R:t.R.map(r=>r.map(({x,y})=>({x,y})))}))});samLagre()}
+async function hentInn(a){const nr=nrAv(a);if(sam.some(s=>s.nr===nr))return true;const z=soneFor(a.kommunenummer),alle=lag(await finn(a,z)),egne=alle.filter(t=>t.p.gardsnummer===a.gardsnummer&&t.p.bruksnummer===a.bruksnummer),ts=egne.length?egne:alle;if(!ts.length)return false;leggInn(nr,z,ts,a.adressetekst);return true}
+async function leggTekst(q){const D=q.split(/[,;+\n]|\sog\s/).filter(x=>x.trim());let k=sam.at(-1)?.nr.slice(0,4)||T?.p.kommunenummer;const ut=[];say('Henter eiendommene …',0);
+ for(const d of D){const a=tolk(d,k);if(!a){ut.push(d.trim());continue}k=a.kommunenummer;if(!await hentInn(a))ut.push(d.trim())}
+ visAlle();if(ut.length)say('Fant ikke: '+ut.join(', ')+'. Skriv kommunenummer, gårdsnummer og bruksnummer, for eksempel 1804-30/309.',0);else $('msg').hidden=true;return!ut.length}
+function visAlle(){const b=L.latLngBounds([]);for(const s of sam)for(const t of s.t)for(const p of t.R[0])b.extend(ll(p,s.z));if(b.isValid())map.fitBounds(b,{padding:[30,30],maxZoom:20,animate:false})}
+function setPlukk(v){plukk=v;$('splk').setAttribute('aria-pressed',v);$('splk').textContent=v?'Ferdig':'Velg i kartet';$('stip').hidden=!v;if(v&&editing){setEdit(false);tegn()}}
+const vedPunkt=async l=>(await hent(API+`punkt?ost=${l.lng}&nord=${l.lat}&koordsys=4258&radius=1&treffPerSide=1`)).eiendom[0];
+function plukkTrykk(l){if(map.getZoom()<13){say('Zoom nærmere for å velge eiendommer.');return}opptatt=opptatt.then(async()=>{const x=await vedPunkt(l);if(!x){say('Ingen registrert eiendom akkurat her.');return}const nr=nrAv(x);if(sam.some(s=>s.nr===nr))fjern(nr);else if(!await hentInn({...x,representasjonspunkt:null}))say('Fant ingen kartfestet grense for '+nr+'.')}).catch(()=>{})}
+$('splk').onclick=()=>setPlukk(!plukk);$('svis').onclick=visAlle;
+$('stoml').onclick=()=>{sam=[];samLagre()};
+$('sleg').onclick=()=>{const nr=nrAv(T.p);if(sam.some(s=>s.nr===nr))fjern(nr);else leggInn(nr,zone,teiger.filter(t=>t.p.gardsnummer===T.p.gardsnummer&&t.p.bruksnummer===T.p.bruksnummer&&(!T.p.festenummer||t.p.festenummer===T.p.festenummer)),adresse)};
+$('sform').onsubmit=async e=>{e.preventDefault();const q=$('stxt').value;if(q.trim()&&await leggTekst(q))$('stxt').value=''};
+$('skop').onclick=async()=>{const t=['Samlet areal',...sam.map(s=>s.nr+(s.adr?' ('+s.adr+')':'')+': '+nf(s.t.reduce((q,t)=>q+polyA(t.R),0),1)+' m²'),'Totalt: '+$('stot').textContent,$('sund').textContent,...($('sadv').hidden?[]:[$('sadv').textContent])].join('\n');try{await navigator.clipboard.writeText(t);say('Kopiert.')}catch{say('Nettleseren tillot ikke kopiering.')}};
+samVis();if(sam.length)visAlle();
 
 /* innmålte punkter */
 $('bruk').onclick=()=>{const M=[];let bad=0;for(const l of $('inm').value.split('\n')){if(!l.trim())continue;const n=(l.match(/\d+(?:[.,]\d+)?/g)||[]).map(num),y=n.find(v=>v>6e6&&v<9e6),x=n.find(v=>v>=1e4&&v<2e6);if(x&&y)M.push({x,y});else bad++}
