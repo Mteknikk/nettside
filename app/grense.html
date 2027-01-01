@@ -684,7 +684,11 @@ header h1{font-size:17px;margin:0 0 6px;white-space:nowrap}header h1 a{color:#F3
 #hits button{width:100%;text-align:start;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:9px 12px;font-weight:600;background:none}
 #hits small{display:block;font-weight:400;color:var(--mut);font-size:14px}
 #hits li.t{padding:12px}
-#plb{position:absolute;z-index:1000;top:8px;left:8px;right:8px;display:flex;gap:10px;align-items:center;justify-content:space-between;background:#141619;color:#fff;padding:6px 6px 6px 12px;border-radius:6px;font-size:15px;line-height:1.25;cursor:default}#plb b,#plb small{display:block}#plb b{font-size:18px;font-variant-numeric:tabular-nums}#plb small{font-size:14px;color:#c9ced6}.nrl{background:#F37A0A;color:#141619;border:0;box-shadow:none;font-weight:700;font-size:13px;padding:1px 6px}.nrl::before{display:none}@keyframes puls{50%{opacity:.25}}.puls{animation:puls 1s infinite}
+#plb{position:absolute;z-index:1000;top:8px;left:8px;right:8px;display:flex;gap:10px;align-items:center;justify-content:space-between;background:#141619;color:#fff;padding:6px 6px 6px 12px;border-radius:6px;font-size:15px;line-height:1.25;cursor:default}#gk{display:flex;background:#fff;border-radius:6px;overflow:hidden;box-shadow:0 1px 5px #0007}#gk button{border:0;border-radius:0;background:#fff;color:#12171f;font-size:15px}#gk button[aria-pressed=true]{background:#141619;color:#fff}
+.harlinje .leaflet-top{top:72px}
+.sat path[stroke="#0b4fd1"]{stroke:#5cb3ff}.sat path[stroke="#d9381e"]{stroke:#ff6a4d}.sat path[stroke="#12171f"]{stroke:#fff}
+dialog{border:0;border-radius:10px;padding:20px;max-width:min(460px,calc(100vw - 24px));max-height:86dvh;overflow:auto;background:var(--bg);color:var(--ink)}dialog::backdrop{background:#000a}dialog ol{padding-left:1.3em;margin:10px 0}dialog li{margin:6px 0}dialog a{color:var(--regt)}dialog input{width:100%;font-size:16px}
+#plb b,#plb small{display:block}#plb b{font-size:18px;font-variant-numeric:tabular-nums}#plb small{font-size:14px;color:#c9ced6}.nrl{background:#F37A0A;color:#141619;border:0;box-shadow:none;font-weight:700;font-size:13px;padding:1px 6px}.nrl::before{display:none}@keyframes puls{50%{opacity:.25}}.puls{animation:puls 1s infinite}
 #plb button{background:#F37A0A;border:0;color:#141619;flex:none}
 #map{z-index:0;background:#e6e8ea;height:100%}
 #msg:has(button){display:flex;align-items:center;justify-content:space-between;gap:12px}#msg button{flex:none;background:none;color:#ffb066;border:1px solid #fff6}
@@ -749,9 +753,13 @@ main{display:flex;flex-direction:column}main>*{flex:none}
 <form id="sform" class="row"><input id="stxt" style="flex:1 1 200px" autocomplete="off" aria-label="Gårds- og bruksnumre" placeholder="1804-30/309, 30/330"><button>Legg til</button></form>
 <div class="row" id="sjrad" hidden><button id="sjus">Juster samlet grense</button></div>
 <div class="row"><button id="splk" aria-pressed="false">Velg i kartet</button><button id="svis" hidden>Vis alle</button><button id="skop" hidden>Kopier</button><button id="stoml" hidden>Tøm</button></div><p id="stip" class="mut" hidden>Trykk på eiendommene i kartet. Trykk en gang til for å fjerne.</p></section>
-<h3>Kartlag</h3><div class="row"><label class="chk"><input type="checkbox" id="l1" checked>Bakgrunnskart</label><label class="chk"><input type="checkbox" id="l2" checked>Naboeiendommer</label></div>
+<h3>Kartlag</h3><div class="row"><label class="chk"><input type="checkbox" id="l1" checked>Bakgrunnskart</label><label class="chk"><input type="checkbox" id="l2" checked>Naboeiendommer</label><button id="satn">Satellittnøkkel</button><a id="gmap" target="_blank" rel="noopener" style="color:var(--regt)">Se stedet i Google Maps</a></div>
 <p class="mut">Data: Kartverket. Eiendomskartet kan være unøyaktig, og justeringene her endrer ikke matrikkelen. Bindende grense krever oppmålingsforretning i kommunen. Areal og avstander er regnet i UTM-planet.</p>
 </main><div id="msg" role="status" hidden></div>
+<dialog id="satd" aria-labelledby="satt"><form id="satf"><h2 id="satt">Satellittbilder</h2><p>Bildene kommer fra Esri og krever en gratis nøkkel. Du gjør dette én gang på hver enhet.</p>
+<ol><li>Lag en gratis konto på <a href="https://location.arcgis.com" target="_blank" rel="noopener">location.arcgis.com</a>.</li><li>Trykk «My portal», så «Content» og «New item».</li><li>Velg «Developer credentials» og «API key credentials».</li><li>Kryss av for «Basemaps» under «Location services».</li><li>Lag nøkkelen, kopier den og lim den inn her.</li></ol>
+<label for="satk">Nøkkel</label><input id="satk" autocomplete="off" autocapitalize="off" spellcheck="false"><p id="satm" role="alert" class="ny"></p>
+<div class="row"><button>Lagre og vis</button><button type="button" id="sata">Avbryt</button><button type="button" id="sats" hidden>Slett nøkkel</button></div><p class="mut">Nøkkelen lagres bare i denne nettleseren.</p></form></dialog>
 <script src="supabase.js?v=1798714761"></script>
 <script>/* @preserve
  * Leaflet 1.9.4, a JS library for interactive maps. https://leafletjs.com
@@ -799,7 +807,16 @@ async function hent(u){let r;try{r=await fetch(u)}catch(e){say(BLOCK,0);throw e}
 const map=L.map('map',{zoomControl:false,maxZoom:22}).setView([64.5,13],5);L.control.zoom({position:'bottomright'}).addTo(map);L.control.scale({imperial:false}).addTo(map);
 const bg=L.tileLayer('https://cache.kartverket.no/v1/wmts/1.0.0/topograatone/default/webmercator/{z}/{y}/{x}.png',{maxZoom:22,maxNativeZoom:18,attribution:'© Kartverket'}).addTo(map);
 const nb=L.tileLayer.wms('https://wms.geonorge.no/skwms1/wms.matrikkelkart',{layers:'matrikkelkart',format:'image/png',transparent:true,version:'1.3.0',minZoom:15,maxZoom:22,opacity:.75}).addTo(map);
-$('l1').onchange=e=>e.target.checked?bg.addTo(map):bg.remove();$('l2').onchange=e=>e.target.checked?nb.addTo(map):nb.remove();
+let sat=null,erSat=false;const NK='satnokkel',satUrl=k=>'https://ibasemaps-api.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}?token='+encodeURIComponent(k);
+const gk=L.control({position:'topright'});gk.onAdd=()=>{const d=document.createElement('div');d.id='gk';d.innerHTML='<button type="button" aria-pressed="true">Kart</button><button type="button" aria-pressed="false">Satellitt</button>';L.DomEvent.disableClickPropagation(d);d.children[0].onclick=()=>grunn(false);d.children[1].onclick=()=>grunn(true);return d};gk.addTo(map);
+function grunn(v){if(v&&!store.get(NK)){apneSat();return}erSat=v;store.set('grunnkart',v?'sat':null);if(v&&!sat){let feil=0,lastet=false;sat=L.tileLayer(satUrl(store.get(NK)),{maxZoom:22,maxNativeZoom:18,attribution:'Powered by Esri | Esri, Maxar, Earthstar Geographics'});sat.on('tileload',()=>{feil=0;lastet=true}).on('tileerror',()=>{if(++feil>=(lastet?4:1)&&erSat){grunn(false);say('Satellittbildene kunne ikke hentes. Sjekk nettet, eller legg inn en ny nøkkel under «Kartlag».',10000)}})}
+ const paa=$('l1').checked;bg.remove();sat?.remove();if(paa)(v?sat:bg).addTo(map).bringToBack();map.getContainer().classList.toggle('sat',v&&paa);[...document.getElementById('gk').children].forEach((b,i)=>b.setAttribute('aria-pressed',!!i===v))}
+function apneSat(){$('satm').textContent='';$('satk').value='';$('sats').hidden=!store.get(NK);$('satd').showModal()}
+$('satn').onclick=apneSat;$('sata').onclick=()=>$('satd').close();$('sats').onclick=()=>{store.set(NK,null);if(erSat)grunn(false);sat=null;$('satd').close();say('Nøkkelen er slettet.')};
+$('satf').onsubmit=e=>{e.preventDefault();const k=$('satk').value.trim();if(!k){$('satm').textContent='Lim inn nøkkelen først.';return}$('satm').textContent='Sjekker nøkkelen …';const i=new Image;i.onload=()=>{store.set(NK,k);if(store.get(NK)!==k){$('satm').textContent='Nettleseren lar ikke siden lagre nøkkelen. Slå av privat modus.';return}if(sat){sat.remove();sat=null}$('l1').checked=true;$('satd').close();grunn(true)};i.onerror=()=>$('satm').textContent='Nøkkelen ble ikke godtatt. Sjekk at hele er kopiert, og at «Basemaps» er krysset av.';i.src=satUrl(k).replace('{z}',17).replace('{y}',37940).replace('{x}',69713)};
+$('l1').onchange=()=>grunn(erSat);
+$('gmap').onclick=()=>{const c=map.getCenter();$('gmap').href=`https://www.google.com/maps/@?api=1&map_action=map&center=${c.lat.toFixed(6)},${c.lng.toFixed(6)}&zoom=${Math.min(20,Math.round(map.getZoom()))}&basemap=satellite`};$('gmap').href='https://www.google.com/maps';
+if(store.get('grunnkart')==='sat'&&store.get(NK))grunn(true);$('l2').onchange=e=>e.target.checked?nb.addTo(map):nb.remove();
 map.createPane('sam').style.zIndex=390;const samL=L.layerGroup().addTo(map),diffL=L.layerGroup().addTo(map),lineL=L.layerGroup().addTo(map),hL=L.layerGroup().addTo(map);
 
 /* tilstand */
@@ -908,7 +925,7 @@ function lagSamlet(g=slaaSammen(t=>t.R)){if(g.feil)return[];const k=sam[0].nr.sl
 function apneSamlet(rediger){teiger=lagSamlet();if(!teiger.length){say('Eiendommene kunne ikke slås sammen i kartet.');return}adresse='';$('tom').hidden=true;$('eie').hidden=false;visTeiger();if(rediger){setEdit(true);tegn();$('eie').scrollIntoView()}}
 function lukkEie(){T=null;setEdit(false);for(const l of[diffL,lineL,hL])l.clearLayers();$('eie').hidden=true;$('tom').hidden=sam.length>0}
 let sist=null;
-function linje(){const n=sam.length;plb.hidden=editing||!(plukk||n);const[b,m]=plb.firstChild.children;b.textContent=n?nf(sist?.tot??0,1)+' m²':'Velg eiendommer';m.textContent=plukk?(n?n+(n===1?' eiendom':' eiendommer')+' · trykk for å legge til eller fjerne':'Trykk på dem i kartet'):n+(n===1?' eiendom valgt':' eiendommer valgt');plb.lastChild.textContent=plukk?'Ferdig':'Endre'}
+function linje(){const n=sam.length;plb.hidden=editing||!(plukk||n);$('map').classList.toggle('harlinje',!plb.hidden);const[b,m]=plb.firstChild.children;b.textContent=n?nf(sist?.tot??0,1)+' m²':'Velg eiendommer';m.textContent=plukk?(n?n+(n===1?' eiendom':' eiendommer')+' · trykk for å legge til eller fjerne':'Trykk på dem i kartet'):n+(n===1?' eiendom valgt':' eiendommer valgt');plb.lastChild.textContent=plukk?'Ferdig':'Endre'}
 function samVis(){const M=document.querySelector('main'),A=$('eie'),y0=A.hidden?null:A.getBoundingClientRect().top;samTegn();linje();if(y0!==null&&!A.hidden){const d=A.getBoundingClientRect().top-y0;if(d)M.scrollTop+=d}}
 function samTegn(){sist=null;samL.clearLayers();const n=sam.length,i=!!n;$('saml').classList.toggle('har',i);$('sres').hidden=!i;$('stom').hidden=i;for(const k of['svis','skop','stoml'])$(k).hidden=!i;
  if(T&&!T.p.samlet){const med=sam.some(s=>s.nr===nrAv(T.p));$('sleg').textContent=med?'Fjern fra samlet areal':'Legg til i samlet areal'}
